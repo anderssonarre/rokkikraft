@@ -113,7 +113,7 @@ function detMats() { const THREE = T(); if (_det) return _det;
 export class View3 {
   constructor(canvas, trk, opt = {}) {
     const THREE = T(); this.ok = !!THREE; if (!THREE) return;
-    ensureTerrain(trk); this.trk = trk; this.level = opt.level ?? (opt.quality ? 2 : 0); const P = this.P = PRESETS[this.level]; this.q = this.level >= 1 ? 1 : 0; this.winter = trk.winter; this.canvas = canvas; this.dyn = 1; this.autoQ = !!opt.auto;
+    ensureTerrain(trk); this.trk = trk; this.blurLvl = opt.blur ?? 1; this.level = opt.level ?? (opt.quality ? 2 : 0); const P = this.P = PRESETS[this.level]; this.q = this.level >= 1 ? 1 : 0; this.winter = trk.winter; this.canvas = canvas; this.dyn = 1; this.autoQ = !!opt.auto;
     const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     R.outputEncoding = THREE.LinearEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
     R.shadowMap.enabled = P.smap > 0; R.shadowMap.type = this.level >= 2 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; R.autoClear = false; this.aniso = Math.min(P.aniso, R.capabilities.getMaxAnisotropy());
@@ -1101,12 +1101,63 @@ export class View3 {
     sp.needsUpdate = sSz.needsUpdate = sCol.needsUpdate = true; this.sGeo.setDrawRange(0, M); this.sMat.uniforms.sc.value = scVal;
     spPos.needsUpdate = spCol.needsUpdate = true; this.sparkGeo.setDrawRange(0, K * 2);
     pa.position.needsUpdate = pa.col.needsUpdate = pa.sz.needsUpdate = pa.rot.needsUpdate = true; this.pGeo.setDrawRange(0, N); this.pMat.uniforms.sc.value = scVal;
-    R.clear(); R.render(this.scene, cam);
+    if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
     if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); }
     if (o.cockpit && this.cockParts) { o.cockpit.forEach((m, i) => { if (this.cockParts[i]) { this.cockParts[i].visible = !!m; if (m) this.cockParts[i].matrix.fromArray(m); } });
       const base = o.cockpit[0] || o.cockpit[3]; if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!o.cockpit[0]; if (o.cockpit[0]) this.cockH.matrix.fromArray(o.cockpit[0]); } R.clearDepth(); R.render(this.cock, cam); }
   }
-  dispose() { try { this.r.dispose(); this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { } }
+  // ---------- suddig omgivning: banan och det närmaste är skarpt, skogen/kullarna runt banan mjukt suddiga ----------
+  // Scenen ritas till en bild med djup; ett efterpass räknar ut varje pixels plats i världen och hur långt den ligger
+  // från vägkanten (avståndskarta över banan). Ju längre från vägen och kameran, desto suddigare (skivoskärpa med 16 prov).
+  // Pixlar som hålls skarpa får en enkel kantutjämning (FXAA-light) eftersom bild-målet saknar MSAA.
+  buildRoadDist() {
+    const THREE = T(), trk = this.trk, n = trk.n; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < n; i++) { x0 = Math.min(x0, trk.X[i]); x1 = Math.max(x1, trk.X[i]); z0 = Math.min(z0, trk.Z[i]); z1 = Math.max(z1, trk.Z[i]); }
+    const M = 40; x0 -= M; z0 -= M; x1 += M; z1 += M; const N = 512, sx = (x1 - x0) / N, sz = (z1 - z0) / N, F = 24, D = new Float32Array(N * N).fill(F);
+    const stamp = (cx, cz, hw) => { const R = hw + F, ia = Math.max(0, Math.floor((cx - R - x0) / sx)), ib = Math.min(N - 1, Math.ceil((cx + R - x0) / sx)), ja = Math.max(0, Math.floor((cz - R - z0) / sz)), jb = Math.min(N - 1, Math.ceil((cz + R - z0) / sz));
+      for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const d = Math.hypot(x0 + (i + 0.5) * sx - cx, z0 + (j + 0.5) * sz - cz) - hw, k = j * N + i; if (d < D[k]) D[k] = d; } };
+    for (let i = 0; i < n; i++) { stamp(trk.X[i], trk.Z[i], trk.HW[i] + 1.5); const b = trk.bulge?.(i); if (b && trk.joker) stamp(trk.X[i] + trk.NX[i] * b, trk.Z[i] + trk.NZ[i] * b, trk.joker.w / 2 + 1.5); }
+    const ch = trk.startChute; if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0); for (let t = 0; t <= L; t += 2) stamp(ch.x0 + (ch.x1 - ch.x0) * t / L, ch.z0 + (ch.z1 - ch.z0) * t / L, (ch.w || 14) / 2 + 1.5); }
+    const px = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) px[k] = Math.max(0, Math.min(255, Math.round(D[k] / F * 255)));
+    const tex = new THREE.DataTexture(px, N, N, THREE.LuminanceFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    return { tex, box: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
+  }
+  renderBlur(R, cam) {
+    const THREE = T(), sz = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(1, sz.x), h = Math.max(1, sz.y);
+    if (!this.bl) {
+      try {
+        const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
+        rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.UnsignedIntType;
+        rt.texture.encoding = R.outputEncoding; // samma färgkodning som skärmen (efterpasset kopierar färgerna rakt av)
+        const rd = this.buildRoadDist();
+        const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+          uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, tR: { value: rd.tex }, box: { value: rd.box }, px: { value: new THREE.Vector2(1 / w, 1 / h) },
+            pInv: { value: new THREE.Matrix4() }, vInv: { value: new THREE.Matrix4() }, maxR: { value: 3.5 }, near: { value: 14 }, far: { value: 60 } },
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+          fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tC, tD, tR; uniform vec4 box; uniform vec2 px; uniform mat4 pInv, vInv; uniform float maxR, near, far;
+            vec3 viewPos(vec2 uv){ float d = texture2D(tD, uv).x; vec4 v = pInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+            float blurAmt(vec2 uv){ float d = texture2D(tD, uv).x; if (d >= 0.99999) return 1.0; vec3 v = viewPos(uv); vec3 wp = (vInv * vec4(v, 1.0)).xyz;
+              vec2 q = (wp.xz - box.xy) * box.zw; float road = (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) ? 1.0 : smoothstep(0.08, 0.75, texture2D(tR, q).r);
+              return road * smoothstep(near, far, length(v)); }
+            vec3 fxaa(vec2 uv){ vec3 c = texture2D(tC, uv).rgb; vec3 L = vec3(0.299, 0.587, 0.114);
+              float lM = dot(c, L), lN = dot(texture2D(tC, uv + vec2(0.0, px.y)).rgb, L), lS = dot(texture2D(tC, uv - vec2(0.0, px.y)).rgb, L), lE = dot(texture2D(tC, uv + vec2(px.x, 0.0)).rgb, L), lW = dot(texture2D(tC, uv - vec2(px.x, 0.0)).rgb, L);
+              float mn = min(lM, min(min(lN, lS), min(lE, lW))), mx = max(lM, max(max(lN, lS), max(lE, lW))); if (mx - mn < max(0.06, mx * 0.12)) return c;
+              vec2 dir = vec2(-((lN + lS) - (lE + lW)), (lN + lS) - (lE + lW)) * 0.0 + vec2(-(lN - lS), lE - lW); dir = normalize(dir + 1e-6) * px * 0.9;
+              return 0.5 * c + 0.25 * texture2D(tC, uv + dir).rgb + 0.25 * texture2D(tC, uv - dir).rgb; }
+            void main(){ float b = blurAmt(vUv) * maxR; if (b < 0.6) { gl_FragColor = vec4(fxaa(vUv), 1.0); return; }
+              vec3 acc = texture2D(tC, vUv).rgb; float ws = 1.0; float dC = texture2D(tD, vUv).x;
+              for (int i = 1; i < 16; i++) { float fi = float(i), r = sqrt(fi / 15.0) * b, a = fi * 2.39996; vec2 o = vec2(cos(a), sin(a)) * r * px; vec2 uv2 = vUv + o;
+                float wq = texture2D(tD, uv2).x < dC - 0.0005 ? 0.25 : 1.0; acc += texture2D(tC, uv2).rgb * wq; ws += wq; }
+              gl_FragColor = vec4(acc / ws, 1.0); }` });
+        const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const qs = new THREE.Scene(); qs.add(q);
+        this.bl = { rt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+      } catch (e) { console.warn('Suddig omgivning stängs av:', e); this.blurOn = false; R.clear(); R.render(this.scene, cam); return; }
+    }
+    const B = this.bl; if (B.rt.width !== w || B.rt.height !== h) { B.rt.setSize(w, h); B.mat.uniforms.px.value.set(1 / w, 1 / h); }
+    const U = B.mat.uniforms; U.maxR.value = (this.blurLvl >= 2 ? 6.5 : 3.6) * Math.max(0.6, h / 900); U.pInv.value.copy(cam.projectionMatrixInverse); U.vInv.value.copy(cam.matrixWorld);
+    R.setRenderTarget(B.rt); R.clear(); R.render(this.scene, cam); R.setRenderTarget(null); R.render(B.qs, B.qc);
+  }
+  dispose() { try { if (this.bl) { this.bl.rt.dispose(); this.bl.mat.dispose(); } this.r.dispose(); this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { } }
 }
 
 // ---------- Garage-showroom: vald bil roterar på en lysande plattform ----------
