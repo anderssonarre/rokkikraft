@@ -55,11 +55,14 @@ export function carModeRow(act, cur, host) {
 // Fast förarfält i en säsong: samma AI-förare (namn, färg, bil, form) i varje tävling med samma nyckel
 export function roster(rk, n, pool) {
   const R = (S.rosters ||= {}), L = (R[rk] ||= []), mine = activeCar()?.paint, used = new Set(L.map(x => x.name));
-  if (L.length < n) aiNames(n * 2).filter(x => !used.has(x)).slice(0, n - L.length).forEach(name => L.push({ name, paint: pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: Math.random() < 0.35 ? 'bw' : 'wb', dOff: (Math.random() - 0.5) * 0.08, cid: pick(pool), r: Math.random() }));
-  L.forEach(x => { if (!pool.includes(x.cid)) x.cid = pick(pool); }); save(); return L.slice(0, n);
+  // bilen: den som används minst i fältet (så att förarna kör olika bilar så långt det räcker)
+  const least = () => { const cnt = new Map(pool.map(c => [c, 0])); for (const x of L) if (cnt.has(x.cid)) cnt.set(x.cid, cnt.get(x.cid) + 1); const m = Math.min(...cnt.values()); return pick([...cnt].filter(([, v]) => v === m).map(([c]) => c)); };
+  if (L.length < n) aiNames(n * 2).filter(x => !used.has(x)).slice(0, n - L.length).forEach(name => L.push({ name, paint: pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: Math.random() < 0.35 ? 'bw' : 'wb', dOff: (Math.random() - 0.5) * 0.08, cid: least(), r: Math.random() }));
+  const seen = new Set(); L.slice(0, n).forEach(x => { if (!pool.includes(x.cid) || (seen.has(x.cid) && pool.length > seen.size)) { x.cid = null; x.cid = least(); } seen.add(x.cid); }); save(); return L.slice(0, n);
 }
-export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk) {
-  const fixed = rk ? roster(rk, n, specLvl ? ['spec'] : (() => { const k = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari'; return [...AI_POOL[k][Math.max(0, Math.min(3, li))], 'mazda626', 'passat_rx', 'mondeo_st']; })()) : null;
+// ids: lista med bil-id som AI:n ska fördela sig på (olika bilar för var och en så långt listan räcker)
+export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk, ids) {
+  const fixed = rk ? roster(rk, n, specLvl ? ['spec'] : ids?.length ? ids : (() => { const k = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari'; return [...AI_POOL[k][Math.max(0, Math.min(3, li))], 'mazda626', 'passat_rx', 'mondeo_st']; })()) : null;
   if (specLvl) { const names = fixed ? fixed.map(x => x.name) : aiNames(n), mine = activeCar()?.paint, sp = specCar(aiSpec(specLvl)); // spec-läge: alla AI kör spec-bilen en nivå över spelarna
     return names.map((name, i) => { const f = fixed?.[i], d = Math.max(0.01, Math.min(1, diff + (f ? f.dOff : (Math.random() - 0.5) * 0.08)));
       return { name, paint: f ? f.paint : pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: f ? f.bw : Math.random() < 0.35 ? 'bw' : 'wb', diff: d, skill: 0.6 + 0.4 * d, spec: sp, powScale: 1 }; }); }
@@ -68,7 +71,7 @@ export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk) {
   const poolKey = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari';
   const pool = [...AI_POOL[poolKey][Math.max(0, Math.min(3, li))], 'mazda626', 'passat_rx', 'mondeo_st'];
   return names.map((name, i) => { const f = fixed?.[i];
-    const cid = f ? f.cid : pick(pool), sp = buildSpec(cid, { build: full, upg: poolKey === 'super' ? { superkit: 1, ...(ps.drv === 'awd' ? { awd: 1 } : {}) } : (f ? f.r : Math.random()) < 0.7 ? { rokkivaxel: 1 } : {} }, tune), hp = curve(sp).hp; // Super-AI kör fyrhjulsdrift om spelaren gör det
+    const cid = f ? f.cid : ids?.length ? ids[i % ids.length] : pick(pool), sp = buildSpec(cid, { build: full, upg: poolKey === 'super' ? { superkit: 1, ...(ps.drv === 'awd' ? { awd: 1 } : {}) } : (f ? f.r : Math.random()) < 0.7 ? { rokkivaxel: 1 } : {} }, tune), hp = curve(sp).hp; // Super-AI kör fyrhjulsdrift om spelaren gör det
     const d = Math.max(0.01, Math.min(1, diff + (f ? f.dOff : (Math.random() - 0.5) * 0.08)));
     return { name, paint: f ? f.paint : pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: f ? f.bw : Math.random() < 0.35 ? 'bw' : 'wb', diff: d, skill: 0.6 + 0.4 * d, spec: sp,
       powScale: boostHp ? Math.max(0.4, Math.min(12, boostHp / hp)) : Math.max(0.4, Math.min(3, php / hp * (0.92 + Math.random() * 0.16))) };

@@ -113,10 +113,12 @@ export function hostStart() {
   const room = ON.room, cfg = room.cfg; if (!room || !room.isHost) return;
   if (cfg.hc && !cfg.cm) room.setCfg({ hcSpec: spec() }); // alla kör värdens bil – med värdens senaste inställningar
   const humans = room.members.filter(m => m.car && m.car.spec);
-  const maxHp = Math.max(curve(spec()).hp, ...humans.map(m => m.car.hp || 0)), nAi = Math.max(0, Math.min(30, cfg.ai)), opps = makeOpps(nAi, 1, Math.max(0.01, cfg.diff / 100), currentInsp().cls, maxHp + 500, cfg.cm || 0, cfg.season ? 'on:' + cfg.season.id : null); // AI: 500 hk mer än starkaste spelaren (spec-läge: en nivå högre)
-  if (!cfg.cm) { // egen bil: AI:n kör samma bil som den starkaste spelaren, men med 100 hk mer
-    const best = cfg.hc ? null : humans.reduce((b, m) => (m.car.hp || 0) > (b?.car.hp || 0) ? m : b, null), bs = cfg.hc ? cfg.hcSpec : best ? best.car.spec : spec(), bh = Math.max(1, curve(bs).hp);
-    for (const o of opps) { o.spec = bs; o.powScale = (bh + 100) / bh; }
+  const maxHp = Math.max(curve(spec()).hp, ...humans.map(m => m.car.hp || 0)), nAi = Math.max(0, Math.min(30, cfg.ai)), opps = makeOpps(nAi, 1, Math.max(0.01, cfg.diff / 100), currentInsp().cls, maxHp + 500, cfg.cm || 0, cfg.season ? 'on:' + cfg.season.id : null, !cfg.cm && !cfg.hc ? aiCarIds(humans) : null); // AI: 500 hk mer än starkaste spelaren (spec-läge: en nivå högre)
+  if (cfg.hc && !cfg.cm) { // alla har värdens bil: AI:n kör samma bil med 100 hk mer
+    const bs = cfg.hcSpec || spec(), bh = Math.max(1, curve(bs).hp); for (const o of opps) { o.spec = bs; o.powScale = (bh + 100) / bh; }
+  } else if (!cfg.cm) { // egen bil: varje AI kör en egen bilmodell (olika för alla), med 100 hk mer än den starkaste spelaren
+    const bh = Math.max(1, ...humans.map(m => m.car.hp || 0), curve(spec()).hp);
+    for (const o of opps) { const h = Math.max(1, curve(o.spec).hp); o.powScale = Math.max(0.4, Math.min(12, (bh + 100) / h)); }
   }
   ON.O = {}; const ents = humans.map(m => ({ id: m.id, name: m.name, human: 1, kgHp: cfg.cm ? curve(specCar(cfg.cm)).kgHp : cfg.hc ? curve(cfg.hcSpec).kgHp : m.car.kgHp || 7 }));
   opps.forEach((o, i) => { const id = 'ai' + i; ON.O[id] = { id, ai: 1, ...o }; ents.push({ id, name: o.name, diff: o.diff, kgHp: curve(o.spec).kgHp / (o.powScale || 1) }); });
@@ -177,6 +179,12 @@ function rematchPanel(room, cs, H) {
     <p>${yes.length} av ${humans.length} vill köra igen: ${yes.map(m => `<b>${esc(m.name)}</b>`).join(', ')}${seLeft ? ` · nästa omgång i säsongen (${se.done.length + 1}/${se.rounds})` : ''}</p>
     ${H ? `<div class="row"><button class="btn" data-act="on-again">🔁 Starta nytt race – samma förare och inställningar</button></div><p class="dim">Alla i rummet startar direkt. Vill du ändra bana eller väder först gör du det här nedanför och trycker Starta.</p>`
       : `<div class="row"><button class="btn ${meYes ? 'ghost' : ''}" data-act="on-vote">${meYes ? '✓ Du vill köra igen – ångra' : '🔁 Jag vill köra igen'}</button></div><p class="dim">Värden ser vem som vill köra igen och startar med ett klick.</p>`}</section>`;
+}
+// bilmodeller för AI:n i läget "egen bil": en av varje modell, inte samma som någon spelares bil, i slumpad ordning
+const AI_CARS = ['mazda626', 'passat_rx', 'mondeo_st', 'sunny', 'mazda3', 'kadett', 'civic', 'v343', 'sierra', 'v940', 'bmw325', 'starlet_super', 'ascona_super', 'saab9000'];
+export function aiCarIds(humans) {
+  const taken = new Set(humans.map(m => m.car?.model)), ids = AI_CARS.filter(id => !taken.has(carById(id)?.name));
+  return shuffle(ids.length ? ids : AI_CARS.slice());
 }
 export function online() {
   const room = ON.room;
