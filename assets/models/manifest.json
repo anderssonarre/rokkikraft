@@ -1,5 +1,5 @@
 {
- "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg, paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hjulen sitter i karossen).",
+ "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg, paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem).",
  "cars": {
   "mazda626": {
    "file": "mazda626_gf.glb",
@@ -51,7 +51,8 @@
    "file": "opel_astra_g.glb",
    "name": "Opel Astra G",
    "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "primary"
+   "paintMat": "primary",
+   "wheels": false
   },
   "civic": {
    "file": "volvo_850.glb",
