@@ -4,11 +4,14 @@ import { S, save } from '../state.js';
 import { U, toast } from './core.js';
 import { startRace } from './tavling.js';
 import { render } from '../ui.js';
-import { achieve } from './prestationer.js';
+import { achieve, hasAch } from './prestationer.js';
 
-export const introBanner = () => S.introDone ? '' : `<section class="panel introban"><div><span class="kick">NY HÄR?</span><h2>Kör introduktionen – 2 minuter</h2>
+// Visas på startsidan tills introduktionen är genomkörd en gång (prestationen Körkort); därefter finns den under Inställningar.
+export const introDoneOnce = () => hasAch('intro');
+
+export const introBanner = () => introDoneOnce() ? '' : `<section class="panel introban"><div><span class="kick">NY HÄR?</span><h2>Kör introduktionen – 2 minuter</h2>
   <p class="dim">Ett guidat övningsvarv som visar gas, broms, styrning, handbroms, kamerorna och jokern. Ger prestationen <b>Körkort</b>.</p></div>
-  <div class="row"><button class="btn" data-act="intro-run">🪪 Starta introduktionen</button><button class="btn ghost small" data-act="intro-skip">Hoppa över</button></div></section>`;
+  <div class="row"><button class="btn" data-act="intro-run">🪪 Starta introduktionen</button></div></section>`;
 
 export const ACT_INTRO = {
   'intro-run'() {
@@ -18,10 +21,9 @@ export const ACT_INTRO = {
       onDone: r => {
         const all = U.introN && (U.introStep >= U.introN || (U.introStep >= U.introN - 1 && r?.finished)); // sista steget = gå i mål
         if (all) { S.introDone = 1; save(); achieve('intro'); toast(U.toast || '🪪 Introduktionen klar – välkommen till rokkirallyt!'); }
-        else toast(`Du kom till steg ${Math.min((U.introStep || 0) + 1, U.introN || 8)} av ${U.introN || 8}. Kör introduktionen igen när du vill – den finns under Spela.`);
+        else toast(`Du kom till steg ${Math.min((U.introStep || 0) + 1, U.introN || 8)} av ${U.introN || 8}. Kör introduktionen igen när du vill – den finns kvar på startsidan.`);
         U.view = 'menu'; render();
       } });
     return false;
   },
-  'intro-skip'() { S.introDone = 1; save(); },
 };
