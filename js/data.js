@@ -573,7 +573,7 @@ export const TRACKS = [
     id: 'vilppula', name: 'Vilppula', surface: 'grus', width: 13,
     // Efter drönarbilden: smal spets i norr, bred botten; moturs, start nere i sydost, lisälenkki på nedre rakan (insidan)
     waypoints: [
-      [   82,   111, 14.0, 'grus'],
+      [   89,    94, 14.0, 'grus'], // start-/målkurvan: mjuk båge
       [   91,    74, 13.0, 'grus'],
       [   86,    34, 13.0, 'grus'],
       [   62,     8, 13.0, 'grus'],
@@ -592,7 +592,8 @@ export const TRACKS = [
       [  -64,    97, 14.0, 'grus'],
       [  -24,   101, 14.0, 'grus'],
       [   31,   103, 14.0, 'grus'],
-      [   63,   108, 14.0, 'grus'],
+      [   60,   107, 14.0, 'grus'],
+      [   78,   107, 14.0, 'grus'],
     ],
     finishFrac: 0.975, customJoker: { startFrac: 0.80, endFrac: 0.915, side: -1, D: 14, w: 8.5, skew: 0 },
   },
@@ -681,6 +682,9 @@ export const TRACKS = [
       [ -74, 102, 16.5, 'asfalt'], // 23: Asfaltkurva in på västra start-/målrakan
     ],
     // Röd Sakkolenkki som går på högra/västra sidan mellan punkt 18 och 21 (fram till Betonikaide)
+    // Höjdprofil (m) per vägpunkt: start/mål lågt i sydväst, gruset klättrar till nordspetsen (högst, ~18 m),
+    // östra grusbacken ner till sydöstra hårnålen (lägst), inre slingan upp till mitten och ner mot Betonikaide.
+    elev: [2, 2.5, 4.5, 8, 12, 16.5, 21.5, 21.5, 17, 11, 6, 2, 2.5, 7, 10.5, 13, 14, 11, 7, 5, 4, 3, 2.5, 2],
     customJoker: { startFrac: 0.72, endFrac: 0.87, side: 1, D: 22.0, w: 9.5, skew: 0.1 },
     startChute: { x0: -97, z0: 132, x1: -97, z1: 82, w: 18.0, surface: 'asfalt', label: 'LÄHTÖ (18 M)' },
     finishFrac: 0.0,

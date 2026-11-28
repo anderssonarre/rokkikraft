@@ -4,6 +4,7 @@
 import { hash, mulberry } from './gl.js';
 
 const ELEV = { kouvola: 20, hyvinkaa: 8, joutsa: 6, rantasalmi: 6, pieksamaki: 8, pihtipudas: 3, akaa: 5, tammisaari: 5 };
+const MAX_SLOPE = 0.11; // brantaste lutning längs banan (11 %) – brantare ger hopp och studsar i backkrönen
 const CELL = 14;
 
 export function ensureTerrain(trk) {
@@ -21,7 +22,22 @@ export function ensureTerrain(trk) {
   const f = target / Math.max(0.2, hi - lo), mid = (lo + hi) / 2;
   const H0 = (x, z) => (base(x, z) - mid) * f;
   for (let i = 0; i < n; i++) Y[i] = (Y[i] - mid) * f;
-  for (let pass = 0; pass < 3; pass++) { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let q = -6; q <= 6; q++) s += Y[w(i + q)]; B[i] = s / 13; } Y = B; }
+  // ritad höjdprofil (elev: höjd i meter per vägpunkt i data.js) går före den genererade
+  if (trk.elevDef && trk.wpts && trk.elevDef.length === trk.wpts.length) {
+    const K = trk.wpts.length, at = trk.wpts.map(p => trk.locateFull(p[0], p[1]).i), E = trk.elevDef, m0 = (Math.max(...E) + Math.min(...E)) / 2;
+    for (let k = 0; k < K; k++) { const i0 = at[k], i1 = at[(k + 1) % K], len = ((i1 - i0) % n + n) % n || n;
+      for (let q = 0; q < len; q++) { const t = q / len, s = (1 - Math.cos(Math.PI * t)) / 2; Y[w(i0 + q)] = E[k] + (E[(k + 1) % K] - E[k]) * s - m0; } }
+  }
+  // utjämning + lutningsspärr: krönen blir mjuka och ingen backe blir brantare än MAX_SLOPE
+  const smooth = (R, passes) => { for (let pass = 0; pass < passes; pass++) { const B = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let q = -R; q <= R; q++) s += Y[w(i + q)]; B[i] = s / (2 * R + 1); } Y = B; } };
+  smooth(6, 3);
+  for (let it = 0; it < 6; it++) { const m = MAX_SLOPE * trk.ds;
+    for (let i = 1; i < 2 * n; i++) { const a = w(i - 1), b = w(i); if (Y[b] - Y[a] > m) Y[b] = Y[a] + m; else if (Y[a] - Y[b] > m) Y[b] = Y[a] - m; }
+    smooth(4, 1); }
+  // startfållan är plan: banan runt anslutningen planas ut mot fållans höjd
+  if (trk.startChute) { const ch = trk.startChute, j = trk.locateFull(ch.x1, ch.z1).i, yj = Y[j];
+    for (let q = -55; q <= 55; q++) { const t = Math.min(1, Math.max(0, (Math.abs(q) - 8) / 47)), s = t * t * (3 - 2 * t); Y[w(j + q)] = yj + (Y[w(j + q)] - yj) * s; }
+    const m = MAX_SLOPE * trk.ds; for (let it = 0; it < 3; it++) for (let i = 1; i < 2 * n; i++) { const a = w(i - 1), b = w(i); if (Y[b] - Y[a] > m) Y[b] = Y[a] + m; else if (Y[a] - Y[b] > m) Y[b] = Y[a] - m; } }
   const SL = new Float32Array(n); for (let i = 0; i < n; i++) SL[i] = (Y[w(i + 2)] - Y[w(i - 2)]) / (4 * trk.ds);
   trk.Y = Y; trk.SL = SL; trk.elevRange = target; trk.bbox = { x0, x1, z0, z1, cx, cz, ext };
   trk.yAt = fi => { const i = w(Math.floor(fi)), t = fi - Math.floor(fi); return Y[i] + (Y[w(i + 1)] - Y[i]) * t; };
@@ -35,24 +51,35 @@ export function ensureTerrain(trk) {
   // stora vallar längs banan: brant insida mot banan, flack baksida
   const winter = trk.winter, bermH = winter ? 2.1 : 1.8, verge = trk.verge;
   const noise = (x, z) => Math.sin(x * 0.071 + z * 0.043) * Math.sin(z * 0.089 - x * 0.031);
+  // marken längre bort följer banans höjder (avståndsviktat medel) + lite egna kullar – så att terrängen hänger ihop med banan
+  const SX = [], SZ = [], SY = []; for (let i = 0; i < n; i += 3) { SX.push(X[i]); SZ.push(Z[i]); SY.push(Y[i]); }
+  const idw = (x, z) => { let sw = 0, sy = 0; for (let k = 0; k < SX.length; k++) { const d2 = (x - SX[k]) ** 2 + (z - SZ[k]) ** 2, wq = 1 / (d2 + 400); sw += wq; sy += wq * SY[k]; } return sy / sw; };
+  const hills = trk.elevDef ? 0.15 : 0.3;
   // höjd i en godtycklig punkt + avstånd till närmaste bankant (negativt = på banan)
   trk.heightAt = (x, z, out) => {
     const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9, by = 0, bi = -1, bx = 0, bz = 0;
+    let sw = 0, swy = 0;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue;
       for (let q = 0; q < c.length; q += 5) { const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2];
+        { const wq = 1 / Math.max(0.5, d) ** 4; sw += wq; swy += wq * c[q + 3]; } // viktat medel av alla närliggande banpartier
         // på själva banan vinner banans egna punkter över startfållan (som har konstant höjd) – annars blir det kanter där de överlappar
         const better = d < bd ? !(bi >= 0 && bd <= 0 && c[q + 4] < 0) : (c[q + 4] >= 0 && bi < 0 && d <= 0);
         if (better) { bd = d; by = c[q + 3]; bi = c[q + 4]; bx = c[q]; bz = c[q + 1]; } } }
     // Banans höjd interpoleras längs banan mellan provpunkterna (var 2 m) – annars går bilen "i trappor" i backarna
     if (bi >= 0) { // projicera på segmentet mellan provpunkten och grannen åt rätt håll (samma segment oavsett vilken punkt som är närmast)
-      const fw = (x - bx) * trk.TX[bi] + (z - bz) * trk.TZ[bi] >= 0, i0 = fw ? bi : w(bi - 1), i1 = w(i0 + 1);
-      // läget mellan två "snittplan" (vinkelräta mot banan i varje provpunkt) – kontinuerligt även i kurvor och vid sidan av mittlinjen
-      const a0 = (x - X[i0]) * trk.TX[i0] + (z - Z[i0]) * trk.TZ[i0], a1 = (x - X[i1]) * trk.TX[i1] + (z - Z[i1]) * trk.TZ[i1], t = Math.max(0, Math.min(1, a0 / ((a0 - a1) || 1e-6)));
-      by = Y[i0] + (Y[i1] - Y[i0]) * t; }
+      // läget mellan två "snittplan" (vinkelräta mot banan i varje provpunkt) – kontinuerligt även i kurvor och vid sidan av mittlinjen.
+      // På insidan av snäva kurvor är närmaste provpunkt ofta fel segment, så vi letar det segment vars snitt verkligen omsluter punkten.
+      let found = false, bestLat = 1e9;
+      for (let k = -8; k <= 7; k++) { const i0 = w(bi + k), i1 = w(i0 + 1), a0 = (x - X[i0]) * trk.TX[i0] + (z - Z[i0]) * trk.TZ[i0], a1 = (x - X[i1]) * trk.TX[i1] + (z - Z[i1]) * trk.TZ[i1];
+        if (a0 < 0 || a1 > 0) continue; const lat = Math.abs((x - X[i0]) * NX[i0] + (z - Z[i0]) * NZ[i0]); if (lat >= bestLat) continue;
+        bestLat = lat; found = true; by = Y[i0] + (Y[i1] - Y[i0]) * (a0 / ((a0 - a1) || 1e-6)); }
+      if (!found) { const fw = (x - bx) * trk.TX[bi] + (z - bz) * trk.TZ[bi] >= 0, i0 = fw ? bi : w(bi - 1), i1 = w(i0 + 1);
+        const a0 = (x - X[i0]) * trk.TX[i0] + (z - Z[i0]) * trk.TZ[i0], a1 = (x - X[i1]) * trk.TX[i1] + (z - Z[i1]) * trk.TZ[i1], t = Math.max(0, Math.min(1, a0 / ((a0 - a1) || 1e-6)));
+        by = Y[i0] + (Y[i1] - Y[i0]) * t; } }
     let h;
     if (bd <= 0) h = by;
-    else { const r = Math.hypot(x - cx, z - cz), far = Math.max(0, r - ext * 0.62 - 60);
-      const wild = H0(x, z) + noise(x, z) * 0.9 + Math.min(95, far * far * 0.0011) * (0.55 + 0.45 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + waves[0][2]) ** 2);
+    else { if (sw > 0) by = swy / sw; /* utanför banan: mjuk övergång mellan banpartier på olika höjd (ingen klippkant mittemellan) */ const r = Math.hypot(x - cx, z - cz), far = Math.max(0, r - ext * 0.62 - 60);
+      const wild = idw(x, z) + (H0(x, z) - idw(x, z)) * hills + noise(x, z) * 0.9 + Math.min(95, far * far * 0.0011) * (0.55 + 0.45 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + waves[0][2]) ** 2);
       if (bd > 1e8) h = wild;
       else { const t = Math.min(1, Math.max(0, (bd - 2) / 30)), s = t * t * (3 - 2 * t); h = by + (wild - by) * s;
         const bermC = verge + 2.6, bb = (bd - bermC) / (bd < bermC ? 1.3 : 3.4); h += bermH * Math.exp(-bb * bb); } }

@@ -159,7 +159,7 @@ function build(def) {
 
   const surf = SURF[def.surface];
   const trk = {
-    id: def.id, name: def.name, addr: def.addr || '', info: def.info || [],
+    id: def.id, name: def.name, addr: def.addr || '', info: def.info || [], elevDef: def.elev || null, wpts: def.waypoints || null,
     surface: def.surface, surf, surfAt, surfTypeAt,
     winter: def.surface === 'is', n, ds, len: total, hw, hwAt, HW, SArr,
     minWidth: Math.round(minW * 10) / 10, maxWidth: Math.round(maxW * 10) / 10,
