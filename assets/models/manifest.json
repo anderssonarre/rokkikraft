@@ -1,5 +1,5 @@
 {
- "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg, paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem).",
+ "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem).",
  "cars": {
   "mazda626": {
    "file": "mazda626_gf.glb",

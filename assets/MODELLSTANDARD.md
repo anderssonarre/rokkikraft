@@ -27,7 +27,7 @@ för alla: lägg filen här och skriv in den i manifestet enligt nedan.
 }
 ```
 
-Fler fält i manifestet: `flip: true` vänder fram/bak, `paint: false` behåller modellens egna färger/texturer,
+Fler fält i manifestet: `flip: true` vänder fram/bak, `paint: false` behåller modellens textur men byter karossfärgen i texturen mot spelarens färg (dekaler och detaljer blir kvar),
 `paintMat: "namn"` väljer vilket material som är lacken, `wheels: "regex"` anger hjulnoderna (eller `false` = hitta hjulen på formen, där karossen når marken).
 Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats och får deras storlek (`keepWheels: true` stänger av det), `lift` höjer modellen (m). Kontrollera alla bilar i `tests/modeller.html`
 (fronten ska peka åt höger).

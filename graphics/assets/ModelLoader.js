@@ -82,6 +82,7 @@ function prepModel(scene, o) {
     g.setIndex(keep); }
   fit.wheels = wheels.map(w => ({ ...w, x: w.x * len + cx, y: w.y * len + y0, z: w.z * len + cz, r: w.r * len })); // tillbaka till q-ramen
   try { splitGlass(scene, meshes, Q, N, fit, len, cx, cz, y0); } catch (e) { console.warn('Rutorna kunde inte delas upp:', e); }
+  if (!o.paint) try { findBodyTint(meshes, Q, N, fit); } catch (e) { console.warn('Lackfärgen kunde inte hittas:', e); }
   return (scene.userData.fit = fit);
 }
 
@@ -140,6 +141,47 @@ function splitGlass(scene, meshes, Q, N, fit, len) {
     xr: (topF.length ? Math.max(...topF.map(q => q.x)) : xB + 0.5 * (gx1 - xB)) * len + fit.cx, zTop: (topF.length ? Math.max(...topF.map(q => Math.abs(q.z))) : 0.3) * len };
 }
 
+// ---------- omlackering av modeller med målad textur ----------
+// Karossens färg hittas som den vanligaste färgen på bilens utsida (provad i texturen, viktad med ytans storlek).
+// Vid omlackering byts just de pixlarna i texturen mot spelarens färg – skuggningen i texturen (ljust/mörkt) behålls,
+// så dekaler, rutor, lampor och detaljer blir kvar.
+const rgb2hsl = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0;
+  if (d > 1e-6) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; };
+function findBodyTint(meshes, Q, N, fit) {
+  const THREE = T(), byMat = new Map(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+  let Hn = 0, Zn = 0; for (const a of Q.values()) for (let i = 0; i < a.length; i += 3) { const p = N(a[i], a[i + 1], a[i + 2]); Hn = Math.max(Hn, p[1]); Zn = Math.max(Zn, Math.abs(p[2])); }
+  for (const m of meshes) {
+    if (!m.parent || !m.visible || m.userData.glass) continue; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt?.map) continue;
+    const samp = texSampler(mt.map), uv = m.geometry.attributes.uv; if (!samp || !uv) continue; const a = Q.get(m), g = m.geometry, idx = g.index, n = idx ? idx.count : g.attributes.position.count;
+    const E = byMat.get(mt.name) || byMat.set(mt.name, { area: 0, bins: new Map() }).get(mt.name);
+    for (let t = 0; t < n; t += 3) { const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+      const p0 = N(a[i0 * 3], a[i0 * 3 + 1], a[i0 * 3 + 2]), p1 = N(a[i1 * 3], a[i1 * 3 + 1], a[i1 * 3 + 2]), p2 = N(a[i2 * 3], a[i2 * 3 + 1], a[i2 * 3 + 2]);
+      const cy = (p0[1] + p1[1] + p2[1]) / 3, cz = Math.abs((p0[2] + p1[2] + p2[2]) / 3); va.set(...p0); vb.set(...p1); vc.set(...p2); const nn = vb.sub(va).cross(vc.sub(va)), ar = nn.length() / 2; if (ar < 1e-9) continue;
+      const ny = nn.y / (2 * ar); const outer = cz > 0.72 * Zn || (ny > 0.6 && cy > 0.45 * Hn); if (!outer || cy < 0.12 * Hn) continue; // karossens utsida: sidor, motorhuv, tak, baklucka
+      const c = samp((uv.getX(i0) + uv.getX(i1) + uv.getX(i2)) / 3, (uv.getY(i0) + uv.getY(i1) + uv.getY(i2)) / 3), lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; if (lum < 0.1) continue; // svart = rutor, däck, lister
+      const [hh, ss, ll] = rgb2hsl(...c), key = ss > 0.22 ? 'h' + Math.round(hh * 24) % 24 : 'g' + Math.round(ll * 6), b = E.bins.get(key) /* kulör (oberoende av skuggning), grått efter ljushet */ || E.bins.set(key, { w: 0, r: 0, g: 0, b: 0 }).get(key); b.w += ar; b.r += c[0] * ar; b.g += c[1] * ar; b.b += c[2] * ar; E.area += ar; }
+  }
+  let best = null; for (const [name, E] of byMat) if (!best || E.area > best.E.area) best = { name, E }; if (!best) return;
+  let top = null; for (const b of best.E.bins.values()) if (!top || b.w > top.w) top = b; if (!top) return;
+  fit.tint = { mat: best.name, dom: [top.r / top.w, top.g / top.w, top.b / top.w] };
+}
+const TINT = new Map();
+function tintTexture(tex, dom, paint) {
+  const THREE = T(), key = tex.uuid + '|' + paint.map(v => v.toFixed(3)).join(','); if (TINT.has(key)) return TINT.get(key);
+  const im = tex.image; if (!im?.width) return tex; const W = Math.min(2048, im.width), H = Math.min(2048, im.height), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'); x.drawImage(im, 0, 0, W, H); const D = x.getImageData(0, 0, W, H), d = D.data;
+  const [dh, ds, dl] = rgb2hsl(...dom), grey = ds < 0.16, P = paint.map(v => Math.pow(v, 1 / 2.2)); // spelarens färg (linjär) → sRGB som texturen
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, [h, s2, l] = rgb2hsl(r, g, b);
+    let m; if (grey) m = s2 < 0.25 && l > dl - 0.32 ? 1 - Math.max(0, (dl - 0.2 - l) / 0.12) : 0;
+    else { let dh2 = Math.abs(h - dh); dh2 = Math.min(dh2, 1 - dh2); m = s2 > ds * 0.35 && l > 0.06 && l < 0.97 ? Math.max(0, 1 - Math.max(0, dh2 - 0.035) / 0.05) : 0; }
+    if (m <= 0) continue; const k = Math.min(1.6, l / Math.max(0.05, dl)); // skuggning: ljusare/mörkare än grundfärgen
+    d[i] = 255 * Math.min(1, r + (P[0] * k - r) * m); d[i + 1] = 255 * Math.min(1, g + (P[1] * k - g) * m); d[i + 2] = 255 * Math.min(1, b + (P[2] * k - b) * m);
+  }
+  x.putImageData(D, 0, 0); const t2 = new THREE.CanvasTexture(cv); t2.flipY = tex.flipY; t2.encoding = tex.encoding; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.anisotropy = tex.anisotropy; t2.magFilter = tex.magFilter; t2.minFilter = tex.minFilter;
+  if (TINT.size > 40) TINT.delete(TINT.keys().next().value); TINT.set(key, t2); return t2;
+}
+
 async function sourceFor(modelId) {
   const c = await customModel(modelId);
   if (c?.buf) { const key = 'custom:' + modelId; if (!cache.has(key)) cache.set(key, parseGlb(c.buf)); const opt = { rot: c.rot || 0, flip: !!c.flip, paint: c.paint !== false, paintMat: c.paintMat || '' }, sc = await cache.get(key); prepModel(sc, opt); return { scene: sc, opt }; }
@@ -188,6 +230,8 @@ export async function applyVehicleModel(G, modelId, paint) {
   root.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); // vissa exporter saknar normaler
     for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && !GLASS_RE.test(mt.name)) fixOpaque(mt); });
   const stats = materialStats(root), pick = o.paintMat ? stats.find(x => x.name === o.paintMat)?.mat : autoPaint(stats);
+  if (!o.paint && F.tint) root.traverse(m => { if (!m.isMesh || m.userData.glass) return; const sw = mt => { if (!mt || mt.name !== F.tint.mat || !mt.map) return mt; const c = mt.clone(); c.map = tintTexture(mt.map, F.tint.dom, paint); c.userData.paint = 1; return c; };
+    m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
   if (o.paint && pick) root.traverse(m => { if (!m.isMesh) return; const sw = mt => mt === pick || (mt && pick.name && mt.name === pick.name) ? paintM : mt; /* laddaren kan klona samma material */ m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
   // rutor: framruta och främre sidorutor genomskinliga, bakre rutor mörktonade (prepModel har delat upp dem)
   const gm = glassMats();
