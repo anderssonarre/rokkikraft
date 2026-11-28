@@ -66,7 +66,9 @@ function prepModel(scene, o) {
     for (const a of Q.values()) for (let i = 0; i < a.length; i += 3) { const p = N(a[i], a[i + 1], a[i + 2]), bi = Math.min(B - 1, Math.max(0, Math.floor((p[0] + 0.5) * B))); if (p[1] < minY[bi]) minY[bi] = p[1]; }
     const run = (from, to) => { let best = null, cur = null; for (let i = from; i !== to; i += Math.sign(to - from)) { if (minY[i] < 0.012) { cur ? cur.n++ : (cur = { s: i, n: 1 }); if (!best || cur.n > best.n) best = { ...cur }; } else cur = null; } return best ? (best.s + Math.sign(to - from) * (best.n - 1) / 2 + 0.5) / B - 0.5 : null; };
     const xf = run(Math.round(B * 0.55), B - 1) ?? 0.31, xr = run(Math.round(B * 0.45), 0) ?? -0.31, r = 0.07, zw = W / len / 2 - 0.03;
-    wheels = [[xf, 1], [xr, 0]].flatMap(([x, f]) => [1, -1].map(sd => ({ x, y: r, z: sd * zw, r, front: !!f })));
+    // spårvidd: ytterkanten nere vid hjulen (backspeglar och lister högre upp räknas inte), hjulets mitt ca 11 cm innanför
+    const edge = (x0, sd) => { let e = 0; for (const a of Q.values()) for (let i = 0; i < a.length; i += 3) { const p = N(a[i], a[i + 1], a[i + 2]); if (Math.abs(p[0] - x0) < 0.06 && p[1] < 0.12 && p[2] * sd > e) e = p[2] * sd; } return e > 0.1 ? e : zw + 0.03; };
+    wheels = [[xf, 1], [xr, 0]].flatMap(([x, f]) => [1, -1].map(sd => ({ x, y: r, z: sd * Math.min(zw, edge(x, sd) - 0.11 / 4.4), r, front: !!f })));
     fit.guess = true;
   }
   // c) ta bort trianglar som ligger helt inne i ett hjul (däck, fälg, bromsskiva) – stora karossytor som bara korsar kanten får vara kvar
@@ -176,7 +178,7 @@ export async function applyVehicleModel(G, modelId, paint) {
   holder.add(root);
   // riktning, skala och placering ur prepModel (räknat innan hjulen togs bort, så att bilen står på marken)
   const F = root.userData.fit || prepModel(src.scene, o), L = (U.halfL || 2.2) * 2, s = o.scale || L / Math.max(0.1, F.len);
-  const ground = -(U.bodyBase ?? -0.28); // bodyG ligger 0,28 m lägre i loppet (fjädringens nolläge), i garaget 0
+  const ground = 0; // bodyG sänks 0,28 m men rollP höjs lika mycket (poseCar) – nettot är 0, så modellens underkant ska ligga vid 0 både i loppet och i garaget
   root.rotation.set(0, F.rot, 0); root.scale.setScalar(s);
   root.position.set(-F.cx * s, ground - F.minY * s + (o.lift || 0), -F.cz * s); if (o.offset) { root.position.x += o.offset[0]; root.position.y += o.offset[1]; root.position.z += o.offset[2]; }
   root.updateMatrixWorld(true);
