@@ -79,7 +79,63 @@ function prepModel(scene, o) {
     if (!keep.length) { m.visible = false; continue; }
     g.setIndex(keep); }
   fit.wheels = wheels.map(w => ({ ...w, x: w.x * len + cx, y: w.y * len + y0, z: w.z * len + cz, r: w.r * len })); // tillbaka till q-ramen
+  try { splitGlass(scene, meshes, Q, N, fit, len, cx, cz, y0); } catch (e) { console.warn('Rutorna kunde inte delas upp:', e); }
   return (scene.userData.fit = fit);
+}
+
+// ---------- rutor: framruta + främre sidorutor genomskinliga, övriga mörka ----------
+// Kupéns glas hittas på materialnamn (glass/window …) eller genomskinliga material, annars – för modeller där rutorna är målade
+// i texturen – på färgen (mörkt/grått, omättat) högt upp på karossen. Trianglarna delas i två nya nät: 'front' och 'rear'.
+const LIGHT_RE = /light|lamp|lens|lyse|signal|brake|reverse|fog|head|tail|indicator|blink/i, CABIN_GLASS_RE = /glass|glas|window|windshield|windscreen|ruta|trans|scheibe|vidrio/i, INT_RE = /interior|seat|dash|salon|stol|inred/i;
+function texSampler(tex) {
+  const im = tex?.image; if (!im || !im.width) return null; const W = Math.min(256, im.width), H = Math.min(256, im.height);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.drawImage(im, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data;
+  return (u, v) => { u -= Math.floor(u); v -= Math.floor(v); const i = (Math.min(H - 1, Math.floor(v * H)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; return [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]; };
+}
+function splitGlass(scene, meshes, Q, N, fit, len) {
+  const THREE = T(), mats = m => Array.isArray(m.material) ? m.material : [m.material];
+  let Hn = 0; for (const a of Q.values()) for (let i = 1; i < a.length; i += 3) Hn = Math.max(Hn, (a[i] - fit.minY) / len);
+  const named = mt => mt && CABIN_GLASS_RE.test(mt.name || '') && !LIGHT_RE.test(mt.name || ''), clear = mt => mt && (mt.transparent || (mt.opacity ?? 1) < 1 || mt.transmission > 0);
+  const anyNamed = meshes.some(m => m.parent && mats(m).some(mt => named(mt)));
+  fit.hasInterior = meshes.some(m => m.parent && m.visible && (INT_RE.test(m.name) || mats(m).some(mt => INT_RE.test(mt?.name || ''))));
+  const tri = [], va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), nn = new THREE.Vector3();
+  for (const m of meshes) {
+    if (!m.parent || !m.visible) continue; const mt = mats(m)[0], g = m.geometry, idx = g.index, n = idx ? idx.count : g.attributes.position.count, a = Q.get(m);
+    // namngivet glas räknas alltid; genomskinliga material och färgregeln kollar dessutom färgen (en vit kaross med alfakanal är inget glas)
+    const isGlassMat = named(mt); let samp = null, col = null;
+    if (!isGlassMat && anyNamed && !clear(mt)) continue;
+    if (!isGlassMat) { if (mt?.map) samp = texSampler(mt.map); else if (mt?.color) col = [mt.color.r, mt.color.g, mt.color.b].map(c => Math.pow(c, 1 / 2.2)); }
+    const uv = g.attributes.uv, glassCol = (c, tex) => { const mx = Math.max(...c), mn = Math.min(...c), sat = mx > 0.01 ? (mx - mn) / mx : 0, lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; return (lum < 0.33 && sat < 0.45) || (tex && lum < 0.62 && sat < 0.18) || (!tex && c[2] - c[0] > 0.05 && c[2] >= c[1] && lum < 0.66 && sat < 0.35); }; // grått bara i texturer (enfärgat grått är oftast lack); blågrått enfärgat = tonat glas
+    if (!isGlassMat && col && !glassCol(col)) continue;
+    for (let t = 0; t < n; t += 3) {
+      const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+      const p0 = N(a[i0 * 3], a[i0 * 3 + 1], a[i0 * 3 + 2]), p1 = N(a[i1 * 3], a[i1 * 3 + 1], a[i1 * 3 + 2]), p2 = N(a[i2 * 3], a[i2 * 3 + 1], a[i2 * 3 + 2]);
+      const cy = (p0[1] + p1[1] + p2[1]) / 3; if (cy < 0.6 * Hn || cy > 0.985 * Hn) continue; // kupéns höjd (ovanför motorhuven)
+      va.set(...p0); vb.set(...p1); vc.set(...p2); nn.subVectors(vb, va).cross(vc.clone().sub(va)); const ar = nn.length(); if (ar < 1e-12) continue; nn.divideScalar(ar);
+      if (Math.abs(nn.y) > 0.86) continue; // taket och motorhuven är inga rutor
+      if (!isGlassMat && samp && cy > 0.9 * Hn && Math.abs(nn.y) > 0.45) continue; // texturregeln: inte taket (mörka tak finns)
+      if (!isGlassMat && samp) { if (!uv) continue; const u = (uv.getX(i0) + uv.getX(i1) + uv.getX(i2)) / 3, v = (uv.getY(i0) + uv.getY(i1) + uv.getY(i2)) / 3; if (!glassCol(samp(u, v), true)) continue; } else if (!isGlassMat && !col) continue;
+      tri.push({ m, t, x: (p0[0] + p1[0] + p2[0]) / 3, y: cy, z: (p0[2] + p1[2] + p2[2]) / 3, ny: nn.y, ymax: Math.max(p0[1], p1[1], p2[1]) });
+    }
+  }
+  if (tri.length < 8) return;
+  let gx0 = 1e9, gx1 = -1e9; for (const q of tri) { if (q.x < gx0) gx0 = q.x; if (q.x > gx1) gx1 = q.x; }
+  const xB = gx1 - 0.46 * (gx1 - gx0); // B-stolpen: framrutan + främre sidorutorna ligger framför
+  const by = new Map(); for (const q of tri) { (by.get(q.m) || by.set(q.m, { f: new Set(), r: new Set() }).get(q.m))[q.x > xB ? 'f' : 'r'].add(q.t); }
+  for (const [m, S] of by) {
+    const g = m.geometry, idx = g.index, n = idx ? idx.count : g.attributes.position.count, keep = [], F = [], Rr = [];
+    for (let t = 0; t < n; t += 3) { const tr = [idx ? idx.getX(t) : t, idx ? idx.getX(t + 1) : t + 1, idx ? idx.getX(t + 2) : t + 2]; (S.f.has(t) ? F : S.r.has(t) ? Rr : keep).push(...tr); }
+    const mk = (list, kind) => { if (!list.length) return; const g2 = new THREE.BufferGeometry(); for (const [k, at] of Object.entries(g.attributes)) g2.setAttribute(k, at); g2.setIndex(list);
+      const mm = new THREE.Mesh(g2, m.material); mm.name = m.name + '_glas_' + kind; mm.userData.glass = kind; mm.position.copy(m.position); mm.quaternion.copy(m.quaternion); mm.scale.copy(m.scale); m.parent.add(mm); };
+    mk(F, 'front'); mk(Rr, 'rear');
+    if (keep.length) g.setIndex(keep); else m.visible = false;
+  }
+  // kupéns mått (q-ramen, meter i modellens enheter) för inredningen: förare, ratt, bur …
+  const fr = tri.filter(q => q.x > xB), zs = fr.map(q => Math.abs(q.z)), zmax = zs.length ? Math.max(...zs) : 0.2;
+  // takhöjden mäts på de främre sidorutornas överkant (inte takräcken eller annat svart på taket)
+  const side = fr.filter(q => Math.abs(q.ny) < 0.6 && Math.abs(q.z) > 0.6 * zmax), roofN = side.length ? Math.max(...side.map(q => q.ymax)) : Math.max(...tri.map(q => q.y)), topF = fr.filter(q => q.y > roofN - 0.05 && q.y <= roofN + 0.01);
+  fit.cabin = { xA: gx1 * len + fit.cx, xB: xB * len + fit.cx, xC: gx0 * len + fit.cx, belt: Math.min(...fr.map(q => q.y)) * len + fit.minY, roof: roofN * len + fit.minY, zh: zmax * len,
+    xr: (topF.length ? Math.max(...topF.map(q => q.x)) : xB + 0.5 * (gx1 - xB)) * len + fit.cx, zTop: (topF.length ? Math.max(...topF.map(q => Math.abs(q.z))) : 0.3) * len };
 }
 
 async function sourceFor(modelId) {
@@ -131,6 +187,13 @@ export async function applyVehicleModel(G, modelId, paint) {
     for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && !GLASS_RE.test(mt.name)) fixOpaque(mt); });
   const stats = materialStats(root), pick = o.paintMat ? stats.find(x => x.name === o.paintMat)?.mat : autoPaint(stats);
   if (o.paint && pick) root.traverse(m => { if (!m.isMesh) return; const sw = mt => mt === pick || (mt && pick.name && mt.name === pick.name) ? paintM : mt; /* laddaren kan klona samma material */ m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
+  // rutor: framruta och främre sidorutor genomskinliga, bakre rutor mörktonade (prepModel har delat upp dem)
+  const gm = glassMats();
+  root.traverse(m => { if (!m.isMesh || !m.userData.glass) return; const f = m.userData.glass === 'front'; m.material = f ? gm.front : gm.rear; m.castShadow = !f; m.renderOrder = f ? 2 : 0; });
+  if (F.cabin) { // innertakets höjd hittas med en stråle uppåt genom modellen, så att buren aldrig sticker ut genom taket
+    holder.updateMatrixWorld(true); const rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), hits = []; root.traverse(m => { if (m.isMesh && m.visible) hits.push(m); });
+    const ceil = (x, y, z) => { rc.set(new THREE.Vector3(x, y, z), up); rc.far = 2; const h = rc.intersectObjects(hits, false)[0]; return h ? h.point.y : null; };
+    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil); if (kit) holder.add(kit); }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
   for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
   if (F.wheels && U.liftG) {
@@ -145,6 +208,51 @@ export async function applyVehicleModel(G, modelId, paint) {
   return true;
 }
 const clampR = r => Math.max(0.24, Math.min(0.42, r)); // rimliga hjulradier (m)
+let GM = null, KM = null;
+function glassMats() { const THREE = T(); return GM ||= {
+  front: new THREE.MeshStandardMaterial({ color: 0xa9c2cf, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
+  rear: new THREE.MeshStandardMaterial({ color: 0x10171c, roughness: 0.12, metalness: 0.35 }) }; }
+// Inredning som syns genom de genomskinliga rutorna: förare med hjälm, ratt, skyddsbur – och instrumentbräda, stolar och golv
+// om modellen saknar egen inredning. Allt placeras efter kupéns mått som prepModel mätte upp ur rutorna.
+function interiorKit(F, s, ground, ceil = () => null) {
+  const THREE = T(), C = F.cabin, xA = s * (C.xA - F.cx), xB = s * (C.xB - F.cx), belt = ground + s * (C.belt - F.minY), roof = ground + s * (C.roof - F.minY), zh = s * C.zh;
+  if (!(roof - belt > 0.25 && roof - belt < 0.85 && xA - xB > 0.5 && zh > 0.45 && zh < 1.0)) return null;
+  KM ||= { suit: new THREE.MeshStandardMaterial({ color: 0x1d3f8f, roughness: 0.8 }), helm: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.35, metalness: 0.1 }),
+    visor: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1, metalness: 0.6 }), dark: new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.9 }),
+    seat: new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.85 }), cage: new THREE.MeshStandardMaterial({ color: 0xc9cdd3, roughness: 0.35, metalness: 0.75 }), glove: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 }) };
+  const g = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
+  const tube = (a, b, r = 0.022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); if (L < 0.01) return;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), KM.cage); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(m); };
+  const zd = -Math.min(0.42, zh * 0.48), xs = xB + 0.18, hy = Math.min(belt + 0.36, roof - 0.16);
+  // föraren
+  add(new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10), KM.suit, xs + 0.04, belt + 0.02, zd, 0, 0, 0.22);
+  add(new THREE.SphereGeometry(0.135, 14, 10), KM.helm, xs - 0.02, hy, zd);
+  add(new THREE.BoxGeometry(0.06, 0.09, 0.2), KM.visor, xs + 0.1, hy + 0.01, zd);
+  const xw = xB + 0.66, yw = belt + 0.02;
+  for (const sd of [-1, 1]) { const sh = [xs + 0.06, belt + 0.2, zd + sd * 0.17], hand = [xw - 0.06, yw + 0.04, zd + sd * 0.15]; tube(sh, hand, 0.045); g.children[g.children.length - 1].material = KM.suit; add(new THREE.SphereGeometry(0.045, 8, 6), KM.glove, ...hand); }
+  // ratt
+  add(new THREE.TorusGeometry(0.17, 0.022, 8, 24), KM.dark, xw, yw, zd, 0, Math.PI / 2, 0).rotation.set(0, Math.PI / 2, -0.5, 'ZYX');
+  // skyddsbur (rokkiralli-bilar har alltid bur)
+  const xh = xB - 0.06, zt = zh - 0.1, ztt = Math.min(zt - 0.06, s * C.zTop - 0.1), xr = Math.min(s * (C.xr - F.cx) - 0.12, xA - 0.3), xa = xA - 0.3;
+  const under = (x, z) => { const c = ceil(x, belt + 0.05, z); return c == null ? roof - 0.12 : Math.min(roof - 0.05, c - 0.05); }; // strax under innertaket
+  const top = Math.min(under(xh, ztt), under(xh, -ztt), under(xh, 0)), topA = Math.min(under(xr, ztt), under(xr, -ztt), under(xr, 0), top + 0.05), xs2 = xh - 0.5, yStay = Math.min(belt - 0.3, under(xs2, zt - 0.1) - 0.05);
+  for (const sd of [-1, 1]) {
+    tube([xh, belt - 0.42, sd * zt], [xh, belt, sd * zt]); tube([xh, belt, sd * zt], [xh, top, sd * ztt]); // bågen följer sidorutans lutning inåt
+    tube([xa, belt - 0.12, sd * (zt - 0.05)], [xr, topA, sd * ztt]); tube([xh, top, sd * ztt], [xr, topA, sd * ztt]);
+    tube([xh, belt - 0.36, sd * zt], [xa, belt - 0.06, sd * zt]); tube([xh, belt - 0.06, sd * zt], [xa, belt - 0.36, sd * zt]); // dörrbågar (X)
+    tube([xh, top, sd * ztt], [xs2, yStay, sd * (zt - 0.08)]); // bakstag
+  }
+  tube([xh, top, -ztt], [xh, top, ztt]); tube([xh, belt - 0.42, zt], [xh, top, -ztt]); tube([xr, topA, -ztt], [xr, topA, ztt]);
+  // instrumentbräda, stolar och golv om modellen inte har egen inredning
+  if (!F.hasInterior) {
+    const dx0 = Math.max(xw + 0.1, xA - 0.65), dx1 = xA - 0.04;
+    if (dx1 > dx0) add(new THREE.BoxGeometry(dx1 - dx0, 0.28, zh * 1.85), KM.dark, (dx0 + dx1) / 2, belt - 0.1, 0);
+    for (const z of [zd, -zd]) { add(new THREE.BoxGeometry(0.1, 0.62, 0.48), KM.seat, xB - 0.02, belt + 0.03, z, 0, 0, 0.18); add(new THREE.BoxGeometry(0.46, 0.1, 0.48), KM.seat, xB + 0.22, belt - 0.27, z); }
+    add(new THREE.BoxGeometry(xA - (xB - 1.2), 0.03, zh * 1.9), KM.dark, (xA + xB - 1.2) / 2, belt - 0.44, 0);
+  }
+  g.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } });
+  return g;
+}
 // Anropas från poseCar: snurra/styr modellens egna hjul
 export function poseModelWheels(U, steer, spin) { if (!U.glbWheels) return; for (const w of U.glbWheels) w.o.rotation.set(0, w.front ? -steer * 0.45 : 0, -spin, 'YXZ'); }
 // Tar bort en inläst modell och visar de inbyggda delarna igen

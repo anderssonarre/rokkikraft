@@ -12,7 +12,7 @@ const Q = new URLSearchParams(location.search), ang = +(Q.get('ang') || 0), only
 Showroom.prototype.loop = function () {
   if (!this.canvas.isConnected) return; const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
   if (w && h && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-  this.turn.rotation.y = ang; this.cam.position.set(0, 0.9, dist); this.cam.lookAt(0, 0.55, 0); this.r.render(this.scene, this.cam); requestAnimationFrame(this.loop);
+  this.turn.rotation.y = ang; this.cam.position.set(0, +(Q.get('h') || 0.9), dist); this.cam.lookAt(0, 0.55, 0); this.r.render(this.scene, this.cam); requestAnimationFrame(this.loop);
 };
 const man = await (await fetch('../assets/models/manifest.json', { cache: 'no-cache' })).json();
 for (const [id, def] of Object.entries(man.cars)) { if (only && id !== only) continue;
