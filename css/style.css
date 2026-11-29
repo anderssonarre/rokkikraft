@@ -392,3 +392,6 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .c-load { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 20px system-ui; background: #0c1014; }
 .city .touch { position: absolute; left: 0; right: 0; bottom: 0; }
 @media (pointer: coarse) { .c-map { width: 120px; height: 120px; top: 70px; bottom: auto; } .c-speed { bottom: 172px; } }
+
+/* drivlineregistret: små etiketter på motor- och lådkort */
+.card .tag { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 7px; border-radius: 999px; border: 1px solid #ffd23f66; background: #ffd23f14; color: var(--hi); font: 700 11px var(--mono); }

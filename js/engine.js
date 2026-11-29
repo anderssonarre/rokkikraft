@@ -1,5 +1,5 @@
 // Motormodell: MEP-kedjan FUELMEP → QMEP → IMEPg → BMEP samt klass- och besiktningskontroll enligt Sääntökirja 2026.
-import { TYRES, CARS, ENGINES, UPG, BUILD, FUELS, CLASS_RULES } from './data.js';
+import { TYRES, CARS, ENGINES, UPG, BUILD, FUELS, CLASS_RULES, GEARBOXES } from './data.js';
 
 export const carById = id => CARS.find(c => c.id === id) || CARS[0];
 export const engById = id => ENGINES[id] || null;
@@ -30,10 +30,15 @@ export function buildSpec(carId, cs, tune) {
     mass: c.mass + 75 + (eng ? (eng.w != null ? eng.w - (engById(c.defaultEng)?.w ?? 140) : (eng.kg || 0)) : 0), regMass: c.regMass || (c.mass + 90),
     wb: c.wb, front: c.front, final: c.final, gears: c.gears,
     CdA: c.CdA, cool: c.cool, boost: eng ? (eng.boost || 0) : (c.boost || 0),
-    bs: c.boostStart || 2500, bf: c.boostFull || 3800, ic: c.ic || 0, pmepF: 1,
+    bs: eng?.bs || c.boostStart || 2500, bf: eng?.bf || c.boostFull || 3800, ic: eng?.ic ?? c.ic ?? 0, pmepF: 1, vtec: eng?.vtec || 0,
     ignMax: 5, knockCtl: 0, radSafe: 0, shift: eng?.shift || 0.28, eff: 0.88, trac: 0, mu: 1, susp: 0, brake: 1, dmg: 1,
     superReady: c.cls === 'super' ? 1 : 0, rallyTire: 0, chop: 0, tqS: 1, tqUp: 0,
+    // motorns egenskaper ur drivlineregistret (se js/drivlina.js)
+    heatK: eng?.heat || 1, engTough: eng?.robust ? 0.6 : 1, engRisk: eng?.risk || 0, resp: eng?.resp ? 1 : 0, trimMax: eng?.trimMax || 0,
   };
+  // växellåda ur drivlineregistret (bara bakhjulsdrivna bilar – framhjulsdrivna har lådan ihopbyggd med slutväxeln)
+  const box = cs.box && drv !== 'fwd' ? GEARBOXES[cs.box] : null;
+  if (box) { s.gears = box.gears.slice(); s.mass += box.w - 35; s.shift = box.shift; s.eff += box.effD || 0; s.boxCap = box.cap; s.boxId = box.id; s.boxName = box.name; if (box.pop3) s.pop3 = 1; }
   for (const b of BUILD) if (cs.build && cs.build[b.id]) s.mass += b.kg;
   for (const u of UPG) {
     const lvl = (cs.upg && cs.upg[u.id]) || 0; if (!lvl) continue;
@@ -62,17 +67,19 @@ export function buildSpec(carId, cs, tune) {
   s.rw = 0.29; s.idle = 900;
   // Motorer med angiven effekt kalibreras så att standardtrimmet ger exakt den effekten
   if (eng && eng.hp) {
-    if (!hpCache[eng.id]) { const b = { ...s, etaPeak: eng.etaPeak, peakRpm: eng.peakRpm, redline: eng.redline, low: 0, boost: 0, pmepF: 1, ign: 0, lambda: 0.95, fuel: fuelById('b95'), tqS: 1, tqUp: 0 };
+    if (!hpCache[eng.id]) { const b = { ...s, etaPeak: eng.etaPeak, peakRpm: eng.peakRpm, redline: eng.redline, low: eng.low || 0, boost: eng.boost || 0, bs: eng.bs || 2500, bf: eng.bf || 3800, ic: eng.ic || 0, vtec: eng.vtec || 0, pmepF: 1, ign: 0, lambda: 0.95, fuel: fuelById('b95'), tqS: 1, tqUp: 0 };
       hpCache[eng.id] = eng.hp / curve(b).hp; }
     s.tqS = hpCache[eng.id];
   }
   s.tqS *= 1 + s.tqUp;
+  if (eng && eng.low) s.low += eng.low;
   // specialkod: Stage 3 (dubbel effekt) och 300 kW kylare – sitter på just den bilen
   if (cs?.perks?.stage3) s.tqS *= 2;
   if (cs?.perks?.cool300) s.cool = Math.max(s.cool, 300);
   if (cs?.perks?.grip10) { s.gripX = 10; s.stabX = 10; s.steerX = 0.75; } // specialkod: 10× grepp och extra stabilitet
   // tyngre/lättare motor flyttar vikt fram/bak (motorn sitter fram): mer grepp på framaxeln men mer understyrning
   if (eng && eng.w != null) { const dw = eng.w - (engById(c.defaultEng)?.w ?? 140); s.front = Math.min(0.72, Math.max(0.45, (s.front * (s.mass - dw) + dw * 0.95) / s.mass)); }
+  if (eng?.long) s.front = Math.min(0.72, s.front + 0.015); // lång motor (rak sexa/femma): tyngdpunkten hamnar längre fram
   // 2½-växel: femmans plats får ett drev mellan tvåan och trean (växlas 2 → 5 → 3 i utväxlingsordning)
   if (s.halfGear && s.gears.length >= 5) {
     const g = s.gears, half = Math.sqrt(g[1] * g[2]), rest = g.filter((_, i) => i !== 4);
@@ -82,6 +89,8 @@ export function buildSpec(carId, cs, tune) {
   // specialkod-bil: exakt 3000 hk, 250 kW kylare, dubbelt grepp
   if (cs?.perks?.cool250) s.cool = Math.max(s.cool, 250);
   if (cs?.perks?.grip2) s.gripX = Math.max(s.gripX || 1, 2);
+  // trimpotential: motorn kan inte trimmas över sitt tak (drivlineregistrets "Trim max")
+  if (s.trimMax && !cs?.perks?.hpT && !cs?.perks?.hp3000 && !cs?.perks?.stage3) { const h0 = curve(s).hp; if (h0 > s.trimMax) { s.tqS *= s.trimMax / h0; s.trimCapped = 1; } }
   // dolda/kända fel på begagnade bilar (se FAULTS i data.js) – påverkar bilen tills de lagas
   const F = cs?.faults || {};
   if (F.motor && !F.motor.fixed) { s.tqS *= 0.8; s.cool = (s.cool || 0) * 0.9; }
@@ -155,6 +164,7 @@ export function engineAt(s, rpm) {
   const f = s.fuel, x = (rpm - s.peakRpm) / s.peakRpm;
   let etaV = s.etaPeak * (1 - (x < 0 ? 0.42 + s.low * 4 : 0.62) * x * x);
   etaV = Math.max(0.45, etaV);
+  if (s.vtec) etaV *= 0.97 + 0.09 * smooth(s.vtec - 250, s.vtec + 250, rpm); // VTEC/VVTL-i: kammen byter till den vassa profilen – tydlig kick över omslagsvarvet
   const boost = s.boost > 0 ? s.boost * smooth(s.bs, s.bf, rpm) : 0;
   const T0 = 293, pi = 1.0 + boost;
   let Ti = T0;

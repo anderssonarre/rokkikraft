@@ -1,3 +1,4 @@
+import { REG_ENGINES, GEARBOXES, COMBOS, BUILDS } from './drivlina.js';
 // Rokkikraft – speldata enligt ROKKIRALLI RY SÄÄNTÖKIRJA (21.04.2026),
 // Säännöt ja luokka esittelyt samt Kaaret-ritningarna (Hitsatut / Taivutetut mutkat & Super-luokan kaaret).
 
@@ -261,7 +262,10 @@ export const ENGINES = {
     desc: 'Överladdad 2,0 16V YB-turbomotor för Super-luokka.' },
   volvo_v8_44: { id: 'volvo_v8_44', name: 'Motorbyte: 4.4 V8 Sugmotor (Super 2026)', Vd: 4.4, cyl: 8, redline: 6700, rc: 10.2, etaPeak: 0.92, peakRpm: 4600, price: 480, kg: 35,
     desc: 'Rapporterad i V8-Volvo i Super under 2026! 4,4-liters V8 med enormt vridmoment genom hela registret.' },
-};
+};// Drivlineregistret (Excel): 39 motorer och 11 växellådor – se js/drivlina.js
+Object.assign(ENGINES, REG_ENGINES);
+export { GEARBOXES, COMBOS, BUILDS };
+
 
 // Bygget: exakt vad som krävs enligt Sääntökirja 2026 & Kaaret-ritningarna för att gå igenom alkukatsastus.
 export const BUILD = [

@@ -1124,7 +1124,7 @@ export class Race {
   }
   input(dt) { const c = this.player, I = this.ctl.state;
     const gas = I.gas, brk = I.brk;
-    c.thr += clamp(gas - c.thr, -8 * dt, (I.analogPedals ? 12 : 5) * dt); c.brk += clamp(brk - c.brk, -10 * dt, (I.analogPedals ? 14 : 6) * dt); c.hb = I.hb; c.clutch = I.clutch;
+    c.thr += clamp(gas - c.thr, -8 * dt, (I.analogPedals ? 12 : 5) * (c.spec.resp ? 1.6 : 1) * dt); // resp: motorer med direkt gasrespons c.brk += clamp(brk - c.brk, -10 * dt, (I.analogPedals ? 14 : 6) * dt); c.hb = I.hb; c.clutch = I.clutch;
     // Rattens vridhastighet: med tangentbord och handkontroll tar det 1 s från mitten till fullt utslag
     // (fullt vänster → fullt höger = 2 s), även tillbaka mot mitten. En riktig ratt följs direkt (1:1) – där är det
     // förarens händer som bestämmer hur snabbt ratten vrids.
@@ -1297,12 +1297,19 @@ export class Race {
       }
       // Motorvärme, däcktemperatur och slitage (spelaren)
       if (c.isPlayer) {
-        const ri = clamp(c.rpm / 500, 0, c.cool.length - 1.001), i0 = ri | 0, q = (c.cool[i0] + (c.cool[i0 + 1] - c.cool[i0]) * (ri - i0)) * c.thr;
+        const ri = clamp(c.rpm / 500, 0, c.cool.length - 1.001), i0 = ri | 0, q = (c.cool[i0] + (c.cool[i0 + 1] - c.cool[i0]) * (ri - i0)) * c.thr * (c.spec.heatK || 1); // heatK: motorer som är kända för att bli varma
         const v = Math.abs(c.vx), cap = c.spec.cool * (c.temp - 20) / 80 * (0.5 + 0.5 * Math.min(1, v / 18)) * (c.radLeak ? 0.4 : 1);
         c.temp += (q - cap) / 24 * dt; c.temp = Math.max(c.temp, 70);
         const mg = c.marg[i0]; if (mg < 0 && c.thr > 0.8) this.damage(-mg * 0.9 * dt, false, true);
         if (c.temp > 126) this.damage(1.2 * dt, false, true);
         c.pow = (1 - clamp((c.dmg - 40) / 60, 0, 1) * 0.25) * (c.temp > 115 ? Math.max(0.6, 1 - (c.temp - 115) * 0.025) : 1);
+        // Växellådor ur drivlineregistret har en gräns för vridmomentet: över den slits lådan sönder under loppet (växlar försvinner)
+        if (c.spec.boxCap && c.thr > 0.3 && c.shiftT <= 0) { const Te = c.tq(c.rpm) * c.thr * (c.pow || 1);
+          if (Te > c.spec.boxCap * 1.05) { const before = c.gearLoss || 0; c.gearDmg = Math.min(100, (c.gearDmg || 0) + (Te / (c.spec.boxCap * 1.05) - 1) * 3.75 * dt); c.gearLoss = c.gearDmg >= 80 ? 2 : c.gearDmg >= 45 ? 1 : 0;
+            if (!c.boxWarn && c.gearDmg > 12) { c.boxWarn = 1; this.msg(`VÄXELLÅDAN KNASTRAR<br><small>${c.spec.boxName} klarar ${c.spec.boxCap} Nm – motorn ger ${Math.round(Te)} Nm</small>`, 2.8, 'warn'); }
+            if (c.gearLoss > before) this.msg(`VÄXELLÅDAN GAV VIKA<br><small>För mycket vridmoment – ${c.spec.gears.length - c.gearLoss + 1}:an går inte i längre</small>`, 2.8, 'warn'); } }
+        // Volvo M90: vissa lådor har problem med trean – den hoppar ibland ur under hård belastning
+        if (c.spec.pop3 && c.gear === 3 && c.thr > 0.85 && c.shiftT <= 0 && Math.random() < dt * 0.02) { c.shiftT = 0.55; this.msg('TREAN HOPPADE UR!<br><small>Känd svaghet hos Volvo M90</small>', 1.8, 'warn'); }
         // Däcktemp & bränsle
         const slideHeat = Math.abs(c.vy) * 0.8 + c.slip * 12;
         const tgtF = 55 + slideHeat + Math.abs(c.steer) * 8, tgtR = 52 + slideHeat + (c.spec.drv === 'rwd' ? c.thr * 10 : 3);
@@ -1383,7 +1390,7 @@ export class Race {
     g.gain.value = Math.min(1, this.vol * (0.25 + hit * 0.09)); src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
   }
   damage(d, impact, engine) {
-    const p = this.player; d *= engine ? 1 : p.spec.dmg; p.dmg = Math.min(100, p.dmg + d);
+    const p = this.player; d *= engine ? (p.spec.engTough || 1) : p.spec.dmg; // engTough: robusta motorer tål överhettning och knack bättre p.dmg = Math.min(100, p.dmg + d);
     if (impact && d > 4 && this.cfg.settings?.mechDmg !== false) this.partDamage(p, d);
     if (impact && d > 9 && !p.spec.radSafe && !p.radLeak && p.dmg > 45 && Math.random() < 0.5) {
       p.radLeak = true;

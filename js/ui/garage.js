@@ -1,6 +1,6 @@
 // Garage, begagnatmarknad, sponsorer, trimning och bilinställningar.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_SELLERS, SPONSORS } from '../data.js';
+import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
 import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF } from '../engine.js';
 import { S, save, activeCar } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
@@ -116,6 +116,59 @@ export async function glbUpload(id, file) {
 }
 export function matList(sc) { const st = materialStats(sc), tot = st.reduce((x, y) => x + y.area, 0) || 1; return st.slice(0, 10).map(x => ({ name: x.name, pct: Math.round(x.area / tot * 100) })); }
 export async function glbEdit(fn) { const id = S.active, r = await customModel(id); if (!r) return; fn(r); await saveCustomModel(id, r); delete U.glb[id]; U.glbV = (U.glbV || 0) + 1; render(); }
+// Ett motorkort (bilens egna motorer och drivlineregistret)
+function engCard(eid, cs, curEngId, ownedEngs) {
+  const eDef = ENGINES[eid], isCur = curEngId === eid, isOwn = ownedEngs.includes(eid) || eDef.price === 0, cost = eDef.price + (eDef.fee || 0);
+  const sTest = buildSpec(S.active, { ...cs, eng: eid }, cs.tune), kTest = curve(sTest);
+  const traits = eDef.reg ? engTraits(eDef) : [];
+  const boxes = COMBOS.filter(c => c.eng === eid).map(c => GEARBOXES[c.box]?.name).filter(Boolean);
+  return `<div class="card ${isOwn ? 'own' : ''} ${isCur ? 'sel' : ''}"><div class="c-top"><span>${fmt(eDef.Vd, 1)} L · ${eDef.cyl}-CYL${eDef.boost ? ' TURBO' : ' SUG'}${eDef.reg ? ' · ' + esc(eDef.cat).toUpperCase() : ''}</span><b>${isCur ? 'MONTERAD' : isOwn ? 'ÄGD' : eur(cost)}</b></div>
+    <strong>${eDef.name}</strong>${eDef.tags ? `<p>${eDef.tags.map(t => `<span class="tag"><i>🏷</i> ${esc(t)}</span>`).join(' ')}</p>` : ''}
+    ${eDef.reg ? `<p><small class="dim">Från: ${esc(eDef.donor)}</small></p><p><i>➕</i> ${esc(eDef.pros)}<br><i>➖</i> ${esc(eDef.cons)}</p>` : `<p>${eDef.desc}</p>`}
+    <ul><li><b>${fmt(kTest.hp)} hk</b> · ${fmt(kTest.peakT.T)} Nm${eDef.reg ? ` <small class="dim">(registret: ${rng(eDef.hpRange)} hk, ${rng(eDef.nmRange)} Nm)</small>` : ''}</li><li>${fmt(eDef.Vd, 1)} L · ${eDef.cyl} cylindrar · ${eDef.valves || eDef.cyl * (eDef.Vd >= 1.8 ? 4 : 2)} ventiler${eDef.w ? ` · motorn ${fmt(eDef.w, eDef.w % 1 ? 1 : 0)} kg` : ''}</li>
+      <li>Bilens vikt ${fmt(sTest.mass - 75)} kg · ${fmt(kTest.kgHp, 1)} kg/hk (${fmt(kTest.hp / (sTest.mass - 75) * 1000)} hk/ton)</li><li>0–100 km/h ≈ <b>${fmt(acc(sTest), 1)} s</b> (asfalt)</li><li>Hjulspinn upp till ≈ ${fmt(spinTo(sTest, 1.0))} km/h på grus, ${fmt(spinTo(sTest, 1.02))} km/h på asfalt</li>
+      ${traits.map(t => `<li>${t}</li>`).join('')}${boxes.length ? `<li><span>Föreslagen låda:</span> <b>${boxes.map(esc).join(' / ')}</b></li>` : ''}</ul>
+    <div class="row">${isCur ? '' : isOwn ? `<button class="btn small" data-act="eng-pick" data-arg="${eid}">Montera i bilen</button>` : `<button class="btn small" data-act="eng-buy" data-arg="${eid}" ${S.money >= cost ? '' : 'disabled'}>Köp & montera (${eur(cost)})</button>`}</div></div>`;
+}
+const rng = a => a && a[0] != null ? (a[1] != null && a[1] !== a[0] ? `${fmt(a[0])}–${fmt(a[1])}` : fmt(a[0])) : '–';
+// Vad för- och nackdelarna betyder i spelet
+function engTraits(e) {
+  const t = [];
+  if (e.boost) t.push(`🌀 Turbo ${fmt(e.boost, 2)} bar – vaknar vid ${fmt(e.bs)} rpm, fullt tryck vid ${fmt(e.bf)} rpm${/Eftermonterad/.test(e.charge) ? ' (eftermonterad, större turbo)' : ''}. Bara tillåtet i Super.`);
+  if (e.vtec) t.push(`⚡ VTEC-kick: den vassa kamprofilen tar över vid ${fmt(e.vtec)} rpm – håll varvet uppe`);
+  if (e.robust) t.push('🛡 Robust: tål överhettning och knack bättre (40 % mindre motorskada)');
+  if (e.risk) t.push(`⚠ ${fmt(e.risk * 100, 1)} % risk per lopp att motorn blir trött (lagas i garaget)`);
+  if (e.heat) t.push(`🌡 Blir varm: ${fmt((e.heat - 1) * 100)} % mer värme – kylning behövs`);
+  if (e.long) t.push('📏 Lång motor: mer vikt på framaxeln (mer understyrning)');
+  if (e.resp) t.push('⚡ Direkt gasrespons: gasen svarar snabbare');
+  if (e.trimMax) t.push(`🔧 Trimtak ca ${fmt(e.trimMax)} hk – mer än så går inte att trimma ut`);
+  if (e.fee) t.push(`🔩 Anpassning (adapter/koppling/fästen) ${eur(e.fee)} ingår i priset`);
+  if (e.v8r) t.push(`V8-betyg (av 10): hållbarhet ${e.v8r[0]}, budget ${e.v8r[1]}, installation ${e.v8r[2]}, trimpotential ${e.v8r[3]}`);
+  return t;
+}
+// Växellådor ur drivlineregistret (bara bakhjulsdrivna bilar)
+function boxPanel(cs, car, s) {
+  const baseDrv = car.drv || (car.cls === 'vetari' ? 'fwd' : 'rwd');
+  let h = `<section class="panel"><h2>Växellåda – ${car.name}</h2>`;
+  if (baseDrv === 'fwd') return h + `<p class="dim">Framhjulsdrivna bilar har växellådan ihopbyggd med slutväxeln (transaxel). Lådbyte ur drivlineregistret går bara på bakhjulsdrivna bilar – här finns kort slutväxel och 2½-växel under Trimma motorn.</p></section>`;
+  const cur = cs.box && GEARBOXES[cs.box] ? cs.box : '', owned = cs.ownedBoxes || [];
+  const sNow = buildSpec(S.active, { ...cs, box: '' }, cs.tune), tqNow = curve(s).peakT.T;
+  h += `<p class="dim">Lådan bestämmer utväxlingarna (slutväxeln i bakaxeln är kvar), vikten, växlingstiden och hur mycket vridmoment den tål. Ger motorn mer än lådan klarar (lite marginal finns) slits den sönder under loppet och växlar försvinner. Originallådan fungerar som förut. Utväxlingarna är ungefärliga och Nm-gränserna uppskattade ur modellbeteckningarna (Tremec TKX: angiven 813 Nm).</p>
+    <p><span>Motorn ger nu</span> <b>${fmt(tqNow)} Nm</b></p><p>${s.boxName ? `<span>Monterad låda:</span> <b>${esc(s.boxName)}</b>` : 'Originallådan sitter i.'}</p><div class="cards">`;
+  h += `<div class="card own ${cur ? '' : 'sel'}"><div class="c-top"><span>${sNow.gears.length} VÄXLAR</span><b>${cur ? 'ÄGD' : 'MONTERAD'}</b></div><strong>Originallåda</strong><p>Bilens egen låda – som förut.</p><ul><li>${sNow.gears.map(g => fmt(g, 2)).join(' · ')}</li></ul><div class="row">${cur ? '<button class="btn small" data-act="box-pick" data-arg="">Sätt tillbaka originallådan</button>' : ''}</div></div>`;
+  for (const b of Object.values(GEARBOXES)) {
+    const isCur = cur === b.id, isOwn = owned.includes(b.id), cost = b.price + (b.fee || 0), ok = tqNow <= b.cap * 1.05, combo = COMBOS.find(c => c.box === b.id && c.eng === (cs.eng || car.defaultEng));
+    h += `<div class="card ${isOwn ? 'own' : ''} ${isCur ? 'sel' : ''}"><div class="c-top"><span>${b.nGears} VÄXLAR · ${fmt(b.w, 1)} KG</span><b>${isCur ? 'MONTERAD' : isOwn ? 'ÄGD' : eur(cost)}</b></div>
+      <strong>${esc(b.name)}</strong>${b.tags?.length ? `<p>${b.tags.map(t => `<span class="tag"><i>🏷</i> ${esc(t)}</span>`).join(' ')}</p>` : ''}${combo ? `<p><span class="tag"><i>✓</i> <span>Föreslagen kombination:</span> ${esc(combo.use)}</span></p>` : ''}
+      <p><small class="dim">Från: ${esc(b.donor)}</small><br><small class="dim">Användning: ${esc(b.use)}</small><br><small class="dim">Betyg: ${esc(b.rating)}</small></p><p><i>➕</i> ${esc(b.pros)}<br><i>➖</i> ${esc(b.cons)}</p>
+      <ul><li>${b.gears.map(g => fmt(g, 2)).join(' · ')}</li><li><span>Klarar ca</span> <b>${fmt(b.cap)} Nm</b> ${b.capGiven ? '(angivet)' : '(uppskattat)'}</li><li>${ok ? `✓ Räcker för motorns ${fmt(tqNow)} Nm` : `<b class="nob">⚠ För svag: motorn ger ${fmt(tqNow)} Nm – lådan slits under loppet</b>`}</li>
+        <li>Växlingstid ${fmt(b.shift, 2)} s</li><li>Vikt ${b.w - 35 >= 0 ? '+' : ''}${fmt(b.w - 35, 1)} kg mot en normal låda</li>${b.pop3 ? '<li>⚠ Trean kan hoppa ur under hård belastning</li>' : ''}${b.fee ? `<li>🔩 Anpassning ${eur(b.fee)} ingår i priset</li>` : ''}</ul>
+      <div class="row">${isCur ? '' : isOwn ? `<button class="btn small" data-act="box-pick" data-arg="${b.id}">Montera</button>` : `<button class="btn small" data-act="box-buy" data-arg="${b.id}" ${S.money >= cost ? '' : 'disabled'}>Köp & montera (${eur(cost)})</button>`}</div></div>`;
+  }
+  h += `</div><h3>Byggförslag ur registret</h3><div class="cards">${BUILDS.map(bd => `<div class="card"><strong>${esc(bd.name)}</strong><p><span>${esc(bd.body)}</span> + <span>${esc(ENGINES[bd.eng]?.name || '')}</span> + <span>${esc(GEARBOXES[bd.box]?.name || '')}</span></p><ul><li>${rng(bd.hp)} hk, målvikt ${fmt(bd.kg)} kg</li><li>${fmt(bd.hp[0] / bd.kg * 1000)}–${fmt(bd.hp[1] / bd.kg * 1000)} hk/ton</li><li>${esc(bd.note)}</li></ul></div>`).join('')}</div></section>`;
+  return h;
+}
+
 export function garage() {
   const cs = activeCar(), car = carById(S.active), insp = currentInsp(), s = insp.spec, k = curve(s), ok = insp.ok;
   const numStr = formatCarNum(cs.num, insp.cls);
@@ -153,26 +206,26 @@ export function garage() {
   // Bilar
   h += carList();
 
-  // Motoralternativ & Motorbyten (Tekniikanvaihto)
+  // Motoralternativ & Motorbyten (Tekniikanvaihto) – bilens egna motorer plus drivlineregistret (Excel) i kategorier
   {
     const isSup = insp.cls === 'super' || insp.cls === 'supersenior' || s.superReady;
     const baseEngs = car.engines || [car.defaultEng];
     const supSwaps = isSup ? ['volvo_b230_bmwbox', 'bmw_m54b30', 'sierra_cosworth', 'volvo_v8_44', 'opel_20_16v'] : [];
-    const allEngIds = [...new Set([...baseEngs, ...supSwaps, ...Object.values(ENGINES).filter(e => e.gen && e.id !== 'vw30_v6').map(e => e.id)])].filter(id => ENGINES[id]);
     const curEngId = cs.eng || car.defaultEng;
     const ownedEngs = cs.ownedEngs || [car.defaultEng];
+    const cat = U.engCat || 'bil', REG = Object.values(ENGINES).filter(e => e.reg);
+    const CATS = [['bil', 'Bilens & dina motorer'], ['latt', 'Lätta'], ['klassisk', 'Klassiska'], ['super', 'Super & turbo'], ['v8', 'V8']];
+    const inCat = (e, c = cat) => c === 'latt' ? /Lätt/.test(e.cat) : c === 'klassisk' ? /Klassisk/.test(e.cat) : c === 'super' ? /Super/.test(e.cat) || !!e.boost : e.cyl === 8;
+    const allEngIds = cat === 'bil'
+      ? [...new Set([curEngId, ...baseEngs, ...supSwaps, ...ownedEngs, ...Object.values(ENGINES).filter(e => e.gen === 1 && e.id !== 'vw30_v6').map(e => e.id)])].filter(id => ENGINES[id])
+      : REG.filter(inCat).map(e => e.id);
     h += `<section class="panel"><h2>Motoralternativ & Motorbyte (Tekniikanvaihto) – ${car.name}</h2>
       <p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volvo 2,3 B230 + BMW-låda</b>, <b>BMW 3,0 M54 rak sexa</b>, <b>Cosworth-turbo</b> eller <b>4,4 V8</b>! <button class="btn small ghost" data-act="komp-open" data-arg="bilar" style="margin-left:6px">📘 Översikt: Bilar & Motorer →</button></p>
-      <div class="cards">${allEngIds.map(eid => {
-        const eDef = ENGINES[eid], isCur = curEngId === eid, isOwn = ownedEngs.includes(eid) || eDef.price === 0;
-        const sTest = buildSpec(S.active, { ...cs, eng: eid }, cs.tune), kTest = curve(sTest);
-        return `<div class="card ${isOwn ? 'own' : ''} ${isCur ? 'sel' : ''}"><div class="c-top"><span>${fmt(eDef.Vd, 1)} L · ${eDef.cyl}-CYL${eDef.boost ? ' TURBO' : ' SUG'}</span><b>${isCur ? 'MONTERAD' : isOwn ? 'ÄGD' : eur(eDef.price)}</b></div>
-          <strong>${eDef.name}</strong><p>${eDef.desc}</p>
-          <ul><li><b>${fmt(kTest.hp)} hk</b> · ${fmt(kTest.peakT.T)} Nm</li><li>${fmt(eDef.Vd, 1)} L · ${eDef.cyl} cylindrar · ${eDef.valves || eDef.cyl * (eDef.Vd >= 1.8 ? 4 : 2)} ventiler</li>
-            <li>Bilens vikt ${fmt(sTest.mass - 75)} kg · ${fmt(kTest.kgHp, 1)} kg/hk (${fmt(kTest.hp / (sTest.mass - 75) * 1000)} hk/ton)</li><li>0–100 km/h ≈ <b>${fmt(acc(sTest), 1)} s</b> (asfalt)</li><li>Hjulspinn upp till ≈ ${fmt(spinTo(sTest, 1.0))} km/h på grus, ${fmt(spinTo(sTest, 1.02))} km/h på asfalt</li></ul>
-          <div class="row">${isCur ? '' : isOwn ? `<button class="btn small" data-act="eng-pick" data-arg="${eid}">Montera i bilen</button>` : `<button class="btn small" data-act="eng-buy" data-arg="${eid}" ${S.money >= eDef.price ? '' : 'disabled'}>Köp & montera (${eur(eDef.price)})</button>`}</div></div>`;
-      }).join('')}</div></section>`;
+      <p class="dim"><b>Drivlineregistret:</b> ${REG.length} motorer och ${Object.keys(GEARBOXES).length} växellådor. Varje motor har effekt, vridmoment och vikt enligt registret och egenskaper efter sina för- och nackdelar (robust, värmekänslig, lång, gasrespons, VTEC, trimtak …). Värdena är uppskattningar – turbo är bara tillåtet i Super.</p>
+      <div class="row wrap">${CATS.map(([k, n]) => `<button class="chip s ${cat === k ? 'on' : ''}" data-act="eng-cat" data-arg="${k}">${n}${k === 'bil' ? '' : ` (${REG.filter(e => inCat(e, k)).length})`}</button>`).join('')}</div>
+      <div class="cards">${allEngIds.map(eid => engCard(eid, cs, curEngId, ownedEngs)).join('')}</div></section>`;
   }
+  h += boxPanel(cs, car, s);
 
   // Lack & Tävlingsnummer (Kilpailunumerot s. 8)
   h += `<section class="panel"><h2>Lack & Kilpailunumerot (Takasivulasi ≥ 20 cm, fram-/bakruta ≥ 10 cm)</h2>
@@ -331,10 +384,14 @@ export const ACT_GARAGE = {
     const cs = activeCar();
     if (ENGINES[a]) { cs.eng = a; save(); toast(`Monterade ${ENGINES[a].name}!`); }
   },
+  'eng-cat'(a) { U.engCat = a; },
+  'box-pick'(a) { const cs = activeCar(); if (!a || (cs.ownedBoxes || []).includes(a)) { cs.box = a || ''; save(); toast(a ? `Monterade ${GEARBOXES[a].name}!` : 'Originallådan sitter i igen.'); } },
+  'box-buy'(a) { const cs = activeCar(), b = GEARBOXES[a]; if (!b) return; const cost = b.price + (b.fee || 0); if (S.money < cost) return;
+    S.money -= cost; cs.ownedBoxes = [...new Set([...(cs.ownedBoxes || []), a])]; cs.box = a; save(); toast(`🔧 ${b.name} är monterad!`); },
   'eng-buy'(a) {
-    const cs = activeCar(), eDef = ENGINES[a];
-    if (eDef && S.money >= eDef.price) {
-      S.money -= eDef.price;
+    const cs = activeCar(), eDef = ENGINES[a], cost = (eDef?.price || 0) + (eDef?.fee || 0);
+    if (eDef && S.money >= cost) {
+      S.money -= cost;
       cs.ownedEngs = cs.ownedEngs || [carById(S.active).defaultEng];
       if (!cs.ownedEngs.includes(a)) cs.ownedEngs.push(a);
       cs.eng = a;
