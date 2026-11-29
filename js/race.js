@@ -64,11 +64,21 @@ export function makeCar(def, trk, slot, isPlayer, gridRows = 2, totalCars = 6) {
 // Stabilitetshjälp (dämpning av överskottsgirning, 1/s): base = alltid, slide = under sladd (minskas av gas → går att hålla brett), center = extra när ratten är rak
 export const ASSIST = { base: 0.3, slide: 2.5, holdK: 1, center: 3, kb: 2.0 };
 export const RW = { sp: 0.3, fl: 0.7, wd: 0.5 };
+// Drivlinans karaktär (samma bil, samma effekt). Framhjulsdrift: ca 3 % mer kurvgrepp och man känner hur framhjulen drar bilen genom kurvan på gas,
+// men ca 1,5 % långsammare på raka. Bakhjulsdrift: snabbast på raka (vikten flyttas bak när man gasar). Fyrhjulsdrift: mitt emellan på båda – sammanlagt lika bra.
+// lat/latA/latI = sidogrepp på grus/asfalt/is, drive = drivkraft, trac/tracA = dragkraftsgräns på grus–is/asfalt, pull = hur mycket drivande framhjul drar in
+// nosen mot rattens håll, ai = AI:ns kurvfart. Grundmodellen skiljer sig lite mellan underlagen, så faktorerna jämnar ut det till samma skillnad på alla.
+export const DRV = {
+  fwd: { lat: 1, latA: 0.965, drive: 0.97, trac: 0.925, tracA: 1, pull: 2.4, ai: 1.02 },
+  rwd: { lat: 1, latA: 1, drive: 1, trac: 1, tracA: 1, pull: 0, ai: 1 },
+  awd: { lat: 0.935, latA: 0.97, drive: 1, trac: 0.67, tracA: 0.71, pull: 0.5, ai: 1 },
+};
+export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st === 'asfalt' ? d.latA : st === 'is' ? d.latI ?? 1 : d.lat; };
 export const DRIFT = { keep: 0.85, loss: 0.3 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfAt ? trk.surfAt(c.i) : trk.surf;
-  const L = s.wb, a = L * (1 - s.front), b = L * s.front, m = s.mass, fwd = s.drv === 'fwd', awd = s.drv === 'awd';
-  const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface;
+  const L = s.wb, a = L * (1 - s.front), b = L * s.front, m = s.mass, fwd = s.drv === 'fwd', awd = s.drv === 'awd'; const dk = DRV[s.drv] || DRV.rwd;
+  const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface, latK = drvLat(s, st);
   const soft = s.roll || 1;
   // 3D-vertikalfysik över backkrön & svackor utifrån banans höjdprofil (trk.Y / trk.SL)
   let slope = 0, aRoadV = 0;
@@ -128,7 +138,7 @@ export function phys(c, dt, trk) {
   c.steerVel = (c.steerVel || 0) + (clamp(steerRate, -12, 12) - (c.steerVel || 0)) * Math.min(1, 18 * dt);
   c.prevSteer = c.steer;
   if (c.rev) {
-    c.vx += (-4.5 - c.vx) * Math.min(1, 2.2 * dt); c.vy *= 1 - Math.min(1, 8 * dt); c.r = c.vx * Math.tan(delta) / L; c.rpm = s.idle + 1200; c.slip = 0; c.lock = false;
+    c.vx += (-4.5 - c.vx) * Math.min(1, 2.2 * dt); c.vy *= 1 - Math.min(1, 8 * dt); c.r = c.vx * Math.tan(delta) / L; c.rpm = s.idle + 1200; c.slip = 0; c.lock = false; c.drvUse = 0; c.pullF = 0;
     c.ax *= 1 - Math.min(1, 8 * dt); c.ay *= 1 - Math.min(1, 8 * dt);
   } else {
     // 4-hjulig lastförflyttning (längsgående + sidledes) inkl. 3D-krön/kompression och vänsterfotsbroms
@@ -171,7 +181,7 @@ export function phys(c, dt, trk) {
     const cl = c.clutch || 0;
     if (cl > 0.05) rpm = Math.max(rpm * (1 - cl), s.idle + c.thr * (s.redline - 400 - s.idle) * cl);
     if (c.shiftT > 0) c.shiftT -= dt;
-    else if (rpm < s.redline) Fd = c.tq(rpm) * c.thr * c.pow * gr * s.eff / s.rw * (1 - cl);
+    else if (rpm < s.redline) Fd = c.tq(rpm) * c.thr * c.pow * gr * s.eff * dk.drive / s.rw * (1 - cl);
     if (c.thr < 0.05 && c.vx > 1) Fd -= (0.97 + 0.15 * rpm / 1000) * 1e5 * s.Vd * 1e-3 / 12.566 * gr / s.rw * (1 - cl);
     const wk = trk.wetK ? (st === 'asfalt' ? trk.wetK[0] : trk.wetK[1]) : 1;
     const capF = mu * wk * FzfEff * (s.muF || 1) * (c.tgF || 1), capR = mu * wk * FzrEff * (s.muR || 1) * (c.tgR || 1), muE = mu * wk; // tgF/tgR = däcktemperatur (avancerad däckmodell, annars 1)
@@ -182,14 +192,14 @@ export function phys(c, dt, trk) {
     const fl = s.fourlink && !fwd ? 1 : 0; // 4-link: axeln hålls på plats -> bakhjulen trycks ner och tappar inte kontakt vid gaspådrag
     // Mer dragkraft från drivhjulen (+18 %) så att effekten syns – styrning och sidogrepp är oförändrade
     const LX = 1 + 0.18 * (1 - latUse); // bara rakt fram – i kurvor är allt som förut
-    const capD = LX * (awd ? (capF + capR) * (welded ? 1 : 1 - 0.2 * latUse) : (fwd ? capF : capR) * (welded ? 1 : 1 - 0.4 * latUse)) * (1 + 0.08 * fl);
+    const tk = st === 'asfalt' ? dk.tracA : dk.trac, capD = tk * LX * (awd ? (capF + capR) * (welded ? 1 : 1 - 0.2 * latUse) : (fwd ? capF : capR) * (welded ? 1 : 1 - 0.4 * latUse)) * (1 + 0.08 * fl);
     let slip = 0, latD = 1;
     if (capD <= 1) {
       slip = c.thr > 0.1 ? Math.min(2, c.thr * 1.4) : 0;
       Fd = 0;
     } else if (c.aids.tc) {
       // antispinn: lämnar sidogrepp kvar på bakaxeln så bilen inte blir instabil på raksträckor
-      const nf = Math.abs(shape(af)), nr = Math.abs(shape(ar)), need = Math.abs(shape(fwd ? af : ar)), lim = awd ? 0.95 * capF * Math.sqrt(Math.max(0.08, 1 - 0.92 * nf * nf)) + 0.86 * capR * Math.sqrt(Math.max(0.05, 1 - 0.95 * nr * nr)) : capD * (fwd ? 0.97 : 0.94) * Math.sqrt(Math.max(0.08, 1 - 0.92 * need * need));
+      const nf = Math.abs(shape(af)), nr = Math.abs(shape(ar)), need = Math.abs(shape(fwd ? af : ar)), lim = awd ? tk * (0.95 * capF * Math.sqrt(Math.max(0.08, 1 - 0.92 * nf * nf)) + 0.86 * capR * Math.sqrt(Math.max(0.05, 1 - 0.95 * nr * nr))) : capD * (fwd ? 0.97 : 0.94) * Math.sqrt(Math.max(0.08, 1 - 0.92 * need * need));
       if (Fd > lim) Fd = lim;
     } else if (Fd > capD) {
       // hjulspinn: på löst grus gräver däcket och tappar lite drivkraft, på asfalt/is mer; sidogreppet försvinner
@@ -225,12 +235,19 @@ export function phys(c, dt, trk) {
     const rearFlick = (1 - 0.14 * flickEnergy) * (1 - 0.09 * lfb * (Math.abs(c.steer) > 0.15 ? 1 : 0));
     // Framhjulsdrift: odrivna bakhjul med toe-in och styv bakaxel bygger sidokraft snabbt och greppar mer -> bilen understyr
     // och "plogar" när man överdriver, bakvagnen följer med. Bakhjulsdrift: bakaxeln är mjukare och släpper lättare.
-    const rearB = (fwd ? 1.3 : awd ? 1.15 : 1) * (s.fourlink && !fwd ? 1.12 : 1), rearG = (fwd ? 1.1 : awd ? 1.08 : 1.05) * (s.fourlink && !fwd ? 1.05 : 1), frontG = fwd ? 0.97 : 1;
+    const rearB = (fwd ? 1.2 : awd ? 1.15 : 1) * (s.fourlink && !fwd ? 1.12 : 1), rearG = (fwd ? 1.1 : awd ? 1.08 : 1.05) * (s.fourlink && !fwd ? 1.05 : 1), frontG = 1;
     // Svetsad diff på drivaxeln: gas eller motorbroms mitt i kurvan gör att båda hjulen tappar sidogrepp samtidigt
     let wl = 1; if (welded && !awd && Math.abs(c.vx) > 4) { const u = Math.abs(fwd ? Fxf : Fxr) / Math.max(1, fwd ? capF : capR); wl = 1 / (1 + (s.fourlink ? 0.9 : 1) * RW.wd * u * u * (0.25 + latUse)); }
     c.tsq = 0; // ingen momentstyrning – bilen ska gå rakt på fullgas
-    const Fyf = latF(af, capF, Fxf, (fwd || awd ? latD : 1) * (fwd ? wl : 1) * (lockF ? 0.3 : 1) * frontG * frontFlick);
-    const Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick, rearB, fwd || awd ? 0.12 : RW.fl);
+    let Fyf = latF(af, capF, Fxf, (fwd || awd ? latD : 1) * (fwd ? wl : 1) * (lockF ? 0.3 : 1) * frontG * frontFlick * latK);
+    const Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : RW.fl);
+    // Framhjulen drar: med gas och rattutslag drar de drivande framhjulen in nosen mot rattens håll och bakvagnen följer efter.
+    // Bara så länge de greppar (försvinner när de spinner), och inget alls rakt fram – bilen går fortfarande rakt på fullgas.
+    let pullF = 0;
+    if (dk.pull && Fxf > 0 && groundContact > 0.3 && c.vx > 3 && !lockF) {
+      pullF = clamp(dk.pull * Fxf * clamp(c.steer, -1, 1) / (1 + (v / 12) ** 2) * latD, -0.25 * capF, 0.25 * capF); Fyf += pullF; // störst i snäva kurvor, avtar med farten så bilen är lugn i hög fart
+    }
+    c.pullF = pullF / Math.max(1, capF); c.drvUse = Math.min(1.5, Math.abs(Fxf) / Math.max(1, capF)) * (fwd ? 1 : awd ? 0.5 : 0);
     // Plogmotstånd på grus vid sladd: grusvallen framför däcken bromsar mjukt i sidled
     const betaNow = Math.abs(Math.atan2(c.vy, Math.max(2.5, Math.abs(c.vx))));
     const plowDrag = (st === 'grus' && groundContact > 0.4 && Math.abs(c.vx) > 2.5)
@@ -311,6 +328,10 @@ export function phys(c, dt, trk) {
   const wheelSpd = (c.lock && groundContact > 0.3) ? c.vx * 0.15 : c.vx * (1 + (c.slip || 0) * 0.35);
   c.wheelSpin = (c.wheelSpin || 0) + (wheelSpd / (s.rw || 0.31)) * dt;
   c.wspin = c.wheelSpin;
+  // Ratten i kupén: drivande framhjul rycker lite i ratten när de drar hårt (kickback på grus, mer vid hjulspinn) – bara bilden, styrningen påverkas inte
+  { const u = c.rev ? 0 : Math.min(1, c.drvUse || 0), rough = st === 'asfalt' ? 0.35 : 1;
+    const tgt = u > 0.2 && groundContact > 0.3 ? Math.sign(c.steer || 0) * 0.05 * u + (Math.random() - 0.5) * 0.12 * u * rough * Math.min(1, v / 8) + Math.min(1, c.slip || 0) * 0.05 * Math.sin((c.wheelSpin || 0) * 0.9) : 0;
+    c.tugVis = (c.tugVis || 0) + (tgt - (c.tugVis || 0)) * Math.min(1, 16 * dt); }
   const brkPow = c.brk * Math.min(1, v / 25) * (0.2 + 0.8 * groundContact);
   const glowTgt = clamp((brkPow - 0.16) * 1.45, 0, 1);
   const glowRate = glowTgt > (c.brakeGlow || 0) ? 2.8 : 0.72;
@@ -410,12 +431,13 @@ export function aiSetup(c, trk) {
   const d = c.diff, mu = trk.surf.mu * c.spec.mu * Math.min(c.spec.muF || 1, c.spec.muR || 1), k = d != null ? 0.55 + 0.44 * Math.pow(d, 1.2) : c.skill, top = d != null ? 2.2 + 47.8 * Math.pow(d, 1.3) : 50;
   const e = d != null ? clamp((d - 0.85) / 0.15, 0, 1) : 0; c.ai.e = e;
   c.ai.thrMax = d != null ? 0.3 + 0.7 * Math.pow(d, 1.5) : 1; c.ai.noise = d != null ? 0.9 * (1 - d) ** 2 : 0; c.ai.agg = d != null ? d : 0.8; c.ai.wob = 0;
-  c.ai.prof = trk.profile(mu * G * 0.90 * k * k, mu * G * (0.85 + 0.15 * e) * k, d != null && d < 0.99 ? top : 90);
+  const dl = (DRV[c.spec.drv] || DRV.rwd).ai || 1; // AI:n vet hur mycket fortare bilens drivlina klarar kurvorna
+  c.ai.prof = trk.profile(mu * G * 0.90 * k * k * dl, mu * G * (0.85 + 0.15 * e) * k, d != null && d < 0.99 ? top : 90);
   // Individuell körstil per AI-förare (samma förare kör alltid likadant): aggressiv, jämn, försiktig eller vild
   if (d != null && !c.isPlayer) { let h = 0; for (const ch of String(c.name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const st = c.ai.style = AI_STYLES[h % AI_STYLES.length]; c.ai.agg = clamp(c.ai.agg + st.agg, 0, 1.2); c.ai.noise += st.noise; c.ai.styleK = st.k; }
   // toppnivån kör en riktig racinglinje (ytter–inner–ytter) med fartprofil efter linjens egen krökning
-  if (e > 0 && trk.raceLine) { c.ai.rl = trk.raceLine(1.3); const pL = trk.profileOn(c.ai.rl, mu * G * 0.95 * k * k, mu * G * 1.0 * k, 90);
+  if (e > 0 && trk.raceLine) { c.ai.rl = trk.raceLine(1.3); const pL = trk.profileOn(c.ai.rl, mu * G * 0.95 * k * k * dl, mu * G * 1.0 * k, 90);
     for (let i = 0; i < pL.length; i++) c.ai.prof[i] += (pL[i] - c.ai.prof[i]) * e; }
   if (c.ai.styleK && c.ai.styleK !== 1) for (let i = 0; i < c.ai.prof.length; i++) c.ai.prof[i] *= c.ai.styleK; c.ai.vJ = Math.sqrt(mu * G * 0.85 * k * k * 21); c.ai.aB = mu * G * (0.6 + 0.2 * e) * k;
 }
@@ -1067,7 +1089,7 @@ export class Race {
         this.ctl.rumble(clamp(0.45 + c.landAudio * 0.55, 0.45, 1), clamp(0.2 + c.landAudio * 0.35, 0.2, 0.65), 140);
       } else if ((c.airY || 0) <= 0.03 && v > 2.2) {
         const low = clamp((st === 'grus' ? 0.09 * roll : st === 'is' ? 0.05 * roll : 0.02 * roll) + (c.onSurf ? 0 : 0.24 * roll) + (c.lock ? 0.26 : 0) + (c.shiftEv ? 0.28 : 0), 0, 1);
-        const high = clamp((st === 'grus' ? 0.18 : 0.12) * Math.min(1, slide) * roll + Math.min(0.28, (c.slip || 0) * 0.22) + (c.rpm > c.spec.redline * 0.92 ? 0.10 : 0), 0, 1);
+        const high = clamp((st === 'grus' ? 0.18 : 0.12) * Math.min(1, slide) * roll + Math.min(0.28, (c.slip || 0) * 0.22) + (c.rpm > c.spec.redline * 0.92 ? 0.10 : 0) + Math.max(0, (c.drvUse || 0) - 0.45) * 0.3, 0, 1); // + framhjulen som drar i ratten
         if (low > 0.04 || high > 0.04) this.ctl.rumble(low, high, 65);
       }
     }
@@ -1543,7 +1565,7 @@ export class Race {
           c.ge = (c.ge || 0) + (c.slip * 28 + Math.abs(c.vy) * 3.4 + (c.thr || 0) * Math.min(v, 22) * 0.55) * dt * (this.view?.level >= 2 ? 1.5 : 0.75);
           while (c.ge > 1 && pl.length < cap + (this.view?.sMax || 0)) {
             c.ge -= 1; const side = Math.random() < 0.5 ? 1 : -1, kick = 3 + c.slip * 7.5 + Math.random() * 3.2;
-            const fromFront = Math.random() < (drvFront ? 0.5 : 0.25);
+            const fromFront = Math.random() < (c.spec.drv === 'fwd' ? 0.8 : drvFront ? 0.5 : 0.15); // gruset kastas mest av de hjul som driver
             const wxOff = fromFront ? 1.15 : -1.55;
             pl.push({ stone: 1, x: c.x + ch * wxOff - sh * 0.75 * side, y: (c.y || 0) + 0.15, z: c.z + sh * wxOff + ch * 0.75 * side, vx: wvx * 0.6 - ch * kick + (Math.random() - 0.5) * 2.6, vy: 1.5 + Math.random() * 3.1, vz: wvz * 0.6 - sh * kick + (Math.random() - 0.5) * 2.6, life: 0, max: 0.5 + Math.random() * 0.6, s: 0 });
           }
@@ -1662,10 +1684,10 @@ export class Race {
     for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, !(c === p && !this.photo && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
-      cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, 0.22, p.steer * 0.85)), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
+      cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
     if (this.cam === DEFAULT_CAM) {
       const m = pMat;
-      cockpit = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, 0.22, p.steer * 0.85)), null, m];
+      cockpit = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, 0.22, p.steer * 0.85 + (p.tugVis || 0))), null, m];
     }
     if (this.photo) { // FOTOLÄGE: fri kamera som kretsar runt bilen
       const P = this.photo, tx = p.x, ty = pY + P.h, tz = p.z, cp = Math.cos(P.pitch);

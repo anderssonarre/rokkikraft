@@ -11,6 +11,12 @@ import { pid } from './top.js';
 import { render } from '../ui.js';
 
 // ---------- garage ----------
+// Hur drivlinan känns och var den är snabbast (samma effekt och vikt) – se DRV i race.js
+const DRV_TXT = {
+  fwd: 'Lite snabbare i kurvorna: framhjulen drar bilen genom kurvan när du gasar (för mycket gas = framhjulen spinner och bilen plogar utåt). Lite långsammare på raka.',
+  rwd: 'Snabbast på raka: vikten flyttas bak när du gasar och bakhjulen trycks ner. Bakvagnen kan släppa på gas i kurvorna.',
+  awd: 'Mitt emellan: snabbare än framhjulsdrift på raka och snabbare än bakhjulsdrift i kurvorna – sammanlagt lika bra som båda.',
+};
 export function statRows(s, k, k0) {
   const d = (a, b, dec = 0, inv) => { const x = a - b; return Math.abs(x) < 0.05 ? '' : `<em class="${(x > 0) !== !!inv ? 'up' : 'dn'}">${x > 0 ? '+' : '−'}${fmt(Math.abs(x), dec)}</em>`; };
   const e = engineAt(s, k.peakP.rpm);
@@ -24,7 +30,8 @@ export function statRows(s, k, k0) {
     <tr><td>ηV · laddtryck · Ti</td><td>${fmt(e.etaV * 100)} % · ${e.boost > 0.01 ? fmt(e.boost, 2) + ' bar (Super)' : 'Sugmotor'} · ${fmt(e.Ti)} °C</td></tr>
     <tr><td>Kylbehov / kylare</td><td class="${k.maxCool > s.cool * 1.25 ? 'bad' : ''}">${fmt(k.maxCool)} / ${fmt(s.cool)} kW</td></tr>
     <tr><td>Knackmarginal (lägsta)</td><td class="${k.minMargin < 0 ? 'bad' : ''}">${fmt(k.minMargin, 2)}${s.knockCtl ? ' · regleras' : ''}</td></tr>
-    <tr><td>Drivning · diff · grepp</td><td>${s.drv === 'fwd' ? 'Fram (Etuveto)' : 'Bak (Takaveto)'}${s.trac ? ' · Lukkoperä' : ' · Öppen diff'} · ×${fmt(s.mu, 2)}</td></tr></table>`;
+    <tr><td>Drivning · diff · grepp</td><td>${s.drv === 'fwd' ? 'Fram (Etuveto)' : s.drv === 'awd' ? 'Fyrhjul (Neliveto)' : 'Bak (Takaveto)'}${s.trac ? ' · Lukkoperä' : ' · Öppen diff'} · ×${fmt(s.mu, 2)}</td></tr>
+    <tr><td>Drivlinans karaktär</td><td>${DRV_TXT[s.drv] || DRV_TXT.rwd}</td></tr></table>`;
 }
 // Bilhandeln: alla bilmodeller med köp/välj (används i garaget och när man saknar bil)
 // ---- begagnatmarknaden: billiga bilar med dolda fel (My Summer Car-stil) ----

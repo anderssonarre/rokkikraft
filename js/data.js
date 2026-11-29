@@ -318,8 +318,8 @@ export const UPG = [
     { name: 'Kort slutväxel', price: 200, fx: { final: 1.12 }, desc: 'Slutväxeln 12 % kortare. Mer drivkraft i varje växel (F = T·i/r), lägre toppfart – rätt val på rokkibanor.' },
     { name: 'Kort slutväxel & tätstegad låda', price: 700, fx: { final: 1.12, shift: 0.14, eff: 0.02 }, desc: 'Kortare växelväg halverar växlingstiden och drivlinan förlorar mindre.' } ] },
   { id: 'awd', name: 'Fyrhjulsdrift (endast Super)', komp: 'drivning', onlySuper: true, levels: [
-    { name: 'Fyrhjulsdrift med mittdiff (40/60)', price: 4500, fx: { awd: 1, kg: 75, eff: -0.03 },
-      desc: 'Kraften går till alla fyra hjulen, så nästan hela bilens vikt kan användas för att dra. Med mycket effekt är det skillnaden mellan hjulspinn och att flyga ut ur kurvorna. +75 kg, lite större förluster i drivlinan. Bara i Super.' } ] },
+    { name: 'Fyrhjulsdrift med mittdiff (40/60)', price: 4500, fx: { awd: 1, kg: 75 },
+      desc: 'Kraften går till alla fyra hjulen: snabbare än framhjulsdrift på raka och snabbare än bakhjulsdrift i kurvorna. Mitt emellan på båda – sammanlagt lika snabb som fram- och bakhjulsdrift, men jämnare och lättare att köra med mycket effekt. +75 kg. Bara i Super.' } ] },
   { id: 'fourlink', name: '4-link bakaxel', komp: 'drivning', needsDriven: 'rear', levels: [
     { name: '4-link bakaxelupphängning', price: 650, fx: { fourlink: 1, kg: 6 },
       desc: 'Fyra länkarmar (två nedre, två övre) med panhardstag håller den stela bakaxeln exakt på plats i stället för bladfjädrar/originalstag. Axeln vrider sig inte vid gaspådrag (ingen "axle hop"), anti-squat trycker ner bakhjulen och bakaxeln styr inte själv i gupp: bättre dragkraft ut ur kurvorna, stabilare bakvagn och mer grepp mot marken. Bara för bakhjuls- och fyrhjulsdrivna bilar.' } ] },
@@ -1142,7 +1142,8 @@ export const KOMP = [
     body: ['Drivkraften vid hjulen är motorns moment gånger total utväxling delat med hjulradien.',
       'Kort slutväxel ger mer drivkraft men lägre fart per växel.'] },
   { id: 'drivning', title: 'Vetari mot kardaani & Lukkoperä', formula: 'Fmax = μ · Fz,driv',
-    body: ['Vid acceleration flyttas vikt bakåt: en bakhjulsdrivare får mer grepp, en framhjulsdrivare mindre.',
+    body: ['Vid acceleration flyttas vikt bakåt: en bakhjulsdrivare får mer grepp, en framhjulsdrivare mindre. Därför är bakhjulsdrift snabbast på raka.',
+      'Framhjulsdrift är i stället lite snabbare i kurvorna: framhjulen drar bilen genom kurvan när man gasar och bakvagnen följer efter. Fyrhjulsdrift (bara Super) ligger mitt emellan på båda.',
       'Enligt Sääntökirja är lukkoperä (diffspärr/svetsad diff) endast tillåten på bakhjulsdrivna bilar i myyntiluokat, medan den i Super-luokka är tillåten även på framhjulsdrivna bilar!'] },
   { id: 'grepp', title: 'Grepp på grus, asfalt och is', formula: 'vmax = √(μ · g · R)',
     body: ['Högsta kurvfart bestäms av friktionstalet μ och kurvradien R. På grus är μ ≈ 0,78, på asfalt ≈ 1,02 och på is med rallydubb ≈ 0,52.',

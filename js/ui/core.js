@@ -3,7 +3,7 @@
 import { PAINTS, CAREER } from '../data.js';
 import { buildSpec, curve, defaultTune, fmt, checkInspection } from '../engine.js';
 import { S, activeCar } from '../state.js';
-import { accel0100 } from '../race.js';
+import { accel0100, DRV } from '../race.js';
 
 export const app = () => document.getElementById('app');
 export const eur = v => fmt(Math.round(v)) + ' €';
@@ -13,8 +13,8 @@ export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const U = { view: 'menu', kompOpen: null, quick: { track: 'tammisaari', laps: 3, opp: 5, ai: 75, joker: 1 }, ev: null, task: null, taskDiff: 1, taskMsg: '', preview: null, race: null, toast: '' };
 // Hastighet upp till vilken drivhjulen spinner (greppbegränsat) – över den begränsas accelerationen av effekten: v = P·η / (μ·Fz_drivaxel)
-export const spinTo = (sp, mu) => { const k = curve(sp), axle = sp.drv === 'awd' ? 1 : sp.drv === 'fwd' ? sp.front : 1 - sp.front, g = (sp.drv === 'awd' ? Math.min(sp.muF, sp.muR) : sp.drv === 'fwd' ? sp.muF : sp.muR) || 1;
-  return Math.round(k.hp * 735.5 * 0.88 / (mu * g * sp.mass * 9.81 * axle * 0.9) * 3.6); };
+export const spinTo = (sp, mu) => { const k = curve(sp), d = DRV[sp.drv] || DRV.rwd, axle = (sp.drv === 'awd' ? 1 : sp.drv === 'fwd' ? sp.front : 1 - sp.front) * d.trac, g = (sp.drv === 'awd' ? Math.min(sp.muF, sp.muR) : sp.drv === 'fwd' ? sp.muF : sp.muR) || 1;
+  return Math.round(k.hp * 735.5 * 0.88 * d.drive / (mu * g * sp.mass * 9.81 * axle * 0.9) * 3.6); };
 export const accC = {};
 export const acc = sp => { const k = JSON.stringify([sp.id, sp.engId, sp.mass, sp.tqS, sp.muF, sp.rw, sp.gears, sp.final, sp.drv]); return accC[k] ??= accel0100(sp); };
 export const spec = (id = S.active) => buildSpec(id, S.cars[id], S.cars[id]?.tune);
