@@ -6,6 +6,7 @@ import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
 import { U, toast } from './core.js';
 import { render } from '../ui.js';
+import { exportCode, importCode, summary } from '../flytt.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
 export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
@@ -65,7 +66,14 @@ export function settings() {
     <p class="dim">Avancerad däckmodell: kalla däck (under ca 58 °C, t.ex. första sekunderna) och överhettade däck (över ca 98 °C) greppar sämre, lågt däcktryck värmer däcken snabbare och heta bromsar bleknar. Se däcktemperaturerna i telemetrin [T]. Av = som förut.</p>
     <p class="dim">Hårda smällar kan skada styrningen (ett hjul blir snett och bilen drar åt ena hållet) och växellådan (högsta växeln försvinner, växlingarna blir långsammare). Lagas i depån. Oskadad bil kör exakt som vanligt.</p></section>
   ${controlsPanel()}
-  <section class="panel"><h2>Sparning</h2><p class="dim">Pengar, bilar, delar, katsastuskortti, varningar och resultat sparas lokalt i webbläsaren.</p><div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div></section>`;
+  <section class="panel"><h2>Sparning</h2><p class="dim">Pengar, bilar, delar, katsastuskortti, varningar och resultat sparas lokalt i webbläsaren – bara på den här enheten och adressen.</p>
+    <h3>Flytta sparningen</h3><p class="dim">Exportera ger en kod. Kopiera den och klistra in den under Importera i den andra webbläsaren (annan mobil, dator eller ny adress). Egna uppladdade 3D-modeller följer inte med.</p>
+    <div class="row"><button class="btn small" data-act="save-export">📤 Exportera sparning</button>${U.saveCode ? `<button class="btn small ghost" data-act="save-copy">📋 Kopiera koden</button>` : ''}</div>
+    ${U.saveCode ? `<textarea class="txt savecode" id="saveOut" readonly rows="4" style="width:100%;font:12px monospace;word-break:break-all">${U.saveCode}</textarea>` : ''}
+    <div class="row"><textarea class="txt savecode" id="saveIn" rows="3" placeholder="Klistra in sparkoden här (börjar med RK1:)" style="width:100%;font:12px monospace" autocomplete="off" autocapitalize="off" spellcheck="false">${(U.importVal || '').replace(/</g, '&lt;')}</textarea></div>
+    <div class="row"><button class="btn small" data-act="save-import">📥 Importera sparning</button></div>
+    <p class="dim">Importera ersätter sparningen på den här enheten.</p>
+    <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div></section>`;
 }
 // ---------- kontroller ----------
 export const keyName = c => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '').replace('Left', ' V').replace('Right', ' H').replace('Up', '↑').replace('Down', '↓').replace('Space', 'Mellanslag').replace('Escape', 'Esc').replace('Control', 'Ctrl');
@@ -103,5 +111,14 @@ export const ACT_KOMP = {
   blur(a) { S.settings.blur = +a; save(); },
  res(a) { S.settings.res = a; save(); },
  touch(a) { S.settings.touch = a; save(); },
+  'save-export'() { save(); U.saveCode = exportCode(); if (!U.saveCode) toast('Det finns ingen sparning att exportera.'); },
+  async 'save-copy'() { const el = document.getElementById('saveOut'); try { await navigator.clipboard.writeText(U.saveCode); toast('Koden är kopierad!'); } catch (e) { if (el) { el.focus(); el.select(); } toast('Markera koden och kopiera den.'); } },
+  'save-import'() {
+    const v = document.getElementById('saveIn')?.value || ''; U.importVal = v; if (!v.trim()) { toast('Klistra in en sparkod först.'); return; }
+    const sm = summary(v);
+    if (!U.confirmImport) { U.confirmImport = true; setTimeout(() => U.confirmImport = false, 6000); toast(sm ? `Sparning med ${sm.cars} bil(ar) och ${Math.round(sm.money || 0).toLocaleString('sv-FI')} €. Tryck Importera igen för att ersätta den här.` : 'Tryck Importera igen för att ersätta sparningen.'); return; }
+    U.confirmImport = false;
+    try { importCode(v); window.__rkImported = true; toast('Sparningen är importerad – laddar om…'); setTimeout(() => location.reload(), 400); } catch (e) { toast(e.message); }
+  },
   reset() { if (U.confirmReset) { reset(); U.confirmReset = false; toast('Sparningen är återställd.'); U.view = 'menu'; } else { U.confirmReset = true; toast('Tryck en gång till för att radera allt.'); setTimeout(() => U.confirmReset = false, 4000); } },
 };

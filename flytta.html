@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rokkikraft – flytta sparningen</title>
+<style>
+body{margin:0;background:#111416;color:#eee;font:16px/1.45 system-ui,-apple-system,sans-serif;padding:18px;max-width:640px;margin:auto}
+h1{font-size:24px;letter-spacing:.04em}h1 b{color:#f5c518}
+.box{background:#1b2024;border:1px solid #2b3238;border-radius:12px;padding:14px;margin:14px 0}
+textarea{width:100%;box-sizing:border-box;background:#0c0f11;color:#cde;border:1px solid #333;border-radius:8px;font:12px monospace;padding:8px;word-break:break-all}
+button{font:600 16px system-ui;background:#f5c518;color:#111;border:0;border-radius:10px;padding:12px 16px;margin:8px 8px 0 0}
+button.g{background:#2b3238;color:#eee}.dim{color:#9aa}.ok{color:#7d7}.err{color:#f77}
+</style></head><body>
+<h1>ROKKI<b>KRAFT</b> – flytta sparningen</h1>
+<p class="dim">Den här sidan läser sparningen som finns på <b id="here"></b> i den här webbläsaren och gör om den till en kod. Klistra sedan in koden i spelet på den nya adressen under <b>Inställningar → Sparning → Importera sparning</b>.</p>
+<div class="box" id="exp"></div>
+<div class="box"><b>Importera en kod hit</b><p class="dim">Bara om du vill lägga in en sparning på den här adressen.</p>
+<textarea id="inp" rows="3" placeholder="RK1:…" autocapitalize="off" spellcheck="false"></textarea><button id="imp" class="g">📥 Importera</button><p id="impMsg"></p></div>
+<p><a href="./" style="color:#f5c518">Till spelet</a></p>
+<script type="module">
+import { exportCode, importCode, summary } from './js/flytt.js';
+document.getElementById('here').textContent = location.host;
+const box = document.getElementById('exp'), code = exportCode(), sm = code && summary(code);
+if (!code) box.innerHTML = '<b class="err">Ingen sparning hittades här.</b><p class="dim">Öppna sidan i samma webbläsare (och samma app, t.ex. Safari) som du spelat i.</p>';
+else {
+  box.innerHTML = `<b class="ok">Sparning hittad${sm ? `: ${sm.name ? sm.name + ', ' : ''}${sm.cars} bil(ar), ${Math.round(sm.money || 0).toLocaleString('sv-FI')} €` : ''}</b>
+    <textarea id="out" rows="6" readonly></textarea><button id="cp">📋 Kopiera koden</button><span id="cpMsg" class="ok"></span>`;
+  const out = document.getElementById('out'); out.value = code;
+  document.getElementById('cp').onclick = async () => { try { await navigator.clipboard.writeText(code); document.getElementById('cpMsg').textContent = ' Kopierad!'; } catch (e) { out.focus(); out.select(); document.getElementById('cpMsg').textContent = ' Markera och kopiera.'; } };
+}
+let armed = false;
+document.getElementById('imp').onclick = () => { const m = document.getElementById('impMsg');
+  if (!armed) { armed = true; m.className = 'dim'; m.textContent = 'Tryck Importera igen för att ersätta sparningen här.'; return; }
+  try { importCode(document.getElementById('inp').value); m.className = 'ok'; m.textContent = 'Importerad! Öppna spelet.'; } catch (e) { m.className = 'err'; m.textContent = e.message; } };
+</script></body></html>

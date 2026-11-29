@@ -43,6 +43,6 @@ function starters(st) {
   return st;
 }
 export const S = load();
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+export function save() { if (window.__rkImported) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 export function reset() { const f = fresh(); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, f); save(); }
 export const activeCar = () => S.cars[S.active];
