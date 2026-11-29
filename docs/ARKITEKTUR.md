@@ -68,3 +68,10 @@ node tests/selftest.mjs
 ```
 
 Bygger alla bilar, spec-bilar och banor och låter AI:n köra två varv på varje bana i ren node (ingen webbläsare). Avslutar med felkod om något är fel. Kör det före varje commit.
+
+## Språk (svenska, finska, engelska)
+Texterna skrivs på svenska direkt i koden. `js/i18n.js` översätter den synliga sidan när finska eller engelska är valt
+(Inställningar → Språk, eller flaggorna på startsidan; valet sparas i `localStorage` som `rk_lang`). Ordlistorna ligger i
+`js/lang/fi.js` och `js/lang/en.js`: `exact` (hela fraser) och `tpl` (mallar där `{}` är ett insatt värde, `{0}` `{1}` för
+annan ordning). En MutationObserver översätter även text som ritas om under spelet (HUD, toastar). Lägger du till ny text:
+skriv den på svenska och lägg till raden i båda ordlistorna. Element med `data-noi18n` lämnas orörda.

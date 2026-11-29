@@ -7,6 +7,7 @@ import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.
 import { U, toast } from './core.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
+import { LANGS, getLang, setLang } from '../i18n.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
 export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
@@ -49,7 +50,8 @@ export function komp() {
 // ---------- inställningar ----------
 export function settings() {
   const st = S.settings;
-  return `<section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" data-in="name"></div></section>
+  return `<section class="panel" data-noi18n><h2>Språk · Kieli · Language</h2><div class="row">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}">${{ sv: '🇸🇪', fi: '🇫🇮', en: '🇬🇧' }[k]} ${n}</button>`).join('')}</div></section>
+  <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" data-in="name"></div></section>
   <section class="panel"><h2>Ljud</h2><label class="sl"><span>Motorljud <b>${st.vol} %</b></span><input type="range" min="0" max="100" step="5" value="${st.vol}" data-in="vol"></label><label class="sl"><span>Musik i menyerna <b>${st.music ?? 40} %</b></span><input type="range" min="0" max="100" step="5" value="${st.music ?? 40}" data-in="music"></label></section>
   <section class="panel"><h2>Kameravy</h2><div class="row">${[DEFAULT_CAM, 0, 1, 2, 3].map(i => `<button class="chip s ${(st.camera ?? DEFAULT_CAM) === i ? 'on' : ''}" data-act="camera" data-arg="${i}">${CAM_NAMES[i]}</button>`).join('')}</div><p class="dim">Förstaperson placerar dig bakom ratten inne i bilen. Instrumentbräda, ratt och störtbur syns medan du ser banan genom vindrutan. Byt även med C eller kameraknappen under körning. Ditt val sparas.</p></section>
   <section class="panel"><h2>Introduktion</h2><p class="dim">Det guidade övningsvarvet för nya förare: gas, broms, styrning, handbroms, kamerorna, jokern och vad som händer utanför vägen.</p><div class="row"><button class="btn small" data-act="intro-run">🪪 Kör introduktionen igen</button></div></section>
@@ -111,6 +113,7 @@ export const ACT_KOMP = {
   blur(a) { S.settings.blur = +a; save(); },
  res(a) { S.settings.res = a; save(); },
  touch(a) { S.settings.touch = a; save(); },
+  lang(a) { if (a !== getLang()) { save(); setLang(a); } return false; },
   'save-export'() { save(); U.saveCode = exportCode(); if (!U.saveCode) toast('Det finns ingen sparning att exportera.'); },
   async 'save-copy'() { const el = document.getElementById('saveOut'); try { await navigator.clipboard.writeText(U.saveCode); toast('Koden är kopierad!'); } catch (e) { if (el) { el.focus(); el.select(); } toast('Markera koden och kopiera den.'); } },
   'save-import'() {
