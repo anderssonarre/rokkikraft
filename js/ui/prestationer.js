@@ -31,6 +31,7 @@ export const ACH = [
   ['city1', '🏙️', 'Stadsbo', 'Klara en utmaning i stadskörningen', 100],
   ['city10', '🌆', 'Stadens kung', 'Klara 10 utmaningar i stan', 500, () => [S.city?.done || 0, 10]],
   ['cityspeed', '📸', 'Fartdåre', 'Blixtra en fartkamera i stan i minst 120 km/h', 250],
+  ['citydiag', '👑', 'Tvärs över stan', 'Kör Stora diagonalen – från ett hörn av stan till det motsatta på tid', 600],
   ['rich', '💰', 'Tjock plånbok', 'Ha 10 000 € på kontot', 200, () => [Math.floor(S.money), 10000]],
 ];
 const byId = Object.fromEntries(ACH.map(a => [a[0], a]));
