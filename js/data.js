@@ -121,6 +121,12 @@ export const CARS = [
     defaultEng: 'mondeo_25_v6', engines: ['mondeo_20', 'mondeo_25_v6', 'mondeo_st220'],
     tag: 'Vetari-toppmodell (2,0 4-cyl, 2,5 V6 eller ST220 3,0 V6)',
     desc: 'Typisk Rokkiralli-vetari som förekommer med 2,0 fyrcylindrig Duratec/Zetec, 2,5 V6 eller ST220:s 3,0-liters V6 för enormt sugmoment utan turbo!' },
+  { id: 'ka', name: 'Ford Ka 1.3 Rocam 2006', nick: 'Kaakku', cls: 'vetari', drv: 'fwd', body: 'hatch', price: 850,
+    Vd: 1.3, cyl: 4, redline: 6000, rc: 8.8, etaPeak: 0.84, peakRpm: 3800, mass: 845, regMass: 935, wb: 2.45, front: 0.64,
+    final: 4.06, gears: [3.58, 2.04, 1.32, 0.95, 0.76], CdA: 0.61, cool: 38, boost: 0,
+    defaultEng: 'rocam_13', engines: ['rocam_13'],
+    tag: 'Liten och lätt Vetari – 1,3 Rocam 8V, 51 kW / 70 hk',
+    desc: 'Ford Ka, registrerad 28.07.2006. 1,3-liters fyrcylindrig Rocam (1 299 cm³, 51 kW / 70 hk). Klenast i fältet men lättast och kortast – vänder runt hårnålarna och bromsar sent.' },
 
   // ===================== KARDAANI – BAKHJULSDRIVNA BILAR (TAKAVETO) =====================
   { id: 'v343', name: 'Opel Kadett C / Ascona B (Kardaani)', nick: 'Ascona / Kadetti', cls: 'kardaani', drv: 'rwd', body: 'sedan', price: 850,
@@ -227,6 +233,8 @@ export const ENGINES = {
     desc: '2,5-liters Duratec V6 med starkt mellanregister.' },
   mondeo_st220: { id: 'mondeo_st220', name: 'Ford Mondeo ST220 3.0 V6 24V', Vd: 3.0, cyl: 6, redline: 7000, rc: 10.0, etaPeak: 0.92, peakRpm: 5100, price: 340, kg: 10,
     desc: 'ST220:s 3,0-liters Duratec V6 – ett av de starkaste sugmotoralternativen i Vetari!' },
+  rocam_13: { id: 'rocam_13', name: 'Ford 1.3 Rocam 8V (Duratec 8V)', Vd: 1.3, cyl: 4, valves: 8, hp: 70, redline: 6000, rc: 8.8, etaPeak: 0.84, peakRpm: 3800, price: 0, kg: 0,
+    desc: 'Ka:ns 1 299 cm³ stötstångsfyra med 8 ventiler – 51 kW / 70 hk vid 5 500 rpm och seg i botten.' },
 
   // Kardaani & Super-motorer / Motorbyten (Tekniikanvaihto)
   opel_cih_20: { id: 'opel_cih_20', name: 'Opel 2.0 CIH / OHC', Vd: 2.0, cyl: 4, redline: 6300, rc: 9.4, etaPeak: 0.86, peakRpm: 4000, price: 0, kg: 0,

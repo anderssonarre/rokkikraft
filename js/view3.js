@@ -29,6 +29,7 @@ const STYLE = {
   sierra: { L: 4.43, H: 1.40, nose: 'wedge', lights: 'rect', grille: 'blackbar', tails: 'wide', tailT: 'notch', deck: 0.7, round: 0.32 },
   sierra_super: { L: 4.46, H: 1.38, nose: 'wedge', lights: 'rect', grille: 'blackbar', tails: 'wide', tailT: 'hatch', wing: 1, round: 0.32 },
   saab9000: { L: 3.98, H: 1.38, nose: 'box', W: 1.57, lights: 'round', grille: 'bars', tails: 'wide', tailT: 'notch', deck: 0.72, round: 0.14 },
+  ka: { L: 3.62, H: 1.37, nose: 'wedge', W: 1.64, lights: 'wideRect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.4 },
   starlet_super: { L: 3.7, H: 1.38, nose: 'box', W: 1.54, lights: 'rect', grille: 'bars', tails: 'tall', tailT: 'hatch', round: 0.14 },
 };
 // Ritningsmått per modell (meter, ungefärliga tillverkardata): L längd, W bredd, H höjd, wb hjulbas, fo överhäng fram,
@@ -53,6 +54,7 @@ const BP = {
   sierra: { L: 4.47, W: 1.70, H: 1.36, wb: 2.61, fo: 0.90, belt: 0.88, hoodF: 0.68, ws: 1.35, rf: 2.05, rr: 3.40, cb: 3.86 },
   sierra_super: { L: 4.43, W: 1.70, H: 1.36, wb: 2.61, fo: 0.90, belt: 0.88, hoodF: 0.68, ws: 1.35, rf: 2.05, rr: 3.56, cb: 4.26 },
   saab9000: { L: 3.98, W: 1.57, H: 1.38, wb: 2.40, fo: 0.70, belt: 0.84, hoodF: 0.80, ws: 1.15, rf: 1.76, rr: 2.96, cb: 3.36 },
+  ka: { L: 3.62, W: 1.64, H: 1.37, wb: 2.448, fo: 0.70, belt: 0.92, hoodF: 0.70, ws: 1.08, rf: 1.70, rr: 2.80, cb: 3.40 },
   starlet_super: { L: 3.68, W: 1.52, H: 1.38, wb: 2.30, fo: 0.62, belt: 0.85, hoodF: 0.78, ws: 1.05, rf: 1.60, rr: 3.26, cb: 3.58 },
 };
 function carStyle(model, body) {

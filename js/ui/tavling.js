@@ -19,8 +19,8 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari'],
+    ['sunny', 'mazda3', 'kadett', 'ka'],
+    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka'],
     ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo'],
     ['passat_vetari', 'civic', 'mondeo'],
   ],

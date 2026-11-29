@@ -181,7 +181,7 @@ function rematchPanel(room, cs, H) {
       : `<div class="row"><button class="btn ${meYes ? 'ghost' : ''}" data-act="on-vote">${meYes ? '✓ Du vill köra igen – ångra' : '🔁 Jag vill köra igen'}</button></div><p class="dim">Värden ser vem som vill köra igen och startar med ett klick.</p>`}</section>`;
 }
 // bilmodeller för AI:n i läget "egen bil": en av varje modell, inte samma som någon spelares bil, i slumpad ordning
-const AI_CARS = ['mazda626', 'passat_rx', 'mondeo_st', 'sunny', 'mazda3', 'kadett', 'civic', 'v343', 'sierra', 'v940', 'bmw325', 'starlet_super', 'ascona_super', 'saab9000'];
+const AI_CARS = ['mazda626', 'passat_rx', 'mondeo_st', 'sunny', 'mazda3', 'kadett', 'ka', 'civic', 'v343', 'sierra', 'v940', 'bmw325', 'starlet_super', 'ascona_super', 'saab9000'];
 export function aiCarIds(humans) {
   const taken = new Set(humans.map(m => m.car?.model)), ids = AI_CARS.filter(id => !taken.has(carById(id)?.name));
   return shuffle(ids.length ? ids : AI_CARS.slice());
