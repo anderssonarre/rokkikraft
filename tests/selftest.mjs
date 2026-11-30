@@ -9,12 +9,19 @@ const full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 };
 
 // Kodrad som av misstag hamnat efter en //-kommentar (då körs den aldrig – så slutade bromsen att fungera en gång)
 console.log('Kod efter kommentarer');
-{ const fs = await import('fs'), path = await import('path'), root = new URL('../js/', import.meta.url).pathname, pat = /\/\/[^`'"\n]*?(;\s*[\w.\[\]]+\s*[+\-*\/]?=\s|\s[a-zA-Z_]\w*\.\w[\w.]*\s*[+\-*\/]?=\s[^=])/;
+{ const fs = await import('fs'), path = await import('path'), root = new URL('../js/', import.meta.url).pathname, pat = /\/\/[^`'"\n]*?(;\s*[\w.\[\]]+\s*[+\-*\/]?=\s|\s[a-zA-Z_]\w*\.\w[\w.]*\s*[+\-*\/]?=\s[^=]|\s(?:this|[A-Za-z_]\w*)(?:\.\w+){2,}\([^)]*\)\s*;)/; /* även metodanrop som this.cam.position.set(…); */
   const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (['lang', 'vendor'].includes(e.name) ? [] : walk(path.join(d, e.name))) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
   let n = 0; for (const f of walk(root)) fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const k = l.indexOf('//'); if (k > 0 && l.slice(0, k).trim() && !/https?:$/.test(l.slice(0, k)) && pat.test(l.slice(k))) { n++; bad(`${path.basename(f)}:${i + 1} kod efter //: ${l.trim().slice(0, 90)}`); } });
   if (!n) { good(); console.log('  ✓ ingen kod gömd bakom //-kommentarer'); } }
 
 // Bromsen: full broms från 100 km/h ska stanna bilen (fysik) och spelarens bromspedal ska nå bilen (Race.input)
+console.log('Karosskador som sitter kvar');
+{ const st = await import('../js/state.js'), cs = {};
+  st.setBody(cs, 40, [{ ux: 1, uz: 0, m: 0.2 }, { ux: 0, uz: 1, m: 0.1 }]); st.bodyOf(cs)?.dmg === 40 && cs.body.dents.length === 2 ? good() : bad('setBody sparar inte skadan');
+  st.scaleBody(cs, 20); Math.abs(cs.body.dents[0].m - 0.1) < 1e-6 && cs.body.dmg === 20 ? good() : bad('scaleBody gör inte bucklorna grundare i samma proportion');
+  st.setBody(cs, 0, []); st.bodyOf(cs) === null && !('body' in cs) ? good() : bad('riktning tar inte bort skadan');
+  st.setBody(cs, 5, Array.from({ length: 14 }, (_, i) => ({ ux: 1, uz: 0, m: 0.01 * (i + 1) }))); cs.body.dents.length === 10 ? good() : bad('fler än 10 bucklor sparas');
+  console.log('  ✓ setBody/scaleBody/bodyOf'); }
 console.log('Broms');
 { const s = E.buildSpec('mazda626', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
   const dummy = { point: () => [0, 0, 0], hwAt: () => 6, hw: 6, n: 10, w: i => i, ds: 2, X: [0], Z: [0], TX: [1], TZ: [0] };
@@ -46,6 +53,7 @@ console.log('3D-modeller (manifest + GLB-filer)');
   for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`);
     try { const b = fs.readFileSync(new URL('../assets/models/' + def.file, import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 4e6 ? good() : bad(`${def.file}: inte en GLB eller större än 4 MB`); } catch (e) { bad(`${def.file} saknas`); } }
   try { const b = fs.readFileSync(new URL('../assets/models/' + (man.driver?.file || 'driver.glb'), import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 2e6 ? good() : bad('driver.glb är inte en GLB eller större än 2 MB'); } catch (e) { bad('föraren (driver.glb) saknas'); }
+  try { const b = fs.readFileSync(new URL('../assets/models/' + (man.driverStand?.file || 'driver_stand.glb'), import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 2e6 ? good() : bad('driver_stand.glb är inte en GLB eller större än 2 MB'); } catch (e) { bad('chauffören (driver_stand.glb) saknas'); }
   try { const b = fs.readFileSync(new URL('../assets/city/city.glb', import.meta.url)); b.readUInt32LE(0) === 0x46546C67 ? good() : bad('city.glb är inte en GLB'); } catch (e) { bad('assets/city/city.glb saknas'); } }
 console.log('Banor + AI-varv');
 const G = 9.81;

@@ -744,6 +744,9 @@ export class Race {
         c.ai.jokerLap = Math.floor(Math.random() * cfg.laps);
       }
     }
+    // Karosskador som bilen bar med sig från tidigare lopp (sparas tills spelaren riktar plåtarna i garaget)
+    if (cfg.dents0?.length && !this.spectate) { const P = this.player; P.dents = cfg.dents0.slice(-10).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })); P.dentV = 1;
+      if (P.sb) { for (const d of P.dents) P.sb.impact(d.ux, d.uz, d.m / 0.018); for (let i = 0; i < 120 && P.sb.awake > 0; i++) P.sb.step(1 / 60); P.sbBase = P.sb.state(); } }
     // Fri förstapersonsvy som standard; tidigare kameraval återställs.
     this.t = 0; this.state = 'grid'; this.gridT = 0; this.goAt = 3.6 + Math.random() * 1.2; this.acc = 0;
     this.cam = DEFAULT_CAM;
@@ -874,7 +877,8 @@ export class Race {
   // BeamNG-läge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
   // intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret
   sbEffects(c) {
-    const st = c.sb.state(); c.sbState = st;
+    const st0 = c.sb.state(), b = c.sbBase; c.sbState = st0; // sbBase: deformation som bilen hade med sig från tidigare lopp räknas inte som ny skada
+    const st = b ? { ...st0, toeF: st0.toeF - b.toeF, toeR: st0.toeR - b.toeR, front: st0.front - b.front, rear: st0.rear - b.rear } : st0;
     c.pull = clamp(-st.toeF * 1.0 - st.toeR * 0.4, -0.1, 0.1); c.steerDmg = Math.max(c.steerDmg || 0, Math.min(100, Math.abs(c.pull) / 0.075 * 100)); c.pullSign = Math.sign(c.pull) || c.pullSign;
     if (st.front > 0.12 && !c.radLeak && !c.spec.radSafe) { c.radLeak = true; this.msg('FRONTEN INTRYCKT – KYLAREN LÄCKER<br><small>Håll koll på temperaturen</small>', 2.6, 'warn'); }
     if (st.front > 0.3 && !c.sbEng) { c.sbEng = true; c.dmg = Math.min(100, c.dmg + 25); this.msg('MOTORRUMMET INTRYCKT<br><small>Motorn har tagit skada – mindre effekt</small>', 2.6, 'warn'); }
@@ -1512,7 +1516,7 @@ export class Race {
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
       pos: rows.findIndex(r => r.isPlayer) + 1,
-      bestLap: p.bestLap, dmg: p.dmg, flag: pRow?.flag || "", sanction: p.sanction, kaato: p.kaato,
+      bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: p.kaato,
       exhaustLoose: p.exhaustLoose, parts: { steer: p.steerDmg, gear: p.gearDmg, sign: p.pullSign || 0 }, finished: p.finished && !p.retired,
       time: p.finished && !p.retired ? p.finishT : null, radLeak: p.radLeak, dur: this.t, wear: [p.tireWearF, p.tireWearR],
       replay: this.rec && this.rec.f.length > 20 ? this.rec : null,

@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
 import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF } from '../engine.js';
-import { S, save, activeCar } from '../state.js';
+import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
 import { U, acc, currentInsp, esc, eur, hex, pick, spec, spinTo, stats, stockSpec, toast } from './core.js';
@@ -94,10 +94,10 @@ export function carShop() {
 }
 // ---- Rikta plåtarna: bucklorna från tävlingsdagen riktas ut – bilen ser ut som när du köpte den ----
 export function bodyPanel(carName) {
-  const d = Math.round(U.ev?.dmg || 0);
-  return `<section class="panel"><h2>Kaross</h2>
-    <p class="dim">${d > 0 ? `Karossen har <b>${d} %</b> skador från tävlingsdagen (bucklor, intryckt plåt, matt lack). Låt plåtslagaren rikta plåtarna så ser din ${esc(carName)} ut som när du köpte den.` : `Plåtarna är raka – din ${esc(carName)} ser ut som när du köpte den.`}</p>
-    <div class="row"><button class="btn small" data-act="body-fix" ${d > 0 ? '' : 'disabled'}>🔨 Rikta plåtarna</button></div></section>`;
+  const b = bodyOf(activeCar()), d = Math.round(Math.max(b?.dmg || 0, U.ev && !U.ev.cm ? U.ev.dmg || 0 : 0)), n = b?.dents?.length || 0, dirty = d > 0 || n > 0;
+  return `<section class="panel" id="kaross"><h2>Kaross</h2>
+    <p class="dim">${dirty ? `Karossen har <b>${d} %</b> skador${n ? ` och <b>${n}</b> ${n === 1 ? 'buckla' : 'bucklor'}` : ''} från dina lopp (intryckt plåt, matt lack). Skadorna sitter kvar – också i garaget och på huvudmenyn – och påverkar grepp, styrning och effekt i nästa lopp tills du låter plåtslagaren rikta plåtarna.` : `Plåtarna är raka – din ${esc(carName)} ser ut som när du köpte den.`}</p>
+    <div class="row"><button class="btn small" data-act="body-fix" ${dirty ? '' : 'disabled'}>🔨 Rikta plåtarna</button></div></section>`;
 }
 // ---- riktig 3D-modell (GLB) för den aktiva bilen: laddas upp här, sparas i webbläsaren och används i garaget och på banan ----
 export function glbPanel(id, carName) {
@@ -342,7 +342,7 @@ export function setup() {
     <div class="row">${chip ? '<button class="btn small ghost" data-act="unmount" data-arg="chip">Återställ originalprogram</button>' : `<button class="btn" data-act="buy" data-arg="chip" ${S.money >= 329 ? '' : 'disabled'}>Chiptrimma (329 €)</button>`}</div></section>`;
 }
 export const ACT_GARAGE = {
-  'body-fix'() { const cs = activeCar(); if (cs) delete cs.look; if (U.ev) U.ev.dmg = 0; save(); toast('🔨 Plåtarna är riktade – bilen ser ut som när du köpte den.'); },
+  'body-fix'() { const cs = activeCar(); if (cs) { delete cs.look; setBody(cs, 0); } if (U.ev && !U.ev.cm) U.ev.dmg = 0; save(); toast('🔨 Plåtarna är riktade – bilen ser ut som när du köpte den.'); },
   build(a) {
     const b = BUILD.find(x => x.id === a), cs = activeCar();
     if (S.money >= b.price && !cs.build[a]) {

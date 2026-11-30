@@ -124,7 +124,13 @@
  "driver": {
   "file": "driver.glb",
   "name": "Rally driver character",
-  "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
+  "source": "Uppladdad av spelaren (Sketchfab: 3dUVpro, CC-BY-4.0)",
   "info": "Föraren i alla bilar. Sittande pose, origo i höftleden, x fram, y upp, z höger, meter."
+ },
+ "driverStand": {
+  "file": "driver_stand.glb",
+  "name": "Haiden Paddon Hyundai Insteroid-512 (endast föraren)",
+  "source": "Uppladdad av spelaren (Sketchfab: TG13730, CC-BY-4.0, https://sketchfab.com/3d-models/haiden-paddon-hyundai-insteroid-512-bc5dfe3ff0444fe58ece4b4c452303aa) – bilen borttagen, nätet förenklat från 2 miljoner till 38 000 trianglar",
+  "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
  }
 }

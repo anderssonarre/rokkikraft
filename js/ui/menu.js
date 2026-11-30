@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { KOMP } from '../data.js';
 import { curve, carById, fuelById, fmt, formatCarNum } from '../engine.js';
-import { S, activeCar } from '../state.js';
+import { S, activeCar, bodyOf } from '../state.js';
 import { LESSONS } from '../motorskola.js';
 import { currentInsp, esc, eur, hex, paintOf, plate, topLevel } from './core.js';
 import { ON } from './online.js';
@@ -28,7 +28,7 @@ export function menu() {
         <div><span>Moment · Ljud</span><b>${fmt(k.peakT.T)} Nm</b><small>${k.db4500} dB @ 4500 rpm (max 110)</small></div>
         <div class="${k.kgHp < 5 ? 'good' : k.kgHp > 7 ? 'bad' : ''}"><span>Vikt/effekt</span><b>${fmt(k.kgHp, 1)} kg/hk</b><small>${fmt(s.mass)} kg (reg. ${s.regMass} kg)</small></div></div>
       <div class="row langs" data-noi18n style="margin-top:10px;gap:6px">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}" title="${n}">${{ sv: '🇸🇪 SV', fi: '🇫🇮 FI', en: '🇬🇧 EN' }[k]}</button>`).join('')}</div></div>
-    <div class="hero-r">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div></section>
+    <div class="hero-r"><div id="menuShow" class="menu-show"></div><div class="hero-plate">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div>${bodyOf(cs) ? `<button class="dmg-tag" data-act="go" data-arg="garage">🔨 Karossen ${Math.round(bodyOf(cs).dmg)} % skadad – rikta i garaget</button>` : ''}</div></section>
     ${introBanner()}${xpPanel()}${statsPanel()}
     <nav class="mgrid">
       ${btn('play', '🏁', 'Snabbstart', 'Spela', 'Välj bana, varv, väder och AI – kör direkt', 'c1')}

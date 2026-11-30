@@ -201,6 +201,16 @@ export function driverScene() {
     .then(sc => { if (!sc) return null; sc.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt) { mt.side = T().DoubleSide; if (mt.map) mt.map.anisotropy = 4; } m.userData.driverPart = /head/i.test(m.name) ? 'head' : 'body'; }); return sc; })
     .catch(e => { console.warn('Föraren kunde inte laddas:', e); return null; });
 }
+// Chauffören på huvudmenyn (stående, hjälmen under armen): fötterna på y=0, x fram. Läses in först när den behövs.
+let standP = null;
+export function driverStandScene() {
+  return standP ??= manifest().then(man => { const f = man.driverStand?.file; if (!f) return null;
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); })
+    .then(sc => { if (!sc) return null; sc.traverse(m => { if (!m.isMesh) return; const mt = m.material;
+      // visningsscenen ritar linjärt utan gammakorrigering: texturen läses rakt av så att dräkten och ansiktet inte blir för mörka
+      if (mt) { mt.side = T().DoubleSide; if (mt.map) { mt.map.encoding = T().LinearEncoding; mt.map.anisotropy = 4; mt.map.needsUpdate = true; } mt.needsUpdate = true; } m.castShadow = true; }); return sc; })
+    .catch(e => { console.warn('Chauffören kunde inte laddas:', e); return null; });
+}
 // Klon av föraren: { g, body, head } – body/head är grupper så att hjälmen kan döljas separat
 export function makeDriver(sc) {
   const THREE = T(), g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); g.add(head);

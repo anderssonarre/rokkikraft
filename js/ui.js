@@ -2,7 +2,7 @@
 // Styrning: render(), knapparnas åtgärder (ACT) och reglage (INP). Vyerna ligger i js/ui/*.js.
 import { TYRES, CAREER } from './data.js';
 import { formatCarNum } from './engine.js';
-import { S, save, activeCar } from './state.js';
+import { S, save, activeCar, bodyOf } from './state.js';
 import { cleanCode } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC } from './music.js';
@@ -42,9 +42,11 @@ export function render() {
 export function after() {
   const cv = document.getElementById('curve'); if (cv) drawCurve(cv);
   const tm = document.getElementById('trkPreview'); if (tm) drawTrackPreview(tm, tm.dataset.trk);
-  const sr = document.getElementById('showroom');
-  if (sr) { try { SR ??= new Showroom(); if (SR.ok) { const cs = activeCar(), sp = currentInsp().spec;
-    SR.setCar({ model: S.active, body: sp.body, paint: paintOf(cs.paint).rgb, num: formatCarNum(cs.num, currentInsp().cls), bw: cs.bw || 'wb', bars: sp.dmg < 1, mirrors: currentInsp().cls === 'super', glbv: U.glbV || 0 }); SR.mount(sr); } else sr.parentElement.style.display = 'none'; } catch (e) { sr.parentElement.style.display = 'none'; } }
+  // 3D-bilen: snurrande plattform i garaget, och på huvudmenyn står den stilla med chauffören framför (samma scen flyttas mellan vyerna)
+  const sr = document.getElementById('showroom'), ms = document.getElementById('menuShow'), host = sr || ms;
+  if (host) { try { SR ??= new Showroom(); if (SR.ok && activeCar()) { const cs = activeCar(), insp = currentInsp(), sp = insp.spec, b = bodyOf(cs);
+    SR.setCar({ model: S.active, body: sp.body, paint: paintOf(cs.paint).rgb, num: formatCarNum(cs.num, insp.cls), bw: cs.bw || 'wb', bars: sp.dmg < 1, mirrors: insp.cls === 'super', glbv: U.glbV || 0, dmg: b?.dmg || 0, dents: b?.dents || null });
+    SR.mount(host, sr ? 'garage' : 'menu'); if (ms) ms.parentElement.classList.add('on3d'); } else if (sr) sr.parentElement.style.display = 'none'; } catch (e) { if (sr) sr.parentElement.style.display = 'none'; } }
 }
 export let SR = null;
 // ---------- händelser ----------

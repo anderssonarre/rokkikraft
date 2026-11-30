@@ -46,3 +46,13 @@ export const S = load();
 export function save() { if (window.__rkImported) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 export function reset() { const f = fresh(); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, f); save(); }
 export const activeCar = () => S.cars[S.active];
+// Karosskador (skada % + bucklor) som följer bilen mellan loppen och syns i garaget och på huvudmenyn
+// tills spelaren riktar plåtarna i garaget (eller lagar bilen i depån under en tävlingsdag).
+export const bodyOf = cs => (cs?.body && (cs.body.dmg > 0.5 || cs.body.dents?.length) ? cs.body : null);
+export function setBody(cs, dmg, dents) {
+  if (!cs) return; dmg = Math.max(0, Math.min(100, +dmg || 0)); const D = (dents || []).filter(d => d && d.m > 0.004).slice(-10);
+  if (dmg <= 0.5 && !D.length) { delete cs.body; return; }
+  cs.body = { dmg: Math.round(dmg * 10) / 10, dents: D.map(d => ({ ux: Math.round(d.ux * 1000) / 1000, uz: Math.round(d.uz * 1000) / 1000, m: Math.round(d.m * 1000) / 1000 })) };
+}
+// delvis riktning: bucklorna blir grundare i samma proportion som skadan minskar
+export function scaleBody(cs, dmg) { const b = cs?.body; if (!b) return; const k = b.dmg > 0 ? Math.max(0, Math.min(1, dmg / b.dmg)) : 0; setBody(cs, dmg, k > 0 ? b.dents.map(d => ({ ...d, m: d.m * k })) : []); }

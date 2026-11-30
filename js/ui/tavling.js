@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS } from '../data.js';
 import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
-import { S, save, activeCar } from '../state.js';
+import { S, save, activeCar, bodyOf, setBody, scaleBody } from '../state.js';
 import { getTrack } from '../track.js';
 import { Race, fmtTime } from '../race.js';
 import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, FIN, A_TABLE, NORMAL_PRIZE } from '../champ.js';
@@ -96,7 +96,7 @@ export function evStart(arg) {
   opps.forEach((o, i) => { const id = 'ai' + i; O[id] = { ...o, nid: id }; ents.push({ id, name: o.name, diff: o.diff, kgHp: curve(o.spec).kgHp / (o.powScale || 1) }); });
   U.ev = {
     li: +li, e, L, cls: insp.cls, rules, laps, O, cm, ch: newChamp({ perStart: cc.perStart, heats: cc.heats, laps, joker: rules.joker, trackLen: trk.len }, ents),
-    dmg: 0, radLeak: false, exhaustLoose: false, parts: null, needKaatoInsp: false, hist: [],
+    dmg: cm ? 0 : Math.min(90, bodyOf(activeCar())?.dmg || 0), radLeak: false, exhaustLoose: false, parts: null, needKaatoInsp: false, hist: [], /* bilen kommer till tävlingen med de skador den har */
     cleanDay: true, protestUsed: false, arvat: 0, saleEligible: false, saleDone: false, saleMsg: '', feePaid: rules.fee, usedVoucher, over: null, last: null,
   };
   U.view = 'event';
@@ -153,7 +153,7 @@ export function svDo(ev, id) {
   if (j.min > sv.left) { toast(`⏱ ${j.n.slice(2).trim()} tar ${j.min} min – bara ${sv.left} min kvar av servicen.`); return false; }
   if (S.money < j.cost) { toast(`Du har inte råd (${eur(j.cost)}).`); return false; }
   S.money -= j.cost; sv.left -= j.min; sv.log.push(j.n); if (sv.log.length >= 3) achieve('service');
-  if (id === 'body') ev.dmg = Math.max(0, ev.dmg - 30); else if (id === 'rad') ev.radLeak = false; else if (id === 'exh') ev.exhaustLoose = false;
+  if (id === 'body') { ev.dmg = Math.max(0, ev.dmg - 30); if (!ev.cm) scaleBody(activeCar(), ev.dmg); } else if (id === 'rad') ev.radLeak = false; else if (id === 'exh') ev.exhaustLoose = false;
   else if (id === 'steer') ev.parts = { ...ev.parts, steer: 0 }; else if (id === 'gear') ev.parts = { ...ev.parts, gear: 0 }; else if (id === 'tyres') ev.wear = [0, 0];
   save(); return true;
 }
@@ -297,8 +297,11 @@ export function startRace(o) {
   const numStr = formatCarNum(cs.num, insp.cls);
   U.view = 'race'; document.body.classList.add('racing'); app().innerHTML = ''; MUSIC.stop();
   const done = o.onDone;
+  // egen bil (inte spec-bil, åskådare eller repris): karosskadorna följer med in i loppet och sparas efteråt
+  const own = !o.specLvl && !o.playerSpec && !o.spectate && !o.replay && !o.intro, b0 = own ? bodyOf(cs) : null;
   U.race = new Race(app(), {
-    ...o, onDone: res => { if (o.replay) return done(res); if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
+    ...o, dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
+    onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', aids: { ...S.aids } },
   });
@@ -357,11 +360,11 @@ export const ACT_TAVLING = {
   'ev-tyres'() { const ev = U.ev; if (ev && S.money >= 40) { S.money -= 40; ev.wear = [0, 0]; save(); toast('Fräscha däck monterade.'); } },
   'ev-repair'() {
     const ev = U.ev, cost = Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9) : 0));
-    if (S.money >= cost) { S.money -= cost; ev.dmg = 0; ev.radLeak = false; ev.exhaustLoose = false; ev.parts = null; save(); toast('Bilen är lagad och avgasröret fäst (≤110 dB).'); }
+    if (S.money >= cost) { S.money -= cost; ev.dmg = 0; ev.radLeak = false; ev.exhaustLoose = false; ev.parts = null; if (!ev.cm) setBody(activeCar(), 0); save(); toast('Bilen är lagad och avgasröret fäst (≤110 dB).'); }
   },
   'ev-kaato'() {
     const ev = U.ev;
-    if (S.money >= 40) { S.money -= 40; ev.needKaatoInsp = false; ev.dmg = Math.min(ev.dmg, 25); save(); toast('✓ Kaatokatsastus godkänd – du får fortsätta tävlingen!'); }
+    if (S.money >= 40) { S.money -= 40; ev.needKaatoInsp = false; ev.dmg = Math.min(ev.dmg, 25); if (!ev.cm) scaleBody(activeCar(), ev.dmg); save(); toast('✓ Kaatokatsastus godkänd – du får fortsätta tävlingen!'); }
     else { ev.needKaatoInsp = false; toast('✓ Funktionärerna hjälpte dig räta ut taket – kaatokatsastus godkänd!'); }
   },
   'ev-protest'() {

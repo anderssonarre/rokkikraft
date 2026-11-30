@@ -3,7 +3,7 @@
 import { ensureTerrain } from './terrain.js';
 import { hash, mulberry } from './gl.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels, driverScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -790,7 +790,7 @@ export class View3 {
   // Synliga skador: bucklar in lackerade delar (deterministiskt per bil) och gör lacken mattare/repig
   // Skador på karossen: riktiga bucklor där smällarna träffade (dents från fysiken) + lätt allmän tilltryckning och matt/smutsig lack
   damageCar(G, dmg, dents, dv = 0) {
-    const lvl = Math.round(dmg / 5) * 5; if (G.userData.dl === lvl && G.userData.dv === dv) return; G.userData.dl = lvl; G.userData.dv = dv;
+    const lvl = Math.round(dmg / 5) * 5; if (G.userData.dl === lvl && G.userData.dv === dv && G.userData.dg === G.userData.glb) return; G.userData.dl = lvl; G.userData.dv = dv; G.userData.dg = G.userData.glb; /* en GLB-modell som laddas in senare bucklas också */
     const THREE = T(), seed = G.userData.seed ??= Math.random() * 100, k = lvl / 100, D = dents || [];
     G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), w = new THREE.Vector3();
     const hl = G.userData.halfL || 2.2, hw = G.userData.halfW || 0.86;
@@ -798,7 +798,8 @@ export class View3 {
     const P = D.map(d => { const t = Math.min(hl / Math.max(1e-3, Math.abs(d.ux)), hw / Math.max(1e-3, Math.abs(d.uz))); return { x: d.ux * t, z: d.uz * t, ux: d.ux, uz: d.uz, m: d.m }; });
     G.traverse(m => {
       if (!m.isMesh || !m.material || !m.material.userData?.paint) return; // lackerade delar
-      const pos = m.geometry.attributes.position; if (!m.userData.orig) m.userData.orig = pos.array.slice();
+      if (!m.userData.orig) { m.geometry = m.geometry.clone(); m.userData.orig = m.geometry.attributes.position.array.slice(); } /* egen kopia: GLB-bilar delar geometri med cachen och andra bilar */
+      const pos = m.geometry.attributes.position;
       const o = m.userData.orig, a = pos.array;
       const toCar = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), back = new THREE.Matrix4().copy(toCar).invert();
       for (let i = 0; i < a.length; i += 3) {
@@ -1184,35 +1185,64 @@ export class Showroom {
     const warm = new THREE.PointLight(0xffb060, 0.5, 12); warm.position.set(-3, 1.5, 3); S.add(warm);
     // plattform: mörk skiva, lysande kantring och mjukt sken på golvet
     const plat = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.25, 0.18, 64), new THREE.MeshStandardMaterial({ color: 0x4a5663, metalness: 0.45, roughness: 0.4 }));
-    plat.position.y = -0.09; plat.receiveShadow = true; S.add(plat);
+    const stage = this.stage = new THREE.Group(); S.add(stage); // plattformen (garaget) – döljs på huvudmenyn
+    plat.position.y = -0.09; plat.receiveShadow = true; stage.add(plat);
     const ringMat = new THREE.MeshBasicMaterial({ color: 0x44d4ff }); this.ringMat = ringMat;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.12, 0.045, 12, 96), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.0; S.add(ring);
-    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.018, 8, 96), ringMat); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.005; S.add(ring2);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.12, 0.045, 12, 96), ringMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.0; stage.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.018, 8, 96), ringMat); ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.005; stage.add(ring2);
     const glowTex = canvasTex(256, 256, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(68,212,255,0)'); gr.addColorStop(0.55, 'rgba(68,212,255,0.55)'); gr.addColorStop(1, 'rgba(68,212,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 9.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.17; S.add(glow);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x0d1116, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.18; S.add(floor);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 9.5), new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); glow.rotation.x = -Math.PI / 2; glow.position.y = -0.17; stage.add(glow);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x0d1116, roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.18; stage.add(floor);
     this.turn = new THREE.Group(); S.add(this.turn); this.key = '';
     // kontaktskugga under bilen så att den står på plattformen
     const shTex = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = 0.004; this.turn.add(this.shadow);
-    this.loop = this.loop.bind(this);
+    // huvudmenyn: genomskinlig mark som bara tar emot skuggor (scenen smälter in i menyns bakgrund) och chauffören bredvid bilen
+    const ground = this.ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: 0.42 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.002; ground.receiveShadow = true; ground.visible = false; S.add(ground);
+    this.drv = new THREE.Group(); this.drv.visible = false; S.add(this.drv);
+    this.fill = new THREE.DirectionalLight(0xfff1dc, 0.75); this.fill.position.set(6, 2.2, 5); this.fill.visible = false; S.add(this.fill); // fyllnadsljus framifrån (huvudmenyn)
+    const ds = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), this.shadow.material); ds.rotation.x = -Math.PI / 2; ds.position.y = 0.005; this.drv.add(ds);
+    this.mode = 'garage'; this.loop = this.loop.bind(this);
+  }
+  // Chauffören (stående, armarna i kors) laddas först när huvudmenyn visas
+  loadDriver() {
+    if (this.drvP) return; this.drvP = driverStandScene().then(sc => { if (!sc) return; const d = sc.clone(true); d.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.drv.add(d); this.drvM = d; }).catch(() => { });
   }
   setCar(o) {
     if (!this.ok) return; const k = JSON.stringify(o); if (k === this.key) return; this.key = k;
     if (this.car) { this.turn.remove(this.car); this.car.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     const holder = { scene: { add() { } }, cars: [] };
     const G = View3.prototype.addCar.call(holder, o.body, o.paint, { model: o.model, num: o.num, bw: o.bw, bars: o.bars, mirrors: o.mirrors, glb: false }); G.userData.bodyBase = 0;
-    applyVehicleModel(G, o.model, o.paint).then(ok => { if (ok) G.traverse(m => { if (m.isMesh) m.castShadow = true; }); }).catch(() => { });
+    // karosskador från senaste loppen syns tills spelaren riktar plåtarna i garaget
+    const dent = () => { if ((o.dmg || 0) > 0.5 || o.dents?.length) View3.prototype.damageCar.call(this, G, o.dmg || 0, o.dents || [], 1); };
+    applyVehicleModel(G, o.model, o.paint).then(ok => { if (ok) { G.traverse(m => { if (m.isMesh) m.castShadow = true; }); dent(); } }).catch(() => { });
     G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
     for (const w of G.userData.wheels) w.wh.rotation.z = 0;
+    dent();
     this.car = G; this.turn.add(G); const st = G.userData.style || { L: 4.3, W: 1.68 }; this.shadow.scale.set(st.L * 1.25, st.W * 1.5, 1);
   }
-  mount(el) { if (!this.ok || !el) return; el.appendChild(this.canvas); this.host = el; if (!this.running) { this.running = true; this.t0 = performance.now(); requestAnimationFrame(this.loop); } }
+  // mode 'garage': snurrande plattform · 'menu': bilen står still snett framifrån med chauffören framför
+  mount(el, mode = 'garage') {
+    if (!this.ok || !el) return; el.appendChild(this.canvas); this.host = el; this.mode = mode; const menu = mode === 'menu';
+    this.stage.visible = !menu; this.ground.visible = menu; this.drv.visible = menu; this.fill.visible = menu; this.scene.fog.far = menu ? 60 : 22; if (menu) this.loadDriver();
+    if (!this.running) { this.running = true; this.t0 = performance.now(); requestAnimationFrame(this.loop); }
+  }
   loop(now) {
     if (!this.canvas.isConnected) { this.running = false; return; }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (w && h && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    const t = (now - this.t0) / 1000; this.turn.rotation.y = t * 0.45;
+    const t = (now - this.t0) / 1000;
+    if (this.mode === 'menu') {
+      // bilen pekar snett mot betraktaren; chauffören står framför bilens högra framhörn, vänd mot kameran
+      // chauffören står snett framför bilen: framför fronten, en bit åt höger i bild och närmare kameran, vänd mot betraktaren
+      const hl = this.car?.userData.halfL || 2.2, A0 = 0.62, A = A0 + 0.04 * Math.sin(t * 0.25), d = Math.max(6.9, 2.8 / (0.287 * this.cam.aspect)) + 0.4; // avståndet så att bil + förare fyller rutan
+      this.turn.rotation.y = 0; const cx = Math.cos(A) * d, cz = Math.sin(A) * d, fx = Math.cos(A0), fz = Math.sin(A0), rx = Math.sin(A0), rz = -Math.cos(A0);
+      const dx = hl + 0.62 * rx + 0.8 * fx, dz = 0.62 * rz + 0.8 * fz; this.drv.position.set(dx, 0, dz); this.drv.rotation.y = Math.atan2(-(cz - dz), cx - dx) + 0.28;
+      if (this.drvM) this.drvM.scale.set(1, 1 + 0.005 * Math.sin(t * 1.7), 1); // andas
+      const lx = 0.62 * rx, lz = 0.62 * rz; /* bildens mitt mellan bilens bakände och föraren */ this.cam.position.set(cx + lx, 1.45, cz + lz); this.cam.lookAt(lx, 0.82, lz);
+      this.r.render(this.scene, this.cam); requestAnimationFrame(this.loop); return;
+    }
+    this.turn.rotation.y = t * 0.45;
     const d = this.cam.aspect < 1.2 ? 9.5 : 7.6; this.cam.position.set(Math.cos(0.5) * d, 1.85, Math.sin(0.5) * d); this.cam.lookAt(0, 0.6, 0);
     this.ringMat.color.setHSL(0.54, 0.9, 0.55 + 0.08 * Math.sin(t * 2.2));
     this.r.render(this.scene, this.cam); requestAnimationFrame(this.loop);
