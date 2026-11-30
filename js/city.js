@@ -92,7 +92,7 @@ export class City {
     const c = this.player = makeCar({ name: this.cfg.name, paint: this.cfg.paint, spec: this.cfg.spec, aids: this.cfg.aids || { abs: 1, tc: 1, auto: 1 } }, trk, 0, true, 1, 1);
     const sp = this.spawnPoint(); Object.assign(c, { x: sp[0], z: sp[1], h: sp[2], vx: 0, vy: 0, r: 0, onSurf: true }); c.y = this.heightAt(c.x, c.z);
     const holder = { scene: S, cars: [] }; this.holder = holder;
-    c.obj = View3.prototype.addCar.call(holder, this.cfg.body || 'sedan', this.cfg.paint, { model: this.cfg.model, num: this.cfg.num, bw: this.cfg.bw, bars: true, mirrors: false });
+    c.obj = View3.prototype.addCar.call(holder, this.cfg.body || 'sedan', this.cfg.paint, { model: this.cfg.model, look: this.cfg.look || null, num: this.cfg.num, bw: this.cfg.bw, bars: true, mirrors: false });
     c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
     applyVehicleModel(c.obj, this.cfg.model, this.cfg.paint).then(ok => { if (ok) c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; }); }).catch(() => { });
     this.camH = c.h; this.camPos = null;

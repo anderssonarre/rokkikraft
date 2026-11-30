@@ -191,6 +191,25 @@ async function sourceFor(modelId) {
   const sc = await cache.get(def.file); prepModel(sc, opt); return { scene: sc, opt };
 }
 
+// ---------- föraren: en riktig 3D-figur (assets/models/driver.glb) som sitter i alla bilar ----------
+// Filen är förberedd i sittande körställning: origo i höftleden, x fram, y upp, z höger, meter. Två nät: kropp och hjälm
+// (hjälmen döljs i förarvyn). Läses in en gång; varje bil får en klon som delar geometri och material.
+let driverP = null;
+export function driverScene() {
+  return driverP ??= manifest().then(man => { const f = man.driver?.file; if (!f) return null;
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); })
+    .then(sc => { if (!sc) return null; sc.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt) { mt.side = T().DoubleSide; if (mt.map) mt.map.anisotropy = 4; } m.userData.driverPart = /head/i.test(m.name) ? 'head' : 'body'; }); return sc; })
+    .catch(e => { console.warn('Föraren kunde inte laddas:', e); return null; });
+}
+// Klon av föraren: { g, body, head } – body/head är grupper så att hjälmen kan döljas separat
+export function makeDriver(sc) {
+  const THREE = T(), g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); g.add(head);
+  sc.traverse(m => { if (!m.isMesh) return; const c = new THREE.Mesh(m.geometry, m.material); c.castShadow = false; c.receiveShadow = true; (m.userData.driverPart === 'head' ? head : body).add(c); });
+  return { g, body, head };
+}
+// Höftledens läge i förhållande till hjälmens mitt (i förarfilens mått)
+export const DRIVER_HEAD = { x: -0.07, y: 0.875 };
+
 const WHEEL_RE = /wheel|tire|tyre|rim|hjul|rad\b|reifen|rueda|roue/i;
 const GLASS_RE = /glass|glas|window|windshield|lens|lamp|light|lyse|ruta|transparent/i, PAINT_RE = /paint|lack|body|carpaint|car_?colou?r|exterior|kaross|shell|coat/i;
 function fixOpaque(mt) { if (mt.transparent || (mt.opacity ?? 1) < 1 || mt.transmission) { mt.transparent = false; mt.opacity = 1; mt.depthWrite = true; if (mt.transmission) mt.transmission = 0; if (mt.alphaMap || mt.map) mt.alphaTest = Math.max(mt.alphaTest || 0, 0.5); mt.needsUpdate = true; } }
@@ -239,7 +258,8 @@ export async function applyVehicleModel(G, modelId, paint) {
   if (F.cabin) { // innertakets höjd hittas med en stråle uppåt genom modellen, så att buren aldrig sticker ut genom taket
     holder.updateMatrixWorld(true); const rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), hits = []; root.traverse(m => { if (m.isMesh && m.visible) hits.push(m); });
     const ceil = (x, y, z) => { rc.set(new THREE.Vector3(x, y, z), up); rc.far = 2; const h = rc.intersectObjects(hits, false)[0]; return h ? h.point.y : null; };
-    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil); if (kit) holder.add(kit); }
+    const drv = await driverScene(); if (G.userData.disposed) return false;
+    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv); if (kit) holder.add(kit); }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
   for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
   if (F.wheels && U.liftG) {
@@ -260,7 +280,7 @@ function glassMats() { const THREE = T(); return GM ||= {
   rear: new THREE.MeshStandardMaterial({ color: 0x10171c, roughness: 0.12, metalness: 0.35 }) }; }
 // Inredning som syns genom de genomskinliga rutorna: förare med hjälm, ratt, skyddsbur – och instrumentbräda, stolar och golv
 // om modellen saknar egen inredning. Allt placeras efter kupéns mått som prepModel mätte upp ur rutorna.
-function interiorKit(F, s, ground, ceil = () => null) {
+function interiorKit(F, s, ground, ceil = () => null, drv = null) {
   const THREE = T(), C = F.cabin, xA = s * (C.xA - F.cx), xB = s * (C.xB - F.cx), belt = ground + s * (C.belt - F.minY), roof = ground + s * (C.roof - F.minY), zh = s * C.zh;
   if (!(roof - belt > 0.25 && roof - belt < 0.85 && xA - xB > 0.5 && zh > 0.45 && zh < 1.0)) return null;
   KM ||= { suit: new THREE.MeshStandardMaterial({ color: 0x1d3f8f, roughness: 0.8 }), helm: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.35, metalness: 0.1 }),
@@ -270,12 +290,17 @@ function interiorKit(F, s, ground, ceil = () => null) {
   const tube = (a, b, r = 0.022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); if (L < 0.01) return;
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), KM.cage); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(m); };
   const zd = -Math.min(0.42, zh * 0.48), xs = xB + 0.18, hy = Math.min(belt + 0.36, roof - 0.16);
-  // föraren
-  add(new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10), KM.suit, xs + 0.04, belt + 0.02, zd, 0, 0, 0.22);
-  add(new THREE.SphereGeometry(0.135, 14, 10), KM.helm, xs - 0.02, hy, zd);
-  add(new THREE.BoxGeometry(0.06, 0.09, 0.2), KM.visor, xs + 0.1, hy + 0.01, zd);
+  // föraren: 3D-figuren (driver.glb) med hjälmen där den enkla föraren hade den – annars den enkla föraren
   const xw = xB + 0.66, yw = belt + 0.02;
-  for (const sd of [-1, 1]) { const sh = [xs + 0.06, belt + 0.2, zd + sd * 0.17], hand = [xw - 0.06, yw + 0.04, zd + sd * 0.15]; tube(sh, hand, 0.045); g.children[g.children.length - 1].material = KM.suit; add(new THREE.SphereGeometry(0.045, 8, 6), KM.glove, ...hand); }
+  if (drv) {
+    const k = 0.9, d = makeDriver(drv); // 0,9 × filens 1,8 m ≈ en förare på 1,65 m i sittande ställning
+    d.g.scale.setScalar(k); d.g.position.set(xs - 0.02 - DRIVER_HEAD.x * k, Math.min(hy, roof - 0.21 * k) - DRIVER_HEAD.y * k, zd); g.add(d.g); // hjälmen strax under innertaket
+  } else {
+    add(new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10), KM.suit, xs + 0.04, belt + 0.02, zd, 0, 0, 0.22);
+    add(new THREE.SphereGeometry(0.135, 14, 10), KM.helm, xs - 0.02, hy, zd);
+    add(new THREE.BoxGeometry(0.06, 0.09, 0.2), KM.visor, xs + 0.1, hy + 0.01, zd);
+    for (const sd of [-1, 1]) { const sh = [xs + 0.06, belt + 0.2, zd + sd * 0.17], hand = [xw - 0.06, yw + 0.04, zd + sd * 0.15]; tube(sh, hand, 0.045); g.children[g.children.length - 1].material = KM.suit; add(new THREE.SphereGeometry(0.045, 8, 6), KM.glove, ...hand); }
+  }
   // ratt
   add(new THREE.TorusGeometry(0.17, 0.022, 8, 24), KM.dark, xw, yw, zd, 0, Math.PI / 2, 0).rotation.set(0, Math.PI / 2, -0.5, 'ZYX');
   // skyddsbur (rokkiralli-bilar har alltid bur)

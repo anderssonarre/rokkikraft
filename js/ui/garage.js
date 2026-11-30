@@ -92,6 +92,14 @@ export function carList() {
 export function carShop() {
   const m = U.ev?.saleMsg; return `${m ? `<section class="panel"><div class="okbox">${m}</div></section>` : ''}<section class="panel"><span class="kick">BILHANDELN</span><h1>Du har ingen bil</h1><p>Din bil är såld. Köp en ny bil nedan för att kunna tävla, trimma och besiktiga igen. Du har <b>${eur(S.money)}</b>.</p></section>` + carList();
 }
+// ---- Rikta plåtarna: bilen får den nya karossen (BMW E30 1985) – bara utseendet, fysik, mått och motor är bilens egna ----
+export const LOOKS = { bmw_e30: 'BMW E30 (1985)' };
+export function lookPanel(cs, carName) {
+  const on = cs?.look && LOOKS[cs.look];
+  return `<section class="panel"><h2>Kaross</h2>
+    <p class="dim">${on ? `Plåtarna är riktade: din ${esc(carName)} ser ut som en <b>${LOOKS[cs.look]}</b> i garaget, på banan, i stan och för andra spelare online. Det är bara utseendet – fysiken, måtten och motorn är bilens egna.` : `Låt plåtslagaren rikta plåtarna så att bilen ser ut som den nya bilen, en <b>${LOOKS.bmw_e30}</b>. Det är bara utseendet – fysiken, måtten och motorn är bilens egna.`}</p>
+    <div class="row">${on ? `<button class="btn small ghost" data-act="look-off">↩ Tillbaka till originalplåtarna</button>` : `<button class="btn small" data-act="look-on" data-arg="bmw_e30">🔨 Rikta plåtarna</button>`}</div></section>`;
+}
 // ---- riktig 3D-modell (GLB) för den aktiva bilen: laddas upp här, sparas i webbläsaren och används i garaget och på banan ----
 export function glbPanel(id, carName) {
   const G = U.glb || (U.glb = {}); if (!(id in G)) { G[id] = undefined; customModelInfo(id).then(async i => { if (i && !i.mats.length) { const r = await customModel(id); try { r.mats = matList(await parseGlb(r.buf)); await saveCustomModel(id, r); i.mats = r.mats; } catch (e) { } } G[id] = i || null; if (U.view === 'garage') render(); }).catch(() => { G[id] = null; }); }
@@ -234,7 +242,7 @@ export function garage() {
     <span class="lbl">Nummer (${ CLASS_RULES[insp.cls]?.prefix || '1–999' })</span><input class="num" type="number" min="1" max="999" value="${cs.num}" data-in="num">
     <button class="chip s ${cs.bw !== 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="wb">Svart på vit botten</button>
     <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div></section>
-  ${conditionPanel()}${glbPanel(S.active, car.name)}`;
+  ${conditionPanel()}${lookPanel(activeCar(), car.name)}${glbPanel(S.active, car.name)}`;
 
   // Delar
   for (const u of UPG) {
@@ -335,6 +343,8 @@ export function setup() {
     <div class="row">${chip ? '<button class="btn small ghost" data-act="unmount" data-arg="chip">Återställ originalprogram</button>' : `<button class="btn" data-act="buy" data-arg="chip" ${S.money >= 329 ? '' : 'disabled'}>Chiptrimma (329 €)</button>`}</div></section>`;
 }
 export const ACT_GARAGE = {
+  'look-on'(a) { const cs = activeCar(); if (!cs || !LOOKS[a]) return; cs.look = a; save(); toast(`🔨 Plåtarna är riktade – bilen ser nu ut som en ${LOOKS[a]}.`); },
+  'look-off'() { const cs = activeCar(); if (!cs) return; delete cs.look; save(); toast('Bilen har sina originalplåtar igen.'); },
   build(a) {
     const b = BUILD.find(x => x.id === a), cs = activeCar();
     if (S.money >= b.price && !cs.build[a]) {

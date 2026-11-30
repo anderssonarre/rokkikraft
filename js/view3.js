@@ -3,7 +3,7 @@
 import { ensureTerrain } from './terrain.js';
 import { hash, mulberry } from './gl.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, poseModelWheels, driverScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -785,7 +785,7 @@ export class View3 {
     rollP.add(bodyG); liftG.add(rollP); G.add(liftG);
     G.userData.bodyG = bodyG; G.userData.chassis = bodyG; G.userData.rollP = rollP; G.userData.liftG = liftG; G.userData.halfW = W / 2;
     G.userData.halfL = L / 2; G.userData.halfW = W / 2; this.scene.add(G); this.cars.push(G);
-    if (opt.model && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.model, paint).catch(() => { }); // riktig 3D-modell (GLB) om det finns en
+    if ((opt.look || opt.model) && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.look || opt.model, paint).catch(() => { }); // riktig 3D-modell (GLB) om det finns en (look = riktade plåtar: annan kaross)
     return G; }
   // Synliga skador: bucklar in lackerade delar (deterministiskt per bil) och gör lacken mattare/repig
   // Skador på karossen: riktiga bucklor där smällarna träffade (dents från fysiken) + lätt allmän tilltryckning och matt/smutsig lack
@@ -950,6 +950,7 @@ export class View3 {
     // Nascar-nät i förarens sidoruta
     const net = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.4), netMat()); net.position.set(-0.1, 0.96, -0.63); body.add(net);
     // föraren: rundad bål, axlar och överarmar i overall (handskar och underarmar sitter på ratten)
+    const nB = body.children.length;
     tube([-0.47, 0.42, -0.33], [-0.44, 0.80, -0.33], 0.155, suit);
     tube([-0.40, 0.84, -0.47], [-0.40, 0.83, -0.19], 0.075, suit);
     tube([-0.34, 0.80, -0.46], [0.01, 0.775, -0.44], 0.058, suit); tube([-0.34, 0.79, -0.20], [0.01, 0.765, -0.19], 0.060, suit);
@@ -958,6 +959,12 @@ export class View3 {
     const hel = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 18), white); hel.scale.set(1.05, 1.0, 0.95); hel.position.set(-0.30, 1.04, -0.37); helm.add(hel);
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.132, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.32), L(0x14171b)); top.scale.copy(hel.scale); top.position.copy(hel.position); helm.add(top);
     const vis = new THREE.Mesh(new THREE.SphereGeometry(0.134, 20, 10, -0.75, 1.5, Math.PI * 0.40, Math.PI * 0.22), visor); vis.scale.copy(hel.scale); vis.position.copy(hel.position); vis.rotation.y = Math.PI / 2; helm.add(vis);
+    // 3D-föraren (driver.glb) ersätter den enkla föraren när den har laddats: hjälmen där den enkla hjälmen satt, händerna vid ratten
+    const prim = [...body.children.slice(nB), ...helm.children];
+    driverScene().then(sc => { if (!sc || this.cockX !== body) return; const d = makeDriver(sc), k = 0.75;
+      for (const m of prim) m.parent?.remove(m);
+      const at = g => { g.scale.setScalar(k); g.position.set(-0.30 - DRIVER_HEAD.x * k, 1.04 - DRIVER_HEAD.y * k, -0.33); return g; };
+      body.add(at(d.body)); helm.add(at(d.head)); }).catch(() => { });
     // levande mätare: visare som följer varvtal, fart och temperatur (mätartavlorna sitter i brädan framför ratten)
     const ndM = new THREE.MeshBasicMaterial({ color: 0xff3a1e }); this.needles = [];
     for (const [gz, gr] of [[-0.41, 0.032], [-0.31, 0.042], [-0.21, 0.032]]) { const pv = new THREE.Group(); pv.position.set(0.243, 0.78, gz); const nd = new THREE.Mesh(new THREE.BoxGeometry(0.003, gr * 0.85, 0.004), ndM); nd.position.y = gr * 0.38; pv.add(nd);
@@ -1195,7 +1202,7 @@ export class Showroom {
     if (this.car) { this.turn.remove(this.car); this.car.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
     const holder = { scene: { add() { } }, cars: [] };
     const G = View3.prototype.addCar.call(holder, o.body, o.paint, { model: o.model, num: o.num, bw: o.bw, bars: o.bars, mirrors: o.mirrors, glb: false }); G.userData.bodyBase = 0;
-    applyVehicleModel(G, o.model, o.paint).then(ok => { if (ok) G.traverse(m => { if (m.isMesh) m.castShadow = true; }); }).catch(() => { });
+    applyVehicleModel(G, o.look || o.model, o.paint).then(ok => { if (ok) G.traverse(m => { if (m.isMesh) m.castShadow = true; }); }).catch(() => { });
     G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
     for (const w of G.userData.wheels) w.wh.rotation.z = 0;
     this.car = G; this.turn.add(G); const st = G.userData.style || { L: 4.3, W: 1.68 }; this.shadow.scale.set(st.L * 1.25, st.W * 1.5, 1);

@@ -100,6 +100,7 @@ export function buildSpec(carId, cs, tune) {
   if (F.kylare && !F.kylare.fixed) s.cool = (s.cool || 0) * 0.78;
   if (cs?.perks?.hpT) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= cs.perks.hpT / h0; if (cs.perks.hpT > 200) s.cool = Math.max(s.cool, 40 + cs.perks.hpT * 0.12); } // spec-bil: exakt effekt + kylning som räcker
   if (cs?.perks?.hp3000) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= 3000 / h0; }
+  if (cs?.look) s.look = cs.look; // riktade plåtar: bilen ritas med en annan kaross (bara utseende – fysiken och måtten är bilens egna)
   return s;
 }
 
