@@ -28,12 +28,12 @@ console.log('Hjulspår');
   let gi = 0; for (let i = 0; i < trk.n; i++) if (trk.surfTypeAt(i) === 'grus' && trk.surfTypeAt(i + 30) === 'grus') { gi = i; break; }
   const mk = (f, lat) => { const [x, z, h] = trk.point(f, lat); return { x, z, h, i: trk.w(Math.round(f)), vx: 20, vy: 0, slip: 0, onSurf: true, airY: 0, spec: { wb: 2.6, mass: 1150 } }; };
   const ctx = { ruts: ru, trk, rutDep: true, state: 'run', wet: false }, c = mk(gi, 0);
-  for (let k = 0; k < 240; k++) { R.Race.prototype.rutStep.call(ctx, c, 1 / 240); const [x, z] = trk.point(gi + (20 * (k + 1) / 240) / trk.ds, 0); c.x = x; c.z = z; c.i = trk.w(Math.round(gi + (20 * (k + 1) / 240) / trk.ds)); }
+  for (let k = 0; k < 240; k++) { R.Race.prototype.wheelStep.call(ctx, c, 1 / 240); const [x, z] = trk.point(gi + (20 * (k + 1) / 240) / trk.ds, 0); c.x = x; c.z = z; c.i = trk.w(Math.round(gi + (20 * (k + 1) / 240) / trk.ds)); }
   const s5 = (gi + 5 / trk.ds) * trk.ds, d1 = Math.max(ru.sample(s5, 0.75), ru.sample(s5, -0.75));
   d1 > Rt.RUT_PASS * 0.8 && d1 < Rt.RUT_PASS * 4 ? good() : bad(`ett varv ger fel spårdjup ${d1.toFixed(4)} (väntat ≈ ${(2 * Rt.RUT_PASS).toFixed(4)})`);
   // djupt spår: bilen som ligger 10 cm vid sidan av spårbotten får mer grepp och dras in mot botten
   ru.D.fill(0); for (let r = 0; r < ru.nA; r++) for (const lat of [-0.75, 0.75]) for (let q = 0; q < 6; q++) ru.stamp(r * ru.AL + 0.3, lat, 0.3);
-  const c2 = mk(gi + 10, 0.1); c2.vx = 0; ctx.rutDep = false; R.Race.prototype.rutStep.call(ctx, c2, 0.1);
+  const c2 = mk(gi + 10, 0.1); c2.vx = 0; ctx.rutDep = false; R.Race.prototype.wheelStep.call(ctx, c2, 0.1);
   const [nxw, nzw] = [trk.NX[c2.i], trk.NZ[c2.i]], latV = c2.vy * (-Math.sin(c2.h) * nxw + Math.cos(c2.h) * nzw);
   c2.rutG > 1.05 ? good() : bad('djupt spår ger inget extra grepp (rutG ' + c2.rutG + ')'); latV < 0 ? good() : bad('djupt spår drar inte bilen mot spårets botten');
   // sparas och läses tillbaka
@@ -41,6 +41,35 @@ console.log('Hjulspår');
   ru.save(); const ru2 = new Rt.Ruts(trk); ru2.load(); Math.abs(ru2.sample(500, 0.75) - ru.sample(500, 0.75)) < 0.01 ? good() : bad('hjulspåren sparas inte');
   globalThis.localStorage = { getItem() { return null; }, setItem() { } };
   console.log(`  ✓ fördjupning ${d1.toFixed(4)} per passage, grepp ×${c2.rutG.toFixed(3)} i djupt spår, sparning`); }
+console.log('Extrem bilfysik');
+{ const X = await import('../js/xphys.js');
+  const mkc = (trk, id = 'mazda626', tune = {}) => { const sp = E.buildSpec(id, { build: full, upg: {} }, { ...E.defaultTune(), tyre: 'ccplus', ...tune }); return R.makeCar({ name: 't', spec: sp, skill: 1 }, trk, 0, false, 1, 1); };
+  const k0 = T.getTrack('tammisaari');
+  // stillastående: lasterna = statisk vikt, karossen i vila
+  { const c = mkc(k0); X.xpInit(c); for (let i = 0; i < 480; i++) R.phys(c, 1 / 240, k0); const tot = c.fz.reduce((a, b) => a + b, 0), m = c.spec.mass * 9.81;
+    Math.abs(tot - m) / m < 0.06 && Math.abs(c.X.p) < 0.01 && Math.abs(c.X.r) < 0.01 ? good() : bad(`fjädringen i vila: ΣFz ${Math.round(tot)} N mot ${Math.round(m)} N, nick ${c.X.p.toFixed(3)}`); }
+  // inbromsning: nosen dyker och framhjulen får mer last
+  { const c = mkc(k0); X.xpInit(c); c.vx = 25; c.brk = 1; c.aids = { abs: 1, tc: 1, auto: 1 }; for (let i = 0; i < 120; i++) R.phys(c, 1 / 240, k0);
+    c.fz[0] + c.fz[1] > (c.fz[2] + c.fz[3]) * 1.25 && c.X.p < -0.004 ? good() : bad(`bromsdyk saknas: fram ${Math.round(c.fz[0] + c.fz[1])} bak ${Math.round(c.fz[2] + c.fz[3])} nick ${c.X.p.toFixed(4)}`); }
+  // landning efter hopp med nosen nedåt: framhjulen tar i först, sedan bakhjulen, och bilen kommer till vila
+  { const c = mkc(k0); X.xpInit(c); c.aids = { abs: 1, tc: 1, auto: 1 }; for (let i = 0; i < 240; i++) R.phys(c, 1 / 240, k0);
+    c.airY = 0.6; c.airVy = -1; c.X.p = -0.06; c.X.pv = -0.1; let tf = 0, tr = 0; for (let i = 0; i < 480; i++) { R.phys(c, 1 / 240, k0); if (!tf && c.X.F[0] > 10) tf = i; if (!tr && c.X.F[2] > 10) tr = i; }
+    tf > 0 && tr > tf && Math.abs(c.X.p) < 0.01 ? good() : bad(`landning: fram ${tf} bak ${tr} (steg), nick efteråt ${c.X.p.toFixed(3)}`); }
+  // turbolagg: laddtrycket byggs upp under en sekund, inte direkt
+  { const c = mkc(k0, 'mazda626', {}); c.spec.boost = 0.8; c.spec.bs = 2800; c.spec.bf = 4000; X.xpInit(c); const b0 = c.spec.boost; let t1 = 0;
+    X.xpTorque(c, 5000, 1, 1 / 240); const first = c.X.bst; for (let i = 0; i < 480; i++) { X.xpTorque(c, 5000, 1, 1 / 240); if (!t1 && c.X.bst > 0.9 * b0) t1 = i / 240; }
+    first < 0.1 && t1 > 0.25 && t1 < 2 ? good() : bad(`turbolagg: första steget ${first.toFixed(2)} bar, 90 % efter ${t1.toFixed(2)} s`); }
+  // kopplingen värms vid start
+  { const c = mkc(k0); X.xpInit(c); c.thr = 1; c.aids = { abs: 1, tc: 1, auto: 1 }; for (let i = 0; i < 240; i++) { R.phys(c, 1 / 240, k0); X.xpThermal(c, 1 / 240, false); }
+    c.X.clT > 48 ? good() : bad('kopplingen värms inte vid start (' + c.X.clT.toFixed(1) + ' °C)'); }
+  // AI kör runt med extrem fysik ungefär lika fort som med vanlig fysik
+  for (const id of ['tammisaari', 'rantasalmi', 'virtasalmi', 'pieksamaki-is']) { const k = T.getTrack(id), lap = xp => { const c = mkc(k); c.diff = 1; R.aiSetup(c, k); c.ai.jokerLap = 99; if (xp) X.xpInit(c);
+      const race = { trk: k, cars: [c], useJoker: false, t: 0, ruts: null, rutDep: false, state: 'run', wet: false, resetCar(c) { const [x, z, h] = k.point(c.i, 0); c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; } };
+      while (race.t < 200 && c.prog < 2 * k.n) { R.aiDrive(c, race, 1 / 240); R.phys(c, 1 / 240, k); R.trackStep(c, k, race.t, false); if (xp) { R.Race.prototype.wheelStep.call(race, c, 1 / 240); X.xpThermal(c, 1 / 240, false); } race.t += 1 / 240; if (!Number.isFinite(c.x + c.z + c.vx + (c.X ? c.X.h + c.X.p : 0))) return NaN; }
+      return c.prog >= 2 * k.n ? race.t : Infinity; };
+    const t0 = lap(false), t1 = lap(true);
+    Number.isFinite(t1) && t1 / t0 < 1.12 && t1 / t0 > 0.9 ? good() : bad(`${id}: AI med extrem fysik ${t1.toFixed(1)} s mot ${t0.toFixed(1)} s`);
+    console.log(`  ✓ ${id.padEnd(14)} 2 varv ${t0.toFixed(1)} s → extrem fysik ${t1.toFixed(1)} s`); } }
 console.log('Broms');
 { const s = E.buildSpec('mazda626', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
   const dummy = { point: () => [0, 0, 0], hwAt: () => 6, hw: 6, n: 10, w: i => i, ds: 2, X: [0], Z: [0], TX: [1], TZ: [0] };

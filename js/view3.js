@@ -901,10 +901,14 @@ export class View3 {
       U.bodyG.position.set(0, -0.28 + bY, -pz); U.bodyG.rotation.z = effPitch;
     }
     // Hjulrotation, framhjulsstyrning och utfjädring i luften
-    const droop = Math.min(0.11, airY * 0.32);
+    const droop = Math.min(0.11, airY * 0.32), X = car?.X;
     for (const w of U.wheels) {
       w.wh.rotation.z = -wheelAng;
-      w.piv.position.y = (w.baseY ?? 0.31) - droop;
+      if (X) { // extrem fysik: varje hjul följer sitt eget gupp/spår och hänger fritt i luften; däcket trycks ihop under last och lutar av sidokraften
+        const k = (w.front ? 0 : 2) + (w.piv.position.z > 0 ? 1 : 0), xs = k < 2 ? X.a : -X.b, ys = k & 1 ? X.tw / 2 : -X.tw / 2, r0 = w.baseY ?? 0.31;
+        const sq = Math.max(-0.015, Math.min(0.05, (X.F[k] / X.Fs[k] - 1) * 0.03));
+        w.piv.position.y = r0 + X.h + X.p * xs + X.r * ys + X.d[k] - r0 * sq; w.piv.scale.set(1, 1 - sq, 1); w.piv.rotation.x = Math.max(-0.06, Math.min(0.06, -X.fyN[k] * 0.045));
+      } else w.piv.position.y = (w.baseY ?? 0.31) - droop;
       if (w.front) w.piv.rotation.y = steerAng;
     }
     U.brake.color.setHex(braking ? 0xff2a1a : 0x8a0f0a);

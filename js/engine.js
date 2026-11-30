@@ -5,7 +5,7 @@ export const carById = id => CARS.find(c => c.id === id) || CARS[0];
 export const engById = id => ENGINES[id] || null;
 export const fuelById = id => FUELS.find(f => f.id === id) || FUELS[0];
 
-export const SETUP_DEF = { spring: 5, damper: 5, camber: -1.5, toeF: 0, toeR: 0.1, rideF: 14, rideR: 14, rake: 0, gearSpread: 1, brakeF: 1, rim: 38, width: 20, press: 2.0, tyre: 'std' };
+export const SETUP_DEF = { awdSplit: 45, spring: 5, damper: 5, camber: -1.5, toeF: 0, toeR: 0.1, rideF: 14, rideR: 14, rake: 0, gearSpread: 1, brakeF: 1, rim: 38, width: 20, press: 2.0, tyre: 'std' };
 export function defaultTune() { return { lambda: 0.95, ign: 0, fuel: 'b95', finalScale: 1, bias: 0.70, ...SETUP_DEF }; }
 const hpCache = {};
 
@@ -98,6 +98,9 @@ export function buildSpec(carId, cs, tune) {
   if (F.vaxel && !F.vaxel.fixed) { s.shift *= 1.7; s.gearLoss0 = 1; }
   if (F.hjul && !F.hjul.fixed) s.pull0 = F.hjul.sign * 0.035 || 0.035;
   if (F.kylare && !F.kylare.fixed) s.cool = (s.cool || 0) * 0.78;
+  if (F.koppling && !F.koppling.fixed) s.clutchWear0 = 0.6;
+  if (F.turbo && !F.turbo.fixed) s.turboDmg0 = 0.5;
+  if (F.fjadring && !F.fjadring.fixed) s.suspDmg0 = { k: (F.fjadring.corner || 1) - 1, v: 0.6 };
   if (cs?.perks?.hpT) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= cs.perks.hpT / h0; if (cs.perks.hpT > 200) s.cool = Math.max(s.cool, 40 + cs.perks.hpT * 0.12); } // spec-bil: exakt effekt + kylning som räcker
   if (cs?.perks?.hp3000) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= 3000 / h0; }
   return s;
@@ -151,7 +154,7 @@ export function applySetup(s, t) {
   // fjädring/dämpning: mjukt på grus och is, styvt på asfalt. Låg bil skrapar på grus.
   const sp = t.spring, dm = t.damper, scrape = Math.max(0, 9 - Math.min(t.rideF, t.rideR)) * 0.02;
   s.surfK = { grus: 1 + 0.03 - 0.006 * (sp - 3.5) ** 2 / 2 - 0.004 * (dm - 4) ** 2 / 2 - scrape, asfalt: 1 + 0.03 - 0.004 * (sp - 7) ** 2 / 2 - 0.004 * (dm - 7) ** 2 / 2, is: 1 + 0.02 - 0.005 * (sp - 3) ** 2 / 2 - scrape };
-  s.roll = 1.15 - sp * 0.03; s.yawD = 0.8 + dm * 0.04;
+  s.roll = 1.15 - sp * 0.03; s.yawD = 0.8 + dm * 0.04; s.awdF = (t.awdSplit ?? 45) / 100; // fyrhjulsdrift: grundfördelning fram i mittdiffen
   s.brake *= t.brakeF; s.tyreWear = ty.wear * (t.width / 20) ** 0.3 * (1 + 0.35 * Math.max(0, dp) + 0.15 * Math.max(0, -dp)); s.tyre = ty.name;
   s.mass += (t.width - 20) * 0.4 + (t.rim - 38) * 0.15;                                          // tyngre hjul
   s.CdA += (t.width - 20) * 0.002; s.CdA += Math.max(0, dp) * 0.012; s.press = pr; // rullmotstånd vid lågt tryck

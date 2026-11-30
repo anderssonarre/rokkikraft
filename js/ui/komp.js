@@ -65,6 +65,8 @@ export function settings() {
   <section class="panel"><h2>Realism</h2><div class="row"><span class="lbl">Mekaniska skador</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.mechDmg !== false) === v ? 'on' : ''}" data-act="mechdmg" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <div class="row"><span class="lbl">Mjukkroppsfysik (BeamNG-läge)</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${!!st.softBody === v ? 'on' : ''}" data-act="softbody" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <p class="dim">BeamNG-läge: varje bils kaross är ett nät av noder och balkar som böjs permanent vid smällar. Hela bilen deformeras där den träffas, och skadorna påverkar körningen: sneda hjul gör att bilen drar åt det skadade hållet, intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret. Av = som förut.</p>
+    <div class="row"><span class="lbl">Extrem bilfysik</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.xphys !== false) === v ? 'on' : ''}" data-act="xphys" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
+    <p class="dim">Fjädring per hjul (fjäder, dämpare, krängningshämmare, bottning), grepp per hjul (eget underlag, temperatur, tryck som stiger med värmen, slitage, vattenplaning i regn), däck som deformeras, turbo med laddtryck och turbolagg, kopplingstemperatur, bromsvärme och bränslevikt. Varje hjul känner sina egna gupp och hjulen landar ett i taget efter hopp. Sliten koppling, turboskada och skadad fjädring följer med bilen tills de lagas i garaget. Avancerad däckmodell ingår.</p>
     <div class="row"><span class="lbl">Formation före start</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.formation !== false) === v ? 'on' : ''}" data-act="formation" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <div class="row"><span class="lbl">Bestående hjulspår</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.ruts !== false) === v ? 'on' : ''}" data-act="ruts" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}<button class="btn small ghost" data-act="ruts-clear">🚜 Hyvla banorna</button></div>
     <p class="dim">Alla bilar lämnar hjulspår som ligger kvar på banan till nästa lopp. Varje passage gör spåren lite djupare – mest på grus och i regn, lite på is, inga fåror på asfalt. I djupa spår sjunker bilen ner och hålls kvar, så att du kan köra lite hårdare genom kurvan. Spåren jämnas ut av sig själva på några dygn, eller direkt med hyveln.</p>
@@ -112,6 +114,7 @@ export const ACT_KOMP = {
   camera(a) { const camera = Number(a); if (Number.isInteger(camera) && CAM_NAMES[camera]) { S.settings.camera = camera; save(); } },
   softbody(a) { S.settings.softBody = a === '1'; save(); },
   formation(a) { S.settings.formation = a === '1'; save(); },
+  xphys(a) { S.settings.xphys = a === '1'; save(); },
   ruts(a) { S.settings.ruts = a === '1'; save(); },
   'ruts-clear'() { clearRuts(); toast('🚜 Banorna är hyvlade – alla hjulspår är borta.'); },
   tyremodel(a) { S.settings.tyreModel = a === '1'; save(); },

@@ -3,6 +3,7 @@
 import { qualityLevel, rememberAuto } from './gfx.js';
 import { SoftBody } from './softbody.js';
 import { rutsFor, RUT_MAX, RUT_PASS } from './ruts.js';
+import { xpInit, xpSusp, xpTorque, xpThermal, xpGrip, bumpAt, puddleAt, ROUGH } from './xphys.js';
 import { getTrack } from './track.js';
 import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
 import { View3 } from './view3.js';
@@ -11,7 +12,7 @@ import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
 
-const G = 9.81, DT = 1 / 240, REC_K = 20;
+const G = 9.81, DT = 1 / 240, REC_K = 20, ONE4 = [1, 1, 1, 1];
 // AI-körstilar: k = kurvfart (andel av profilen), agg = hur nära/hårt den går på andra, noise = små misstag i styrningen
 export const AI_STYLES = [
   { id: 'aggressiv', name: 'aggressiv', k: 1.015, agg: 0.25, noise: 0.01 },
@@ -78,7 +79,7 @@ export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st ==
 export const DRIFT = { keep: 0.85, loss: 0.3 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfAt ? trk.surfAt(c.i) : trk.surf;
-  const L = s.wb, a = L * (1 - s.front), b = L * s.front, m = s.mass, fwd = s.drv === 'fwd', awd = s.drv === 'awd'; const dk = DRV[s.drv] || DRV.rwd;
+  const L = s.wb, a = L * (1 - s.front), b = L * s.front, m = s.mass + (c.xp ? (c.fuelKg ?? 18.5) - 18.5 : 0), /* extrem fysik: bränslet väger */ fwd = s.drv === 'fwd', awd = s.drv === 'awd'; const dk = DRV[s.drv] || DRV.rwd;
   const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface, latK = drvLat(s, st);
   const soft = s.roll || 1;
   // 3D-vertikalfysik över backkrön & svackor utifrån banans höjdprofil (trk.Y / trk.SL)
@@ -113,6 +114,7 @@ export function phys(c, dt, trk) {
       const impactV = Math.max(0, -airVy);
       airY = 0; airVy = 0;
       if (impactV > 0.35) {
+        c.xpLand = impactV; // extrem fysik: hjulen tar emot landningen ett i taget
         suspVy = clamp(suspVy - impactV * 0.72, -3.5, 2.5);
         c.landImpact = Math.max(c.landImpact || 0, clamp(impactV / 4.2, 0, 1));
         c.landAudio = Math.max(c.landAudio || 0, clamp(impactV / 4.0, 0, 1));
@@ -143,8 +145,11 @@ export function phys(c, dt, trk) {
     c.ax *= 1 - Math.min(1, 8 * dt); c.ay *= 1 - Math.min(1, 8 * dt);
   } else {
     // 4-hjulig lastförflyttning (längsgående + sidledes) inkl. 3D-krön/kompression och vänsterfotsbroms
-    const FzTot = m * G * fzFactor;
     const lfb = (c.brk > 0.06 && c.thr > 0.10) ? Math.min(c.brk, c.thr) : 0;
+    let FzTot = m * G * fzFactor, FzFL, FzFR, FzRL, FzRR;
+    if (c.xp) { // extrem fysik: lasterna kommer ur fjädringen i varje hörn (viktöverföring, gupp, hjul som lättar, landning, bottning)
+      const Fw = xpSusp(c, dt, m, c.ax, c.ay, gRoad, airY); [FzFL, FzFR, FzRL, FzRR] = Fw; FzTot = FzFL + FzFR + FzRL + FzRR;
+    } else {
     const cgH = 0.52, TW = 1.50;
     const dFzLong = m * c.ax * cgH / L - lfb * m * G * 0.11 * groundContact;
     let Fzf = FzTot * s.front - dFzLong, Fzr = FzTot * (1 - s.front) + dFzLong;
@@ -157,17 +162,19 @@ export function phys(c, dt, trk) {
     const dFzLatTot = m * c.ay * cgH / TW;
     const kRollF = fwd ? 0.58 : awd ? 0.54 : 0.50;
     const dFzLatF = dFzLatTot * kRollF, dFzLatR = dFzLatTot * (1 - kRollF);
-    const FzFL = Math.max(0, Fzf * 0.5 - dFzLatF), FzFR = Math.max(0, Fzf * 0.5 + dFzLatF);
-    const FzRL = Math.max(0, Fzr * 0.5 - dFzLatR), FzRR = Math.max(0, Fzr * 0.5 + dFzLatR);
+    FzFL = Math.max(0, Fzf * 0.5 - dFzLatF); FzFR = Math.max(0, Fzf * 0.5 + dFzLatF);
+    FzRL = Math.max(0, Fzr * 0.5 - dFzLatR); FzRR = Math.max(0, Fzr * 0.5 + dFzLatR);
+    }
     c.fz = [FzFL, FzFR, FzRL, FzRR];
-    const loadSens = (fzL, fzR, nom) => {
+    const wg = c.xp ? c.X.wG : ONE4; // extrem fysik: greppet per hjul (underlag, temperatur, tryck, slitage, vattenplaning, spår)
+    const loadSens = (fzL, fzR, nom, gL = 1, gR = 1) => {
       if (fzL + fzR <= 1) return 0;
       const ref = Math.max(500, nom), norm = Math.pow(0.5, -0.075);
       const eff = fz => fz <= 0 ? 0 : fz * Math.pow(fz / ref, -0.075);
-      return (eff(fzL) + eff(fzR)) / norm;
+      return (eff(fzL) * gL + eff(fzR) * gR) / norm;
     };
-    const FzfEff = loadSens(FzFL, FzFR, m * G * s.front);
-    const FzrEff = loadSens(FzRL, FzRR, m * G * (1 - s.front));
+    const FzfEff = loadSens(FzFL, FzFR, m * G * s.front, wg[0], wg[1]);
+    const FzrEff = loadSens(FzRL, FzRR, m * G * (1 - s.front), wg[2], wg[3]);
 
     const vxs = Math.max(Math.abs(c.vx), 2.5);
     const af = Math.atan2(c.vy + a * c.r, vxs) - delta, ar = Math.atan2(c.vy - b * c.r, vxs);
@@ -182,7 +189,10 @@ export function phys(c, dt, trk) {
     const cl = c.clutch || 0;
     if (cl > 0.05) rpm = Math.max(rpm * (1 - cl), s.idle + c.thr * (s.redline - 400 - s.idle) * cl);
     if (c.shiftT > 0) c.shiftT -= dt;
-    else if (rpm < s.redline) Fd = c.tq(rpm) * c.thr * c.pow * gr * s.eff * dk.drive / s.rw * (1 - cl);
+    else if (rpm < s.redline) Fd = (c.xp ? xpTorque(c, rpm, c.thr, dt) : c.tq(rpm)) * c.thr * c.pow * gr * s.eff * dk.drive / s.rw * (1 - cl);
+    if (c.xp) { const X = c.X, slipR = Math.max(0, rpm - wheelRpm); // kopplingen värms när den slirar: start, halvkoppling eller överbelastad lamell
+      X.clSlip = (c.thr > 0.05 && c.shiftT <= 0 && (slipR > 250 && c.gear === 1 || cl > 0.05 && cl < 0.95) ? c.tq(rpm) * c.thr * slipR * 0.1047 * 0.8 : 0) + (X.clCut || 0) * c.tq(rpm) * c.thr * rpm * 0.1047 * 0.25;
+      if (X.clCut > 0.02) rpm = Math.min(s.redline, rpm * (1 + X.clCut * 0.5)); }
     if (c.thr < 0.05 && c.vx > 1) Fd -= (0.97 + 0.15 * rpm / 1000) * 1e5 * s.Vd * 1e-3 / 12.566 * gr / s.rw * (1 - cl);
     const wk = trk.wetK ? (st === 'asfalt' ? trk.wetK[0] : trk.wetK[1]) : 1;
     const capF = mu * wk * FzfEff * (s.muF || 1) * (c.tgF || 1), capR = mu * wk * FzrEff * (s.muR || 1) * (c.tgR || 1), muE = mu * wk; // tgF/tgR = däcktemperatur (avancerad däckmodell, annars 1)
@@ -219,9 +229,15 @@ export function phys(c, dt, trk) {
       if (Fbr > capR) { if (c.aids.abs) Fbr = capR * 0.8; else { lockR = true; Fbr = capR * 0.82; } } }
     if (c.hb && FzTot > 1) { lockR = true; Fbr = capR * 0.85; }
     c.lock = lockF || lockR;
+    let splitMz = 0;
+    if (c.xp) { const X = c.X; X.Pb = (Fbf + Fbr) * Math.abs(c.vx); // bromsenergi → bromsvärme (xpThermal)
+      if (Fbf + Fbr > 1 && capF > 1 && capR > 1) { // olika grepp under vänster och höger hjul (ena sidan på gräset, i en vattenpöl …): bilen drar åt den sida som bromsar mest
+        const cw = k => (k < 2 ? capF : capR) * (wg[k] * Math.max(1, c.fz[k])) / Math.max(1, wg[k & 2] * c.fz[k & 2] + wg[(k & 2) + 1] * c.fz[(k & 2) + 1]);
+        const bL = Math.min(Fbf / 2, cw(0)) + Math.min(Fbr / 2, cw(2)), bR = Math.min(Fbf / 2, cw(1)) + Math.min(Fbr / 2, cw(3));
+        splitMz = clamp((bR - bL) * X.tw / 2, -0.12 * m * G * L, 0.12 * m * G * L) * sg; } }
     let dF = fwd ? Fd : 0, dR = fwd ? 0 : Fd;
     // aktiv mittdiff: mer kraft till axeln som har greppmarginal kvar
-    if (awd) { const sF = capF * (1 - 0.9 * Math.abs(shape(af))) + 1, sR = capR * (1 - 0.9 * Math.abs(shape(ar))) + 1, kF = Fd < 0 ? 0.7 : Math.min(0.75, 0.45 * 2 * sF / (sF + sR)); dF = Fd * kF; dR = Fd * (1 - kF); const rMax = capR * 0.8; if (Math.abs(dR) > rMax) { dF += dR - Math.sign(dR) * rMax; dR = Math.sign(dR) * rMax; } if (Math.abs(dF) > capF) { dR += dF - Math.sign(dF) * capF; dF = Math.sign(dF) * capF; } }
+    if (awd) { const sF = capF * (1 - 0.9 * Math.abs(shape(af))) + 1, sR = capR * (1 - 0.9 * Math.abs(shape(ar))) + 1, kF = Fd < 0 ? 0.7 : Math.min(0.75, (s.awdF ?? 0.45) * 2 * sF / (sF + sR)); dF = Fd * kF; dR = Fd * (1 - kF); const rMax = capR * 0.8; if (Math.abs(dR) > rMax) { dF += dR - Math.sign(dR) * rMax; dR = Math.sign(dR) * rMax; } if (Math.abs(dF) > capF) { dR += dF - Math.sign(dF) * capF; dF = Math.sign(dF) * capF; } }
     const Fxf = dF - sg * Fbf, Fxr = dR - sg * Fbr;
     const latF = (al, cap, Fx, sc, kB = 1, fl0 = 0.12) => {
       if (cap <= 1) return 0;
@@ -241,13 +257,16 @@ export function phys(c, dt, trk) {
     let wl = 1; if (welded && !awd && Math.abs(c.vx) > 4) { const u = Math.abs(fwd ? Fxf : Fxr) / Math.max(1, fwd ? capF : capR); wl = 1 / (1 + (s.fourlink ? 0.9 : 1) * RW.wd * u * u * (0.25 + latUse)); }
     c.tsq = 0; // ingen momentstyrning – bilen ska gå rakt på fullgas
     let Fyf = latF(af, capF, Fxf, (fwd || awd ? latD : 1) * (fwd ? wl : 1) * (lockF ? 0.3 : 1) * frontG * frontFlick * latK);
-    const Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : RW.fl);
+    let Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : RW.fl);
     // Framhjulen drar: med gas och rattutslag drar de drivande framhjulen in nosen mot rattens håll och bakvagnen följer efter.
     // Bara så länge de greppar (försvinner när de spinner), och inget alls rakt fram – bilen går fortfarande rakt på fullgas.
     let pullF = 0;
     if (dk.pull && Fxf > 0 && groundContact > 0.3 && c.vx > 3 && !lockF) {
       pullF = clamp(dk.pull * Fxf * clamp(c.steer, -1, 1) / (1 + (v / 12) ** 2) * latD, -0.25 * capF, 0.25 * capF); Fyf += pullF; // störst i snäva kurvor, avtar med farten så bilen är lugn i hög fart
     }
+    if (c.xp) { const X = c.X, vxa = Math.abs(c.vx); // däcken deformeras: sidokraften byggs upp över ca 0,3 m rullsträcka (relaxationslängd)
+      if (vxa > 3) { X.fyF += (Fyf - X.fyF) * Math.min(1, vxa * dt / 0.3); X.fyR += (Fyr - X.fyR) * Math.min(1, vxa * dt / 0.36); Fyf = X.fyF; Fyr = X.fyR; } else { X.fyF = Fyf; X.fyR = Fyr; }
+      const nF = Fyf / Math.max(1, capF), nR = Fyr / Math.max(1, capR); X.fyN[0] = X.fyN[1] = nF; X.fyN[2] = X.fyN[3] = nR; }
     c.pullF = pullF / Math.max(1, capF); c.drvUse = Math.min(1.5, Math.abs(Fxf) / Math.max(1, capF)) * (fwd ? 1 : awd ? 0.5 : 0);
     // Plogmotstånd på grus vid sladd: grusvallen framför däcken bromsar mjukt i sidled
     const betaNow = Math.abs(Math.atan2(c.vy, Math.max(2.5, Math.abs(c.vx))));
@@ -265,7 +284,9 @@ export function phys(c, dt, trk) {
         if (dW > 0) { const ux = c.vx / vv, uy = c.vy / vv, along = axn * ux + ayn * uy, drive = Math.max(0, ((Fxf * cd + Fxr) * ux + Fxf * sd * uy) / m), scrub = Math.min(0, along - drive);
           const keep = 1 - DRIFT.keep * dW * Math.min(1, c.thr * 1.25), nA = drive * (1 - DRIFT.loss * dW) + scrub * keep, d = nA - along;
           axn += ux * d; ayn += uy * d; } } }
-    let Mz = a * (Fyf * cd + Fxf * sd) - b * Fyr;
+    let Mz = a * (Fyf * cd + Fxf * sd) - b * Fyr + splitMz;
+    if (c.xp) { const X = c.X, D = X.d, Dm = X.dmg; // skadad fjädring: hjulvinkeln ändras när hörnet fjädrar (bump steer) → bilen blir orolig på gupp
+      const bs = (D[0] * Dm[0] - D[1] * Dm[1]) + 0.6 * (D[2] * Dm[2] - D[3] * Dm[3]); if (bs) Mz += clamp(bs, -0.05, 0.05) * m * G * L * 0.9 * Math.min(1, Math.abs(c.vx) / 10); }
     if (welded && !fwd && !awd && groundContact > 0.3) { // låst axel motverkar girning så länge hjulen greppar (understyr in i kurvan) – sedan släpper det
       const tw = 0.74, need = Math.abs(c.r) * tw / Math.max(3, Math.abs(c.vx)), grip = Math.max(0, capR - Math.abs(Fxr)) * 0.5;
       Mz -= Math.sign(c.r) * Math.min(1, need / 0.05) * grip * tw * 0.6;
@@ -324,6 +345,7 @@ export function phys(c, dt, trk) {
   c.bodyPitch = clamp((c.bodyPitch || 0) + c.pitchVel * dt, -0.09, 0.09);
   c.rollVel = (c.rollVel || 0) + (wR * wR * (tgtRoll - (c.bodyRoll || 0)) - 2 * zR * wR * (c.rollVel || 0)) * dt;
   c.bodyRoll = clamp((c.bodyRoll || 0) + c.rollVel * dt, -0.08, 0.08);
+  if (c.xp) { const X = c.X; c.bodyPitch = clamp(X.p * 1.4, -0.12, 0.12); c.bodyRoll = clamp(-X.r * 1.1, -0.1, 0.1); c.suspY = clamp(X.h, -0.09, 0.08); } // extrem fysik: riktig kaross
   c.bPitch = c.bodyPitch; c.bRoll = c.bodyRoll;
   // Hjulrotation (speglar även c.wspin), bromsglöd (0..1) och avgassmäll (backfire)
   const wheelSpd = (c.lock && groundContact > 0.3) ? c.vx * 0.15 : c.vx * (1 + (c.slip || 0) * 0.35);
@@ -696,6 +718,9 @@ export class Race {
                   <div style="grid-column:1/-1;display:flex;justify-content:space-between;font-size:.56rem;color:#9ca3af;padding-top:2px">
                     <span>BROMS</span><b id="hTbrk" style="color:#e5e7eb">60 °C</b>
                   </div>
+                  <div id="hXp" style="grid-column:1/-1;display:flex;justify-content:space-between;gap:6px;font-size:.56rem;color:#9ca3af" hidden>
+                    <span>KOPPLING <b id="hClT" style="color:#e5e7eb">45 °C</b></span><span id="hBstW">TURBO <b id="hBst" style="color:#e5e7eb">0,0 bar</b></span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -745,6 +770,8 @@ export class Race {
         c.ai.jokerLap = Math.floor(Math.random() * cfg.laps);
       }
     }
+    // Extrem bilfysik: fjädring och grepp per hjul, turbo, koppling, bromsvärme (alla bilar som simuleras här)
+    if (cfg.settings?.xphys !== false && !cfg.replay) for (const c of this.cars) if (!c.remote) xpInit(c);
     // Bestående hjulspår: samma bana behåller spåren från tidigare lopp (sparas mellan sessioner)
     this.ruts = cfg.settings?.ruts === false ? null : rutsFor(trk); this.rutDep = !cfg.replay; if (this.ruts && this.R) this.view.setRuts(this.ruts);
     // Karosskador som bilen bar med sig från tidigare lopp (sparas tills spelaren riktar plåtarna i garaget)
@@ -1248,22 +1275,48 @@ export class Race {
       ${this.form ? '<small class="fc-skip">Tryck på valfri tangent eller skärmen för att hoppa över</small>' : ''}`;
   }
 
-  // Hjulspåren under bilens fyra hjul: fördjupa (alla bilar, mest på grus/i regn) och låt djupa spår hålla bilen –
-  // lite mer grepp och en sidokraft in mot spårets botten (bilen "faller ner" i spåren och styrs av dem)
-  rutStep(c, dt) {
-    const R = this.ruts, trk = this.trk, loc = trk.locate(c.x, c.z, c.i, 3), i = loc.i, s0 = (i + loc.f) * trk.ds, lat0 = loc.lat;
+  // Per hjul: hjulspåren (fördjupa, sjunka ner, dras in mot spårets botten) och – med extrem fysik – hjulets eget underlag,
+  // gupp, vattenplaning och greppfaktor (temperatur, tryck, slitage). Hjul 0 vänster fram, 1 höger fram, 2 vänster bak, 3 höger bak.
+  wheelStep(c, dt) {
+    const R = this.ruts, X = c.X; if (!R && !X) return;
+    const trk = this.trk, loc = trk.locate(c.x, c.z, c.i, 3), i = loc.i, s0 = (i + loc.f) * trk.ds, lat0 = loc.lat;
     const TX = trk.TX[i], TZ = trk.TZ[i], NX = trk.NX[i], NZ = trk.NZ[i], ch = Math.cos(c.h), sh = Math.sin(c.h), L = (c.spec.wb || 2.6) / 2, W = 0.75;
     const la = -sh * TX + ch * TZ, ll = -sh * NX + ch * NZ, e = 0.12, v = Math.hypot(c.vx, c.vy), ground = (c.airY || 0) <= 0.02;
     const st = trk.surfTypeAt ? trk.surfTypeAt(i) : trk.surface, soft = st !== 'asfalt', sk = soft ? (st === 'is' ? 0.3 : 1) : 0.12; // asfalt: bara svarta gummistreck, inga fåror
-    const dep = this.rutDep && ground && v > 0.4 && (this.state === 'run' || this.state === 'flag')
+    const dep = R && this.rutDep && ground && v > 0.4 && (this.state === 'run' || this.state === 'flag')
       ? RUT_PASS * sk * (this.wet ? 1.5 : 1) * (c.onSurf ? 1 : 1.3) * Math.sqrt((c.spec.mass || 1150) / 1150) * (1 + Math.min(1, (Math.abs(c.vy) + (c.slip || 0) * 6) / 5) * 0.8) * v * dt / R.AL : 0;
     const W4 = c.rutW || (c.rutW = [0, 0, 0, 0]); let sum = 0, gs = 0;
+    let base = 0, offF = 0; if (X) { const sp = c.spec; offF = 0.72 + 0.12 * (sp.susp || 0); base = trk.surfAt(i).mu * (c.onSurf ? 1 : offF) * (sp.surfK ? sp.surfK[st] || 1 : 1); c.wRoad ||= [0, 0, 0, 0]; c.wSt ||= ['grus', 'grus', 'grus', 'grus']; X.aqF = 0; }
     for (let k = 0; k < 4; k++) { const a = k < 2 ? L : -L, b = k & 1 ? W : -W, ox = ch * a - sh * b, oz = sh * a + ch * b, s = s0 + ox * TX + oz * TZ, lat = lat0 + ox * NX + oz * NZ;
-      const d = R.sample(s, lat); W4[k] = soft ? d : 0; sum += d; gs += (R.sample(s + e * la, lat + e * ll) - R.sample(s - e * la, lat - e * ll)) / (2 * e);
-      if (dep && (soft || d < 0.22)) R.stamp(s, lat, dep); }
+      const d = R ? R.sample(s, lat) : 0;
+      if (R) { W4[k] = soft ? d : 0; sum += d; gs += (R.sample(s + e * la, lat + e * ll) - R.sample(s - e * la, lat - e * ll)) / (2 * e); if (dep && (soft || d < 0.22)) R.stamp(s, lat, dep); }
+      if (X) { const ik = trk.w(Math.round(s / trk.ds)), stk = trk.surfTypeAt(ik), on = trk.onSurface(ik, lat), sf = trk.surfAt(ik), sp = c.spec;
+        c.wSt[k] = stk; c.wRoad[k] = bumpAt(s, lat, on ? ROUGH[stk] || ROUGH.grus : ROUGH.off) - (stk !== 'asfalt' ? d * RUT_MAX * 0.85 : 0);
+        const rel = base > 0 ? sf.mu * (on ? 1 : offF * (this.wet ? 0.8 : 1)) * (sp.surfK ? sp.surfK[stk] || 1 : 1) / base : 1; // utanför vägen i regn: lera
+        // vattenplaning: vatten i pölar på asfalten och i djupa hjulspår på grus; däck med lite mönster och lågt tryck flyter upp tidigare
+        const water = this.wet ? (stk === 'asfalt' ? puddleAt(s, lat) : stk === 'grus' ? Math.max(0, d - 0.25) * 1.2 : 0) : 0;
+        const vAq = 21 * (0.65 + 0.7 * (1 - (k < 2 ? c.tireWearF : c.tireWearR) / 100)) * Math.sqrt((sp.press ?? 2) / 2), aq = water > 0 ? Math.min(1, water) * clamp((v - vAq) / 7, 0, 1) : 0;
+        if (k < 2) X.aqF = Math.max(X.aqF, aq);
+        X.wG[k] = xpGrip(c, k, clamp(rel, 0.3, 2.5), aq, stk !== 'asfalt' ? 1 + 0.1 * clamp((d - 0.1) / 0.5, 0, 1) : 1); }
+    }
+    if (!R) return;
     if (!soft) { c.rutD = 0; c.rutG = 1; return; }
-    const dm = sum / 4; c.rutD = dm; c.rutG = 1 + 0.1 * Math.min(1, Math.max(0, (dm - 0.1) / 0.5));
+    const dm = sum / 4; c.rutD = dm; c.rutG = X ? 1 : 1 + 0.1 * Math.min(1, Math.max(0, (dm - 0.1) / 0.5)); // extrem fysik: spårgreppet räknas per hjul
     if (ground && dm > 0.02) c.vy += clamp(G * 0.55 * RUT_MAX * gs / 4, -2.8, 2.8) * dt; // in mot spårets botten (lutningen på spårets väggar)
+  }
+  // hård smäll i vallen: ett hörn av fjädringen kan ta skada, frontsmällar kan skada turbon
+  xpHit(c, hit) {
+    const X = c.X, k = Math.random() < 0.6 ? (Math.random() < 0.5 ? 0 : 1) : (Math.random() < 0.5 ? 2 : 3);
+    X.dmg[k] = Math.min(1, X.dmg[k] + (hit - 5) * 0.07); if (X.tqNA && hit > 7 && k < 2) X.turboDmg = Math.min(1, X.turboDmg + (hit - 7) * 0.05);
+  }
+  // Extrem fysik: händelser som föraren ska märka (bottning, vattenplaning, varm koppling, turbo- och fjädringsskador)
+  xpEvents(c) {
+    const X = c.X; if (!X) return;
+    if (c.bottomEv) { const e = c.bottomEv; c.bottomEv = 0; this.shake = Math.max(this.shake || 0, Math.min(1, e / 3.5)); if (e > 1.6 && this.t - (this.botT || -9) > 2) { this.botT = this.t; this.msg('BOTTNADE!<br><small>Fjädringen slog i botten</small>', 1.1, 'warn'); } }
+    const dmax = Math.max(...X.dmg); if (dmax > 0.3 && !X.dmgMsg) { X.dmgMsg = 1; this.msg('FJÄDRINGEN SKADAD<br><small>Ett hjul fjädrar fel – bilen blir orolig på gupp</small>', 2.6, 'warn'); }
+    if (X.aqF > 0.4 && this.t - (this.aqT || -9) > 4) { this.aqT = this.t; this.msg('VATTENPLANING!<br><small>Framhjulen flyter – släpp gasen</small>', 1.4, 'warn'); }
+    if (X.clT > 255 && !X.clMsg) { X.clMsg = 1; this.msg('KOPPLINGEN SLIRAR<br><small>För varm – den tar inte hela kraften</small>', 2.4, 'warn'); } else if (X.clT < 200) X.clMsg = 0;
+    if (X.turboDmg > 0.25 && !X.tbMsg) { X.tbMsg = 1; this.msg('TURBON TAR SKADA<br><small>Motorn är för varm – laddtrycket sjunker</small>', 2.6, 'warn'); }
   }
 
   step(dt) {
@@ -1302,11 +1355,12 @@ export class Race {
 
       phys(c, dt, trk);
       c.vx -= G * (c.slope || 0) * dt;
-      c.gripF = 1 - (c.tireWearF + c.tireWearR) * 0.0011;
+      c.gripF = c.X ? 1 : 1 - (c.tireWearF + c.tireWearR) * 0.0011; // extrem fysik: slitaget räknas per axel i greppet per hjul
       const lapBefore = Math.floor(c.prog / n);
       const vIn = Math.hypot(c.vx, c.vy); // farten precis innan en eventuell träff i vallen
       let hit = trackStep(c, trk, this.t, this.useJoker);
-      if (this.ruts) this.rutStep(c, dt);
+      this.wheelStep(c, dt);
+      if (c.X) { xpThermal(c, dt, this.wet); if (c.isPlayer) this.xpEvents(c); }
 
       if (c.coneEvent === 'down') {
         c.coneEvent = '';
@@ -1328,7 +1382,7 @@ export class Race {
       }
       if (c.offHit && !(vIn > 150 / 3.6 && hit > 4)) hit = 0; // mjuk kant: ingen smäll – bara in i vallen i över 150 km/h ger kaato
       if (hit > 2.5 && c.isPlayer) {
-        this.damage(hit * hit * 0.11, true);
+        this.damage(hit * hit * 0.11, true); if (c.X && hit > 5) this.xpHit(c, hit);
         this.crash(hit * 0.85);
         // Kaato bara om man kör in i vallen i över 150 km/h (inte vid lätt snuddning)
         if (vIn > 150 / 3.6 && hit > 4 && !c.kaato && this.state === 'run') {
@@ -1377,7 +1431,7 @@ export class Race {
         // Däcktemp & bränsle
         const slideHeat = Math.abs(c.vy) * 0.8 + c.slip * 12;
         const tgtF = 55 + slideHeat + Math.abs(c.steer) * 8, tgtR = 52 + slideHeat + (c.spec.drv === 'rwd' ? c.thr * 10 : 3);
-        c.tireTemp[0] += (tgtF - c.tireTemp[0]) * dt * 0.8; c.tireTemp[1] += (tgtF - c.tireTemp[1]) * dt * 0.8;
+        if (!c.X) { c.tireTemp[0] += (tgtF - c.tireTemp[0]) * dt * 0.8; c.tireTemp[1] += (tgtF - c.tireTemp[1]) * dt * 0.8;
         c.tireTemp[2] += (tgtR - c.tireTemp[2]) * dt * 0.8; c.tireTemp[3] += (tgtR - c.tireTemp[3]) * dt * 0.8;
         if (this.cfg.settings?.tyreModel) { // avancerad däckmodell: greppet beror på däckens temperatur (fönster ca 58–98 °C, lågt tryck = varmare) och bromsarna kan blekna
           const pr = c.spec.press ?? 2.0, heatK = 1 + 0.5 * Math.max(0, 2 - pr) - 0.25 * Math.max(0, pr - 2);
@@ -1385,7 +1439,7 @@ export class Race {
           const g = T => clamp(1 - 0.004 * Math.max(0, 58 - T) - 0.006 * Math.max(0, T - 98), 0.82, 1);
           c.tgF = g((c.tireTemp[0] + c.tireTemp[1]) / 2); c.tgR = g((c.tireTemp[2] + c.tireTemp[3]) / 2); c.fade = 1 - clamp((c.brakeTemp - 280) * 0.002, 0, 0.25);
         }
-        c.brakeTemp += ((60 + c.brk * 260) - c.brakeTemp) * dt * 1.5;
+        c.brakeTemp += ((60 + c.brk * 260) - c.brakeTemp) * dt * 1.5; } // extrem fysik: xpThermal sköter däck och bromsar för alla bilar
         // Däckslitage: sladd, hjulspinn och låsning sliter mest, asfalt mer än grus, is nästan inget. Slitna däck ger sämre grepp.
         { const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface, k = st === 'asfalt' ? 1.5 : st === 'is' ? 0.25 : 1, sp = Math.min(1, Math.abs(c.vx) / 25), drvF = c.spec.drv === 'fwd';
           c.tireWearF = Math.min(100, c.tireWearF + k * (c.spec.tyreWear || 1) * (0.05 * sp + Math.abs(c.vy) * 0.05 + Math.abs(c.steer) * sp * 0.10 + (drvF ? c.slip * 0.9 : 0) + (c.lock ? 0.7 : 0)) * dt);
@@ -1576,6 +1630,7 @@ export class Race {
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
       pos: rows.findIndex(r => r.isPlayer) + 1,
+      xpFaults: p.X ? { koppling: p.X.clWear > 0.45, turbo: p.X.turboDmg > 0.3, fjadring: Math.max(...p.X.dmg) > 0.35 ? p.X.dmg.indexOf(Math.max(...p.X.dmg)) + 1 : 0 } : null,
       bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: p.kaato,
       exhaustLoose: p.exhaustLoose, parts: { steer: p.steerDmg, gear: p.gearDmg, sign: p.pullSign || 0 }, finished: p.finished && !p.retired,
       time: p.finished && !p.retired ? p.finishT : null, radLeak: p.radLeak, dur: this.t, wear: [p.tireWearF, p.tireWearR],
@@ -1671,7 +1726,7 @@ export class Race {
     // Kaross följer marken under de fyra hjulen: höjd = medel, lutning fram/bak och sida/sida ur hjulens höjdskillnad
     for (const c of this.cars) {
       const T = this.trk, ch = Math.cos(c.h), sh = Math.sin(c.h), L = (c.spec.wb || 2.6) / 2, W = 0.75;
-      const rw = this.ruts && c.rutW ? c.rutW : null, rk = RUT_MAX * 0.85; /* hjulen sjunker ner i hjulspåren: 0 fram vänster, 1 fram höger, 2 bak vänster, 3 bak höger */
+      const rw = this.ruts && c.rutW && !c.X ? c.rutW : null, rk = RUT_MAX * 0.85; /* hjulen sjunker ner i hjulspåren: 0 fram vänster, 1 fram höger, 2 bak vänster, 3 bak höger */
       const hF = (T.heightAt(c.x + ch * L - sh * W, c.z + sh * L + ch * W) + T.heightAt(c.x + ch * L + sh * W, c.z + sh * L - ch * W)) / 2 - (rw ? (rw[0] + rw[1]) * 0.5 * rk : 0);
       const hR = (T.heightAt(c.x - ch * L - sh * W, c.z - sh * L + ch * W) + T.heightAt(c.x - ch * L + sh * W, c.z - sh * L - ch * W)) / 2 - (rw ? (rw[2] + rw[3]) * 0.5 * rk : 0);
       const hL = (T.heightAt(c.x - sh * W, c.z + ch * W) + T.heightAt(c.x - sh * W + ch * L * 0.5, c.z + ch * W + sh * L * 0.5)) / 2 - (rw ? (rw[1] + rw[3]) * 0.5 * rk : 0), hRt = (T.heightAt(c.x + sh * W, c.z - ch * W) + T.heightAt(c.x + sh * W + ch * L * 0.5, c.z - ch * W + sh * L * 0.5)) / 2 - (rw ? (rw[0] + rw[2]) * 0.5 * rk : 0);
@@ -1918,10 +1973,16 @@ export class Race {
     $('mValBsfc').textContent = `Förbrukning: ${fmt(eng.mf * 1000 * p.thr, 1)} g/s · bsfc ${Math.round(eng.bsfc * (p.thr > 0.1 ? 1 : 0))} g/kWh`;
 
     // 8. Däcktemperaturer, G-kraft, Radar & Minimap
+    if (p.X) { // extrem fysik: däcktemperatur + varmtryck per hjul, koppling och laddtryck
+      const pr = p.spec.press ?? 2, P = k => fmt(pr * (1 + (p.tireTemp[k] - 20) * 0.0022), 1);
+      ['hTfl', 'hTfr', 'hTrl', 'hTrr'].forEach((id, k) => { $(id).textContent = Math.round(p.tireTemp[k]) + '° ' + P(k); });
+      const xe = $('hXp'); xe.hidden = false; $('hClT').textContent = Math.round(p.X.clT) + ' °C'; $('hClT').style.color = p.X.clT > 240 ? '#f87171' : '#e5e7eb';
+      $('hBstW').hidden = !p.X.tqNA; if (p.X.tqNA) $('hBst').textContent = fmt(p.X.bst, 1) + ' bar';
+    } else {
     $('hTfl').textContent = Math.round(p.tireTemp[0]) + '°C';
     $('hTfr').textContent = Math.round(p.tireTemp[1]) + '°C';
     $('hTrl').textContent = Math.round(p.tireTemp[2]) + '°C';
-    $('hTrr').textContent = Math.round(p.tireTemp[3]) + '°C';
+    $('hTrr').textContent = Math.round(p.tireTemp[3]) + '°C'; }
     $('hTbrk').textContent = Math.round(p.brakeTemp) + ' °C';
     this.drawMap();
     this.drawRadar();

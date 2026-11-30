@@ -1169,6 +1169,10 @@ export const FAULTS = {
   vaxel: { name: 'Sliten växellåda', desc: 'Högsta växeln hoppar ur och växlingarna är sega.', fix: 380, diy: 140, diyOk: 0.65 },
   hjul: { name: 'Böjd länkarm', desc: 'Hjulinställningen är fel – bilen drar åt ena hållet.', fix: 220, diy: 70, diyOk: 0.8 },
   kylare: { name: 'Igensatt kylare', desc: 'Kyler sämre – motorn blir varm i långa heat.', fix: 180, diy: 60, diyOk: 0.85 },
+  // uppstår under loppen med extrem bilfysik
+  koppling: { name: 'Sliten koppling', desc: 'Lamellen är bränd – kopplingen slirar när motorn ger mycket moment, kraften når inte hjulen.', fix: 340, diy: 120, diyOk: 0.7 },
+  turbo: { name: 'Turboskada', desc: 'Lagren i turbon är slitna efter för mycket värme – laddtrycket blir lägre.', fix: 520, diy: 200, diyOk: 0.55 },
+  fjadring: { name: 'Skadad fjädring', desc: 'En stötdämpare och fjäder är skadade efter en smäll eller bottning – hörnet sjunker och bilen blir orolig på gupp.', fix: 260, diy: 90, diyOk: 0.75 },
 };
 export const USED_ADS = ['Säljs i befintligt skick. Startar och går.', 'Bra bil, lite rost men inget farligt.', 'Har stått ett tag, nybesiktad 2019.', 'Ägd av pensionär, bara kört till kyrkan.', 'Byte mot moped kan diskuteras.', 'Gick bra förra säsongen, säljs pga flytt.', 'Motorn renoverad (enligt förra ägaren).', 'Snabb affär = bra pris!'];
 export const USED_SELLERS = ['Pena från Joutsa', 'Bilfirma Mäkinen', 'Raili, 78 år', 'Tuning-Tero', 'Ojalan Auto', 'Kalle i Kuopio', 'Romu-Ripa', 'Jussin Pajat'];

@@ -1,6 +1,6 @@
 // Tävlingsdag: AI-fält, mästerskap, snabbtävling, XP och starten av ett race.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS } from '../data.js';
+import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS } from '../data.js';
 import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
 import { S, save, activeCar, bodyOf, setBody, scaleBody } from '../state.js';
 import { getTrack } from '../track.js';
@@ -292,6 +292,12 @@ function engineWear(cs) {
 }
 export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished) st.wins++; const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
 export function record(track, lap) { if (!S.records[track] || lap < S.records[track]) { S.records[track] = lap; save(); } }
+// Extrem bilfysik: sliten koppling, turboskada och skadad fjädring följer med bilen tills de lagas i garaget
+function addXpFaults(cs, F) {
+  if (!F) return; const add = []; cs.faults ||= {};
+  for (const k of ['koppling', 'turbo', 'fjadring']) if (F[k] && !(cs.faults[k] && !cs.faults[k].fixed)) { cs.faults[k] = { found: true, fixed: false, sign: 1, ...(k === 'fjadring' ? { corner: F[k] } : {}) }; add.push(FAULTS[k].name.toLowerCase()); }
+  if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i garaget.`;
+}
 export function startRace(o) {
   const cs = activeCar(), insp = currentInsp(), s = o.playerSpec || (o.specLvl ? specCar(o.specLvl) : insp.spec); // spec-läge: alla kör samma bil
   const numStr = formatCarNum(cs.num, insp.cls);
@@ -301,7 +307,7 @@ export function startRace(o) {
   const own = !o.specLvl && !o.playerSpec && !o.spectate && !o.replay && !o.intro, b0 = own ? bodyOf(cs) : null;
   U.race = new Race(app(), {
     ...o, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
-    onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
+    onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', aids: { ...S.aids } },
   });
