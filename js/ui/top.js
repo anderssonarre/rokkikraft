@@ -18,6 +18,14 @@ export const TOP = { board: null, sort: 'sec' };
 export const pid = () => S.pid || (S.pid = 'p' + Math.random().toString(36).slice(2, 12), save(), S.pid);
 export function myEntry() { const st = stats(); return { id: pid(), name: (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 18), sec: Math.round(st.sec), races: st.races, wins: st.wins, best: S.records || {}, t: Date.now() }; }
 export function pushBoard() { try { if (!TOP.board) TOP.board = new Board(() => { if (U.view === 'top') render(); }); TOP.board.publish(myEntry()); } catch (e) { } }
+// Topp 3 banrekord för en bana (formationen före start): den globala topplistan + ditt eget bästa varv
+export function trackTop3(id) {
+  try { if (!TOP.board) TOP.board = new Board(() => { if (U.view === 'top') render(); }); } catch (e) { }
+  const me = pid(), rows = [...(TOP.board ? TOP.board.list.values() : [])].filter(e => e.best && isFinite(+e.best[id]) && +e.best[id] > 5).map(e => ({ name: e.name, t: +e.best[id], me: e.id === me }));
+  const mine = S.records?.[id]; if (mine && !rows.some(r => r.me)) rows.push({ name: S.name && S.name !== 'Du' ? S.name : 'Du', t: mine, me: true });
+  for (const r of rows) if (r.me && mine && mine < r.t) r.t = mine;
+  return rows.sort((a, b) => a.t - b.t).slice(0, 3);
+}
 export function topView() {
   if (!TOP.board) pushBoard();
   const B = TOP.board, me = pid(), list = [...(B ? B.list.values() : [])];

@@ -8,6 +8,7 @@ import { U, toast } from './core.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
+import { clearRuts } from '../ruts.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
 export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
@@ -64,6 +65,9 @@ export function settings() {
   <section class="panel"><h2>Realism</h2><div class="row"><span class="lbl">Mekaniska skador</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.mechDmg !== false) === v ? 'on' : ''}" data-act="mechdmg" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <div class="row"><span class="lbl">Mjukkroppsfysik (BeamNG-läge)</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${!!st.softBody === v ? 'on' : ''}" data-act="softbody" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <p class="dim">BeamNG-läge: varje bils kaross är ett nät av noder och balkar som böjs permanent vid smällar. Hela bilen deformeras där den träffas, och skadorna påverkar körningen: sneda hjul gör att bilen drar åt det skadade hållet, intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret. Av = som förut.</p>
+    <div class="row"><span class="lbl">Formation före start</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.formation !== false) === v ? 'on' : ''}" data-act="formation" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
+    <div class="row"><span class="lbl">Bestående hjulspår</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.ruts !== false) === v ? 'on' : ''}" data-act="ruts" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}<button class="btn small ghost" data-act="ruts-clear">🚜 Hyvla banorna</button></div>
+    <p class="dim">Alla bilar lämnar hjulspår som ligger kvar på banan till nästa lopp. Varje passage gör spåren lite djupare – mest på grus och i regn, lite på is, inga fåror på asfalt. I djupa spår sjunker bilen ner och hålls kvar, så att du kan köra lite hårdare genom kurvan. Spåren jämnas ut av sig själva på några dygn, eller direkt med hyveln.</p>
     <div class="row"><span class="lbl">Avancerad däckmodell</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${!!st.tyreModel === v ? 'on' : ''}" data-act="tyremodel" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <p class="dim">Avancerad däckmodell: kalla däck (under ca 58 °C, t.ex. första sekunderna) och överhettade däck (över ca 98 °C) greppar sämre, lågt däcktryck värmer däcken snabbare och heta bromsar bleknar. Se däcktemperaturerna i telemetrin [T]. Av = som förut.</p>
     <p class="dim">Hårda smällar kan skada styrningen (ett hjul blir snett och bilen drar åt ena hållet) och växellådan (högsta växeln försvinner, växlingarna blir långsammare). Lagas i depån. Oskadad bil kör exakt som vanligt.</p></section>
@@ -107,6 +111,9 @@ export const ACT_KOMP = {
   'komp-open'(a) { U.view = 'komp'; U.kompOpen = a || null; window.scrollTo(0, 0); },
   camera(a) { const camera = Number(a); if (Number.isInteger(camera) && CAM_NAMES[camera]) { S.settings.camera = camera; save(); } },
   softbody(a) { S.settings.softBody = a === '1'; save(); },
+  formation(a) { S.settings.formation = a === '1'; save(); },
+  ruts(a) { S.settings.ruts = a === '1'; save(); },
+  'ruts-clear'() { clearRuts(); toast('🚜 Banorna är hyvlade – alla hjulspår är borta.'); },
   tyremodel(a) { S.settings.tyreModel = a === '1'; save(); },
   mechdmg(a) { S.settings.mechDmg = a === "1"; save(); },
   quality(a) { S.settings.quality = a; save(); },

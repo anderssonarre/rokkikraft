@@ -10,7 +10,7 @@ import { MUSIC } from '../music.js';
 import { U, app, currentInsp, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
 import { revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
-import { pushBoard } from './top.js';
+import { pushBoard, trackTop3 } from './top.js';
 import { after, render } from '../ui.js';
 import { achieve, achRace } from './prestationer.js';
 
@@ -300,7 +300,7 @@ export function startRace(o) {
   // egen bil (inte spec-bil, åskådare eller repris): karosskadorna följer med in i loppet och sparas efteråt
   const own = !o.specLvl && !o.playerSpec && !o.spectate && !o.replay && !o.intro, b0 = own ? bodyOf(cs) : null;
   U.race = new Race(app(), {
-    ...o, dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
+    ...o, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
     onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', aids: { ...S.aids } },

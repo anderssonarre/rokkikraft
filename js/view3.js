@@ -441,6 +441,26 @@ export class View3 {
     for (const c of chunks.values()) { const m = new THREE.InstancedMesh(geo, mat, c.l.length); c.l.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.set(0, t[4], 0); d.scale.set(t[3], t[3] * (0.8 + t[5] * 0.6), t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, col.setRGB(0.8 + t[5] * 0.35, 0.85 + t[5] * 0.25, 0.75 + t[5] * 0.2)); });
       m.geometry = geo.clone(); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.cx, c.l[0][1], c.cz), CH * 0.75 + 30); m.receiveShadow = true; m.userData.chunk = 1; this.scene.add(m); (this.grass ||= []).push({ m, cx: c.cx, cz: c.cz }); } }
   // däckspår (anropas från loppet)
+  // Bestående hjulspår (js/ruts.js): genomskinligt lager på vägen vars textur är spårdjupet – mörka fåror på grus, ljusa repor på is
+  setRuts(R) {
+    const THREE = T(), trk = this.trk, n = trk.n, w = this.winter, wet = this.weather === 'regn'; this.ruts = R;
+    const pix = this.rutPix = new Uint8Array(R.nL * R.nA), LUT = this.rutLUT = new Uint8Array(1025);
+    for (let i = 0; i <= 1024; i++) { const d = i / 1024; LUT[i] = d < 0.004 ? 0 : Math.round(255 * Math.min(1, 0.3 + d * 1.2) * Math.min(1, d / 0.015)); }
+    const tex = this.rutTex = new THREE.DataTexture(pix, R.nL, R.nA, THREE.LuminanceFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.unpackAlignment = 1;
+    const cnt = n + 1, pos = new Float32Array(cnt * 6), nor = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [], VL = R.nA * R.AL;
+    for (let s2 = 0; s2 < cnt; s2++) { const i = trk.w(s2), e = Math.min(R.LAT, trk.hwAt(s2) + 0.9), y = trk.Y[i] + 0.04, v = s2 * trk.ds / VL;
+      pos.set([trk.X[i] - trk.NX[i] * e, y, trk.Z[i] - trk.NZ[i] * e, trk.X[i] + trk.NX[i] * e, y, trk.Z[i] + trk.NZ[i] * e], s2 * 6); nor.set([0, 1, 0, 0, 1, 0], s2 * 6);
+      uv.set([(R.LAT - e) / (2 * R.LAT), v, (R.LAT + e) / (2 * R.LAT), v], s2 * 4); if (s2 < cnt - 1) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    const mat = new THREE.MeshStandardMaterial({ color: w ? 0xe4edf6 : wet ? 0x261c12 : 0x35281b, alphaMap: tex, bumpMap: tex, bumpScale: w ? 0.6 : -1.4, roughness: w ? 0.3 : wet ? 0.35 : 0.97, metalness: 0,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide });
+    const m = this.rutMesh = new THREE.Mesh(g, mat); m.renderOrder = 2; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); R.r0 = 0; R.r1 = R.nA - 1; this.updateRuts(true);
+  }
+  updateRuts(force) {
+    const R = this.ruts; if (!R || R.r1 < 0) return; const now = performance.now(); if (!force && now - (this.rutT || 0) < 250) return; this.rutT = now;
+    const D = R.D, P = this.rutPix, L = this.rutLUT, a = R.r0 * R.nL, b = (R.r1 + 1) * R.nL;
+    for (let k = a; k < b; k++) P[k] = L[(D[k] * 1024) | 0]; R.clearDirty(); this.rutTex.needsUpdate = true;
+  }
   mark(x0, z0, x1, z1, w, rgb) { if (this.marks) this.marks.add(x0, z0, x1, z1, this.hAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.03, w, rgb); }
   buildProps() { const THREE = T(), trk = this.trk, S = this.scene, n = trk.n, w = this.winter, rnd = mulberry(hash(trk.id + 'props')), std = !!this.P.std;
     const lam = c => new THREE.MeshLambertMaterial({ color: c });

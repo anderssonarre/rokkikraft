@@ -22,6 +22,25 @@ console.log('Karosskador som sitter kvar');
   st.setBody(cs, 0, []); st.bodyOf(cs) === null && !('body' in cs) ? good() : bad('riktning tar inte bort skadan');
   st.setBody(cs, 5, Array.from({ length: 14 }, (_, i) => ({ ux: 1, uz: 0, m: 0.01 * (i + 1) }))); cs.body.dents.length === 10 ? good() : bad('fler än 10 bucklor sparas');
   console.log('  ✓ setBody/scaleBody/bodyOf'); }
+console.log('Hjulspår');
+{ const Rt = await import('../js/ruts.js'), trk = T.getTrack('tammisaari'), ru = new Rt.Ruts(trk);
+  // fördjupning: en bil som kör 1 s i 20 m/s på grus gör spåret ungefär RUT_PASS djupare per hjul och passage
+  let gi = 0; for (let i = 0; i < trk.n; i++) if (trk.surfTypeAt(i) === 'grus' && trk.surfTypeAt(i + 30) === 'grus') { gi = i; break; }
+  const mk = (f, lat) => { const [x, z, h] = trk.point(f, lat); return { x, z, h, i: trk.w(Math.round(f)), vx: 20, vy: 0, slip: 0, onSurf: true, airY: 0, spec: { wb: 2.6, mass: 1150 } }; };
+  const ctx = { ruts: ru, trk, rutDep: true, state: 'run', wet: false }, c = mk(gi, 0);
+  for (let k = 0; k < 240; k++) { R.Race.prototype.rutStep.call(ctx, c, 1 / 240); const [x, z] = trk.point(gi + (20 * (k + 1) / 240) / trk.ds, 0); c.x = x; c.z = z; c.i = trk.w(Math.round(gi + (20 * (k + 1) / 240) / trk.ds)); }
+  const s5 = (gi + 5 / trk.ds) * trk.ds, d1 = Math.max(ru.sample(s5, 0.75), ru.sample(s5, -0.75));
+  d1 > Rt.RUT_PASS * 0.8 && d1 < Rt.RUT_PASS * 4 ? good() : bad(`ett varv ger fel spårdjup ${d1.toFixed(4)} (väntat ≈ ${(2 * Rt.RUT_PASS).toFixed(4)})`);
+  // djupt spår: bilen som ligger 10 cm vid sidan av spårbotten får mer grepp och dras in mot botten
+  ru.D.fill(0); for (let r = 0; r < ru.nA; r++) for (const lat of [-0.75, 0.75]) for (let q = 0; q < 6; q++) ru.stamp(r * ru.AL + 0.3, lat, 0.3);
+  const c2 = mk(gi + 10, 0.1); c2.vx = 0; ctx.rutDep = false; R.Race.prototype.rutStep.call(ctx, c2, 0.1);
+  const [nxw, nzw] = [trk.NX[c2.i], trk.NZ[c2.i]], latV = c2.vy * (-Math.sin(c2.h) * nxw + Math.cos(c2.h) * nzw);
+  c2.rutG > 1.05 ? good() : bad('djupt spår ger inget extra grepp (rutG ' + c2.rutG + ')'); latV < 0 ? good() : bad('djupt spår drar inte bilen mot spårets botten');
+  // sparas och läses tillbaka
+  const store = {}; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => delete store[k] };
+  ru.save(); const ru2 = new Rt.Ruts(trk); ru2.load(); Math.abs(ru2.sample(500, 0.75) - ru.sample(500, 0.75)) < 0.01 ? good() : bad('hjulspåren sparas inte');
+  globalThis.localStorage = { getItem() { return null; }, setItem() { } };
+  console.log(`  ✓ fördjupning ${d1.toFixed(4)} per passage, grepp ×${c2.rutG.toFixed(3)} i djupt spår, sparning`); }
 console.log('Broms');
 { const s = E.buildSpec('mazda626', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
   const dummy = { point: () => [0, 0, 0], hwAt: () => 6, hw: 6, n: 10, w: i => i, ds: 2, X: [0], Z: [0], TX: [1], TZ: [0] };
