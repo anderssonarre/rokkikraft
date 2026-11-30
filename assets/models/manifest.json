@@ -133,6 +133,16 @@
   "source": "Uppladdad av spelaren (Sketchfab: matthew0451, CC-BY-NC-4.0 – bara icke-kommersiellt bruk, https://sketchfab.com/3d-models/vaz-2108-rally-4b78b2265ed2493d847c7f368a6b4e5b) – bara inredning, bur, golv och karossen sedd inifrån",
   "info": "Kupén i förar- och i-bil-vyn för alla bilar. Spelets kupékoordinater: x fram, y upp, z höger, meter, rattens mitt i (0,16; 0,78; -0,31). Noden wheel ligger i rattens lokala system (x = rattstången)."
  },
+ "trees": {
+  "file": "trees.glb",
+  "far": "trees_far.png",
+  "farWinter": "trees_far_winter.png",
+  "farSize": [[5.08, 10.16], [7.2, 14.4], [8.6, 17.19], [13.6, 27.2], [11.66, 23.32], [18.3, 36.61]],
+  "farWinterSize": [[3.55, 7.09], [4.95, 9.89], [5.65, 11.31], [9.7, 19.4], [7.83, 15.66], [12.53, 25.06]],
+  "name": "Low Poly Tree Scene Free (6 lövträd)",
+  "source": "Uppladdad av spelaren (Sketchfab: Nicholas-3D, CC-BY-4.0, https://sketchfab.com/3d-models/low-poly-tree-scene-free-89daa5e21f0d4f08a59dba0d566e88bd) – 6 träd ur scenen, färre men större bladkort, förrenderade bilder för skogen långt bort",
+  "info": "Skogen runt banorna. bark0–5 och leaf0–5: stammens fot i origo, y upp, meter. far/farWinter: atlas 6 × 256×512, rutan k täcker farSize[k] = [bredd, höjd] meter med marken i nederkanten."
+ },
  "crowd": {
   "file": "crowd.glb",
   "name": "Audience On Stage [people whatching concert] (16 stående personer)",

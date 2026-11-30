@@ -219,6 +219,14 @@ export function crowdScene() {
   return crowdP ??= manifest().then(man => { const f = man.crowd?.file; if (!f) return null;
     return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Publiken kunde inte laddas:', e); return null; });
 }
+// Lövträden (6 st: bark0–5, leaf0–5) + förrenderade bilder till skogen långt bort (sommar/vinter, 6 rutor à 256×512 i en atlas)
+let treesP = null;
+export function treesScene() {
+  return treesP ??= manifest().then(man => { const d = man.trees; if (!d?.file) return null; const THREE = T();
+    const tex = f => new Promise((res, rej) => new THREE.TextureLoader().load(BASE + 'assets/models/' + f, res, undefined, rej));
+    return Promise.all([gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + d.file, g => res(g.scene), undefined, rej))), tex(d.far), tex(d.farWinter)])
+      .then(([sc, f, fw]) => ({ sc, far: { tex: f, size: d.farSize }, farW: { tex: fw, size: d.farWinterSize } })); }).catch(e => { console.warn('Träden kunde inte laddas:', e); return null; });
+}
 // Chauffören på huvudmenyn (stående, hjälmen under armen): fötterna på y=0, x fram. Läses in först när den behövs.
 let standP = null;
 export function driverStandScene() {

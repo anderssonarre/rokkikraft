@@ -3,7 +3,7 @@
 import { ensureTerrain } from './terrain.js';
 import { hash, mulberry, steerWheelMesh } from './gl.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -432,7 +432,38 @@ export class View3 {
       // instansernas gemensamma begränsningssfär (för culling) – sätts från chunkens mitt
       const bs = new THREE.Sphere(new THREE.Vector3(c.cx, c.s.concat(c.b).reduce((a, t) => a + t[1], 0) / Math.max(1, c.s.length + c.b.length), c.cz), CH * 0.75 + 20);
       for (const m of [...near, ...far]) { m.geometry = m.geometry.clone(); m.geometry.boundingSphere = bs; m.frustumCulled = true; m.userData.chunk = 1; }
-      this.forest.push({ cx: c.cx, cz: c.cz, near, far, st: -1 }); }
+      this.forest.push({ cx: c.cx, cz: c.cz, near, far, st: -1, bs }); }
+    // lövträden (trees.glb) ersätter granarna och björkarna när de har laddats: 3D-träd nära, platta korsade bilder långt bort
+    treesScene().then(TR => { if (TR && this.forest) this.forestGlb(TR, [...chunks.values()]); }).catch(() => { });
+  }
+  // 6 olika lövträd. Nära: stam + bladkort (genomskinliga kanter, skuggor). Långt bort: två korsade plan med en förrenderad bild (en ritning per ruta).
+  // Vinter: kala träd (bara stammen) och vinterbilderna.
+  forestGlb(TR, chunks) {
+    const THREE = T(), w = this.winter, S = this.scene, { sc, far, farW } = TR, nV = 6, bark = [], leaf = [], TH = [];
+    for (let k = 0; k < nV; k++) { const b = sc.getObjectByName('bark' + k), l = sc.getObjectByName('leaf' + k); if (!b || !l) return; b.geometry.computeBoundingBox(); bark.push(b.geometry); leaf.push(l.geometry); TH.push(b.geometry.boundingBox.max.y); }
+    const lin = m => { if (m) { m.encoding = THREE.LinearEncoding; m.anisotropy = 4; m.needsUpdate = true; } return m; };
+    const barkT = lin(sc.getObjectByName('bark0').material.map), leafT = lin(sc.getObjectByName('leaf0').material.map), dim = (this.weather === 'regn' ? 0.78 : this.weather === 'mulet' ? 0.88 : 1) * 0.84; /* bilderna har ljuset inbakat – lite mörkare så de möter 3D-träden */
+    const barkM = new THREE.MeshLambertMaterial({ map: barkT, color: w ? 0xd8d4ce : 0xffffff }), leafM = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
+    const leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: 0.5 }); // bladens skuggor följer bladens form
+    const fT = lin(w ? farW.tex : far.tex), fS = w ? farW.size : far.size, impM = new THREE.MeshBasicMaterial({ map: fT, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(dim, dim, dim) });
+    impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv.x = (vUv.x + aVar) / 6.0;'); };
+    if (!this._impG) { const g = new THREE.BufferGeometry(), P = [-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5], U = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); this._impG = g; }
+    const d = new THREE.Object3D(), col = new THREE.Color(), sh = this.P.smap > 0, nearOK = !!this.P.lodNear;
+    chunks.forEach((c, ci) => { const F = this.forest[ci]; if (!F) return; const all = c.s.concat(c.b), byV = Array.from({ length: nV }, () => []);
+      for (const t of all) { const v = Math.floor(t[5] * 997) % nV, hd = 7 + (t[3] - 0.75) * 9; byV[v].push([t, hd / TH[v]]); }
+      const put = (m, k, t, s, sx = s, sy = s) => { d.position.set(t[0], t[1] - 0.1, t[2]); d.rotation.set(0, t[4], 0); d.scale.set(sx, sy, sx); d.updateMatrix(); m.setMatrixAt(k, d.matrix);
+        if (m.instanceColor !== undefined) m.setColorAt(k, col.setRGB(0.86 + t[5] * 0.22, 0.9 + ((t[5] * 7) % 1) * 0.16, 0.8 + ((t[5] * 13) % 1) * 0.2)); };
+      const near = [];
+      if (nearOK) for (let v = 0; v < nV; v++) { const L = byV[v]; if (!L.length) continue;
+        const bm = new THREE.InstancedMesh(bark[v].clone(), barkM, L.length); L.forEach(([t, s], k) => put(bm, k, t, s)); bm.castShadow = sh; near.push(bm);
+        if (!w) { const lm = new THREE.InstancedMesh(leaf[v].clone(), leafM, L.length); L.forEach(([t, s], k) => put(lm, k, t, s)); lm.castShadow = sh; lm.customDepthMaterial = leafD; near.push(lm); } }
+      // bilderna: en InstancedMesh per ruta, vilket träd som visas väljs i atlasen med attributet aVar
+      const im = new THREE.InstancedMesh(this._impG.clone(), impM, all.length), av = new Float32Array(all.length); let k = 0;
+      byV.forEach((L, v) => L.forEach(([t, s]) => { put(im, k, t, s, fS[v][0] * s, fS[v][1] * s); av[k++] = v; })); im.geometry.setAttribute('aVar', new THREE.InstancedBufferAttribute(av, 1));
+      for (const m of [...near, im]) { m.geometry.boundingSphere = F.bs; m.frustumCulled = true; m.userData.chunk = 1; m.receiveShadow = false; S.add(m); }
+      for (const m of [...F.near, ...F.far]) { S.remove(m); m.geometry.dispose(); }
+      F.near = nearOK ? near : [im]; F.far = nearOK ? [im] : []; F.st = -1; });
   }
   // gräs-tuvor längs banan (inte på vägen), i rutor för culling
   buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, mat = grassMaterial(this.winter), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
@@ -554,7 +585,7 @@ export class View3 {
       const headM = inst(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), heads);
       // riktiga åskådare (crowd.glb: 16 personer i olika poser och kläder) ersätter cylindrarna när modellen har laddats
       if (bodies.length) crowdScene().then(sc => { if (!sc || this.scene !== S) return; const P = []; sc.traverse(m => { if (m.isMesh) P.push(m); }); if (!P.length) return;
-        const mat = new THREE.MeshLambertMaterial({ map: P[0].material.map, side: THREE.DoubleSide }); if (mat.map) mat.map.anisotropy = 4;
+        const mat = new THREE.MeshLambertMaterial({ map: P[0].material.map, side: THREE.DoubleSide }); if (mat.map) { mat.map.anisotropy = 4; mat.map.encoding = THREE.LinearEncoding; mat.map.needsUpdate = true; } // linjärt som resten av scenen, annars blir kläderna för mörka
         const groups = P.map(() => []); bodies.forEach((b, k) => groups[(((k * 7 + Math.floor(b.x * 13 + b.z * 7)) % P.length) + P.length) % P.length].push(b));
         groups.forEach((L, g) => { if (!L.length) return; const im = new THREE.InstancedMesh(P[g].geometry, mat, L.length);
           L.forEach((b, k) => { d.position.set(b.x, b.y, b.z); d.rotation.set(0, b.face, 0); const sc2 = 0.94 + ((k * 37 + g * 11) % 13) / 100; d.scale.set(sc2, sc2, sc2); d.updateMatrix(); im.setMatrixAt(k, d.matrix); });
