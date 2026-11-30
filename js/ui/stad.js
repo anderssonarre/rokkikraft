@@ -33,7 +33,7 @@ export async function startCity() {
   U.view = 'race'; document.body.classList.add('racing'); window.scrollTo(0, 0); render();
   const st = (S.city ||= { earned: 0, done: 0, sec: 0 });
   U.city = new City(app(), {
-    spec: insp.spec, name: S.name || 'Du', paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', num: formatCarNum(cs.num, insp.cls), model: S.active, look: cs.look || null, body: insp.spec.body,
+    spec: insp.spec, name: S.name || 'Du', paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', num: formatCarNum(cs.num, insp.cls), model: S.active, body: insp.spec.body,
     aids: { ...S.aids }, settings: S.settings, traffic,
     onEarn: (eur_) => { S.money += eur_; st.earned += eur_; st.done++; save(); if (st.done >= 10) achieve('city10'); },
     onEvent: (k, t) => { achieve('city1'); if (k === 'speed120') achieve('cityspeed'); if (k === 'grand') { achieve('citydiag'); if (t?.took > 0 && (!st.bestDiag || t.took < st.bestDiag)) { st.bestDiag = t.took; save(); } } },

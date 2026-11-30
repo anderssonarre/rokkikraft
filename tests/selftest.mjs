@@ -43,7 +43,7 @@ console.log('Mjukkropp (BeamNG-läge)');
   const p = new SoftBody(); p.impact(1, 0, 15); for (let i = 0; i < 2000; i++) p.step(1 / 240); [...p.p].every(Number.isFinite) && p.awake <= 0 ? good() : bad('mjukkroppen blir instabil eller somnar aldrig'); }
 console.log('3D-modeller (manifest + GLB-filer)');
 { const fs = await import('fs'), man = JSON.parse(fs.readFileSync(new URL('../assets/models/manifest.json', import.meta.url))), ids = new Set(D.CARS.map(c => c.id));
-  for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) || def.look ? good() : bad(`manifest: okänt bil-id ${id}`); // look = kaross för "Rikta plåtarna", inget eget bil-id
+  for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`);
     try { const b = fs.readFileSync(new URL('../assets/models/' + def.file, import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 4e6 ? good() : bad(`${def.file}: inte en GLB eller större än 4 MB`); } catch (e) { bad(`${def.file} saknas`); } }
   try { const b = fs.readFileSync(new URL('../assets/models/' + (man.driver?.file || 'driver.glb'), import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 2e6 ? good() : bad('driver.glb är inte en GLB eller större än 2 MB'); } catch (e) { bad('föraren (driver.glb) saknas'); }
   try { const b = fs.readFileSync(new URL('../assets/city/city.glb', import.meta.url)); b.readUInt32LE(0) === 0x46546C67 ? good() : bad('city.glb är inte en GLB'); } catch (e) { bad('assets/city/city.glb saknas'); } }

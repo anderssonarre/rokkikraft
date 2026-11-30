@@ -119,14 +119,6 @@
    "name": "Ford KA",
    "source": "Uppladdad av spelaren (Sketchfab: TestPilot3D, CC-BY-4.0)",
    "paintMat": "paint"
-  },
-  "bmw_e30": {
-   "file": "bmw_e30.glb",
-   "name": "1985 BMW E30 (low poly)",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paint": false,
-   "flip": true,
-   "look": true
   }
  },
  "driver": {
