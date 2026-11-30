@@ -180,7 +180,7 @@ export class Room {
   goAtFor(h) { return this.live[h]?.goAt || 0; }
   humansIn(h) { return (this.live[h]?.grid || []).filter(g => !g.ai).map(g => g.id); }
   checkGo(h) { const L = this.live[h]; if (!L || L.goAt) return; if (this.humansIn(h).every(id => L.ready.has(id) || !this.members.some(m => m.id === id))) this.fireGo(h); }
-  fireGo(h) { const L = this.live[h]; if (!L || L.goAt) return; clearTimeout(L.goT); L.goAt = this.now() + 4200; const go = () => this.send({ k: 'go', h, at: L.goAt }); go(); setTimeout(go, 500); setTimeout(go, 1500); }
+  fireGo(h) { const L = this.live[h]; if (!L || L.goAt) return; clearTimeout(L.goT); L.goAt = this.now() + 7000; /* släckt en stund, sedan 3–5 s tända startljus */ const go = () => this.send({ k: 'go', h, at: L.goAt }); go(); setTimeout(go, 500); setTimeout(go, 1500); }
   imReady(h) {
     const L = this.live[h]; if (!L) return;
     if (L.lead === this.id) { L.ready.add(this.id); clearTimeout(L.goT); L.goT = setTimeout(() => this.fireGo(h), 10000); this.checkGo(h); }

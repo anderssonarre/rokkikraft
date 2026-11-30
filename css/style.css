@@ -175,7 +175,8 @@ body.racing { overflow: hidden; } body.racing #app { padding: 0; }
 .form-card .fc-rec div.me { outline: 1px solid rgba(255,212,0,.55); } .form-card .fc-rec span { font: 800 .95rem var(--mono, monospace); color: #fff; } .form-card .fc-rec em { font-style: normal; color: #dfe6e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .form-card .fc-rec p { margin: 2px 0; color: #c9d0ca; font-size: .85rem; } .form-card .fc-skip { display: block; margin-top: 10px; color: #8c968f; font-size: .72rem; }
 @media (max-width: 600px) { .form-card { left: 4vw; bottom: 26%; padding: 10px 12px 8px; } .form-card .fc-addr { display: none; } .form-card h2 { font-size: 1.15rem; } }
-.hud-lights i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3a1212, #1a0606); border: 2px solid #07080a; box-shadow: inset 0 2px 5px rgba(0,0,0,.85); transition: all .08s; }
+.hud-lights.ready { box-shadow: 0 8px 22px rgba(0,0,0,.65), 0 0 26px rgba(244,63,94,.45), inset 0 1px 1px rgba(255,255,255,.12); }
+.hud-lights i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #3a1212, #1a0606); border: 2px solid #07080a; box-shadow: inset 0 2px 5px rgba(0,0,0,.85); transition: all .08s; }
 .hud-lights i.on { background: radial-gradient(circle at 35% 35%, #ff7b7b, #e11d48 55%, #881337); box-shadow: 0 0 18px rgba(244, 63, 94, 0.95), inset 0 1px 4px rgba(255,255,255,.65); }
 .hud-top-btns { display: flex; gap: 4px; align-items: center; padding: 3px 6px; font-size: 0.58rem; }
 .hud-mini-btn { background: rgba(255,255,255,.09); color: #f3f4f6; border: 1px solid rgba(255,255,255,.15); border-radius: 5px; padding: 2px 6px; font: 700 0.58rem var(--mono); white-space: nowrap; }

@@ -778,7 +778,8 @@ export class Race {
     if (cfg.dents0?.length && !this.spectate) { const P = this.player; P.dents = cfg.dents0.slice(-10).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })); P.dentV = 1;
       if (P.sb) { for (const d of P.dents) P.sb.impact(d.ux, d.uz, d.m / 0.018); for (let i = 0; i < 120 && P.sb.awake > 0; i++) P.sb.step(1 / 60); P.sbBase = P.sb.state(); } }
     // Fri förstapersonsvy som standard; tidigare kameraval återställs.
-    this.t = 0; this.state = 'grid'; this.gridT = 0; this.goAt = 3.6 + Math.random() * 1.2; this.acc = 0;
+    // startljusen: släckta en stund när alla står i rutorna, sedan tänds alla fem samtidigt (gör dig redo) och lyser 3–5 s – när alla slocknar samtidigt är det start
+    this.t = 0; this.state = 'grid'; this.gridT = 0; this.lightDur = 3 + Math.random() * 2; this.goAt = 2 + Math.random() + this.lightDur; this.acc = 0;
     this.cam = DEFAULT_CAM;
     this.camH = this.player.h; this.keys = {}; this.touch = {};
     this.startPos = [this.player.x, this.player.z]; this.formInit(cfg); this.msgT = 0; this.hudT = 0; this.paused = false; this.done = false;
@@ -1328,7 +1329,8 @@ export class Race {
       this.gridT += dt; this.input(dt);
       if (this.net) { // gemensam start: värden skickar en klocktid, lamporna räknar ner mot den
         const g = this.net.goAtFor(this.heatId);
-        if (g && !this.goWall) { this.goWall = g; this.gridT = 0; this.goAt = Math.max(0.9, (g - this.net.now()) / 1000); this.msg('Alla klara – se på startljusen!', 1.4); }
+        if (g && !this.goWall) { this.goWall = g; this.gridT = 0; this.goAt = Math.max(0.9, (g - this.net.now()) / 1000); this.msg('Alla klara – se på startljusen!', 1.4);
+          let hh = 0; for (const ch of String(this.heatId)) hh = (hh * 31 + ch.charCodeAt(0)) >>> 0; this.lightDur = 3 + (hh % 1000) / 500; } // samma tändningstid hos alla
         if (this.goWall) this.gridT = this.goAt - (this.goWall - this.net.now()) / 1000;
       }
       if (this.gridT >= this.goAt) { this.state = 'run'; this.msg('KÖR! 🏁', 1.2, 'go'); if (this.intro) this.introShow(); }
@@ -1847,12 +1849,13 @@ export class Race {
 
     // 1. 5 Startljus
     const L = $('hLights');
-    if (this.state === 'grid') {
-      const k = Math.floor(this.gridT / (this.goAt - 0.85) * 5);
-      L.querySelectorAll('i').forEach((e, i) => e.className = i < Math.min(5, k) ? 'on' : '');
-    } else if (!L.classList.contains('dimmed')) {
-      L.querySelectorAll('i').forEach(e => e.className = '');
-      L.classList.add('dimmed');
+    if (this.state === 'grid' || this.state === 'form') { // tydliga under starten: alla fem tänds samtidigt och slocknar samtidigt
+      const on = this.state === 'grid' && this.gridT >= this.goAt - this.lightDur && this.gridT < this.goAt;
+      if (on && !this.lightsWereOn && !this.intro) this.msg('GÖR DIG REDO…', Math.min(1.6, this.lightDur - 0.4), 'warn');
+      this.lightsWereOn = on; L.classList.remove('dimmed'); L.classList.toggle('ready', on); L.querySelectorAll('i').forEach(e => e.className = on ? 'on' : '');
+    } else if (!L.classList.contains('dimmed')) { // start: alla slocknar direkt, panelen tonas ner en stund senare
+      if (this.lightsWereOn !== false) { L.querySelectorAll('i').forEach(e => e.className = ''); L.classList.remove('ready'); this.lightsWereOn = false; }
+      if (this.t > 1.6 || this.replay) L.classList.add('dimmed');
     }
 
     // 2. Växel, 15-LED Shift Bar, RPM, Fart & Temperatur
