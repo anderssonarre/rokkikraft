@@ -1124,7 +1124,7 @@ export class Race {
   }
   input(dt) { const c = this.player, I = this.ctl.state;
     const gas = I.gas, brk = I.brk;
-    c.thr += clamp(gas - c.thr, -8 * dt, (I.analogPedals ? 12 : 5) * (c.spec.resp ? 1.6 : 1) * dt); // resp: motorer med direkt gasrespons c.brk += clamp(brk - c.brk, -10 * dt, (I.analogPedals ? 14 : 6) * dt); c.hb = I.hb; c.clutch = I.clutch;
+    c.thr += clamp(gas - c.thr, -8 * dt, (I.analogPedals ? 12 : 5) * (c.spec.resp ? 1.6 : 1) * dt); /* resp: motorer med direkt gasrespons */ c.brk += clamp(brk - c.brk, -10 * dt, (I.analogPedals ? 14 : 6) * dt); c.hb = I.hb; c.clutch = I.clutch;
     // Rattens vridhastighet: med tangentbord och handkontroll tar det 1 s från mitten till fullt utslag
     // (fullt vänster → fullt höger = 2 s), även tillbaka mot mitten. En riktig ratt följs direkt (1:1) – där är det
     // förarens händer som bestämmer hur snabbt ratten vrids.
@@ -1390,7 +1390,7 @@ export class Race {
     g.gain.value = Math.min(1, this.vol * (0.25 + hit * 0.09)); src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
   }
   damage(d, impact, engine) {
-    const p = this.player; d *= engine ? (p.spec.engTough || 1) : p.spec.dmg; // engTough: robusta motorer tål överhettning och knack bättre p.dmg = Math.min(100, p.dmg + d);
+    const p = this.player; d *= engine ? (p.spec.engTough || 1) : p.spec.dmg; /* engTough: robusta motorer tål överhettning och knack bättre */ p.dmg = Math.min(100, p.dmg + d);
     if (impact && d > 4 && this.cfg.settings?.mechDmg !== false) this.partDamage(p, d);
     if (impact && d > 9 && !p.spec.radSafe && !p.radLeak && p.dmg > 45 && Math.random() < 0.5) {
       p.radLeak = true;

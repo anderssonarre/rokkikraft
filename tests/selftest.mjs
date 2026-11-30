@@ -7,6 +7,24 @@ let fail = 0, ok = 0; const bad = (m) => { fail++; console.log('  ✗ ' + m); },
 const num = (v, m) => Number.isFinite(v) ? good() : bad(m + ' = ' + v);
 const full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 };
 
+// Kodrad som av misstag hamnat efter en //-kommentar (då körs den aldrig – så slutade bromsen att fungera en gång)
+console.log('Kod efter kommentarer');
+{ const fs = await import('fs'), path = await import('path'), root = new URL('../js/', import.meta.url).pathname, pat = /\/\/[^`'"\n]*?(;\s*[\w.\[\]]+\s*[+\-*\/]?=\s|\s[a-zA-Z_]\w*\.\w[\w.]*\s*[+\-*\/]?=\s[^=])/;
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (['lang', 'vendor'].includes(e.name) ? [] : walk(path.join(d, e.name))) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
+  let n = 0; for (const f of walk(root)) fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const k = l.indexOf('//'); if (k > 0 && l.slice(0, k).trim() && !/https?:$/.test(l.slice(0, k)) && pat.test(l.slice(k))) { n++; bad(`${path.basename(f)}:${i + 1} kod efter //: ${l.trim().slice(0, 90)}`); } });
+  if (!n) { good(); console.log('  ✓ ingen kod gömd bakom //-kommentarer'); } }
+
+// Bromsen: full broms från 100 km/h ska stanna bilen (fysik) och spelarens bromspedal ska nå bilen (Race.input)
+console.log('Broms');
+{ const s = E.buildSpec('mazda626', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
+  const dummy = { point: () => [0, 0, 0], hwAt: () => 6, hw: 6, n: 10, w: i => i, ds: 2, X: [0], Z: [0], TX: [1], TZ: [0] };
+  const c = R.makeCar({ name: 'x', spec: s, skill: 1, aids: { abs: 1, tc: 1, auto: 1 } }, dummy, 0, true, 1, 1); c.x = c.z = c.h = 0; c.vx = 100 / 3.6; c.gear = 3; let t = 0;
+  while (c.vx > 0.5 && t < 20) { c.thr = 0; c.brk = 1; R.phys(c, 1 / 240, trk); t += 1 / 240; }
+  t < 6 ? (good(), console.log(`  ✓ 100→0 km/h på grus på ${t.toFixed(1)} s`)) : bad(`bromsen stannar inte bilen (${t.toFixed(1)} s)`);
+  const fake = { player: { thr: 0, brk: 0, vx: 10, spec: s }, ctl: { state: { gas: 0, brk: 1, hb: 1, clutch: 0 } }, state: 'run' };
+  R.Race.prototype.input.call(fake, 0.1); fake.player.brk > 0.3 && fake.player.hb === 1 ? (good(), console.log('  ✓ bromspedalen och handbromsen når bilen')) : bad(`bromspedalen når inte bilen (brk ${fake.player.brk}, hb ${fake.player.hb})`);
+}
+
 console.log('Bilar');
 for (const car of D.CARS) {
   try { const s = E.buildSpec(car.id, { build: full, upg: {} }, E.defaultTune()), k = E.curve(s);
