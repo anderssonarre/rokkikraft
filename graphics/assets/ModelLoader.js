@@ -201,6 +201,24 @@ export function driverScene() {
     .then(sc => { if (!sc) return null; sc.traverse(m => { if (!m.isMesh) return; const mt = m.material; if (mt) { mt.side = T().DoubleSide; if (mt.map) mt.map.anisotropy = 4; } m.userData.driverPart = /head/i.test(m.name) ? 'head' : 'body'; }); return sc; })
     .catch(e => { console.warn('Föraren kunde inte laddas:', e); return null; });
 }
+// Fälgen (Fifteen52 Tarmac EVO, förenklad) som sitter på alla bilars hjul: noderna spoke0/badge0 (nära) och spoke1/badge1 (avstånd)
+let rimP = null;
+export function rimScene() {
+  return rimP ??= manifest().then(man => { const f = man.rim?.file; if (!f) return null;
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Fälgen kunde inte laddas:', e); return null; });
+}
+// Kupén (VAZ-2108 Rally, bara inredningen) som används i förarvyn och i-bil-vyn i alla bilar
+let cabinP = null;
+export function cabinScene() {
+  return cabinP ??= manifest().then(man => { const f = man.cabin?.file; if (!f) return null;
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g), undefined, rej))); }).catch(e => { console.warn('Kupén kunde inte laddas:', e); return null; });
+}
+// Publiken runt banorna: 16 personer (noder p0–p15), fötterna i origo, ansiktet mot +x, meter, en gemensam texturatlas
+let crowdP = null;
+export function crowdScene() {
+  return crowdP ??= manifest().then(man => { const f = man.crowd?.file; if (!f) return null;
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Publiken kunde inte laddas:', e); return null; });
+}
 // Chauffören på huvudmenyn (stående, hjälmen under armen): fötterna på y=0, x fram. Läses in först när den behövs.
 let standP = null;
 export function driverStandScene() {

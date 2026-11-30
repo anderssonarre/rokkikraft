@@ -1,9 +1,9 @@
 // 3D-vyn: three.js-scen med kuperad terräng, skog, himmel, skuggor och formade bilar.
 // three.js (r128, MIT) laddas som global THREE från js/vendor/three.min.js.
 import { ensureTerrain } from './terrain.js';
-import { hash, mulberry } from './gl.js';
+import { hash, mulberry, steerWheelMesh } from './gl.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -86,7 +86,7 @@ function noiseTex(seed, lo, hi, streak) { return canvasTex(256, 256, (g, w, h) =
   g.filter = 'blur(0.6px)'; g.drawImage(g.canvas, 0, 0); }, true); }
 const bannerTex = (txt, bg, fg) => canvasTex(512, 96, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '900 54px "Arial Narrow", Impact, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 3, w - 30); });
 
-let _aoTex = null, _glowTex = null;
+let _tyreG = null, _rimM = null, _aoTex = null, _glowTex = null;
 function glowTex() {
   if (_glowTex) return _glowTex;
   return (_glowTex = canvasTex(64, 64, (g, w, h) => {
@@ -539,17 +539,27 @@ export class View3 {
       inst(new THREE.ConeGeometry(0.7, 1, 6).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), tufts); }
     // publikplatser i ytterkurvorna: avspärrningsband på stolpar + åskådare
     { const spots = []; for (let i = 0; i < n; i += 6) { const k = trk.K[i]; if (Math.abs(k) < 0.02 || trk.bulge(i)) continue; if (spots.length && i - spots[spots.length - 1][0] < 60) continue; spots.push([i, k > 0 ? -1 : 1]); }
+      { const f0 = trk.w((trk.finishIdx || 0) + 10); if (!trk.bulge(f0) && !spots.some(sp => Math.abs(sp[0] - f0) < 30)) spots.unshift([f0, trk.outSign || 1]); } // publik vid start och mål
       const posts = [], tape = [], bodies = [], heads = [], shirts = [0xd92b20, 0x1f5fb8, 0xf4f1e8, 0xffd400, 0x1e8a4a, 0x222222, 0xff7a1a, 0x6a3d9a, 0x8a8f96];
-      for (const [i0, sd] of spots.slice(0, q ? 8 : 4)) { let prev = null;
+      for (const [i0, sd] of spots.slice(0, q ? 10 : 6)) { let prev = null;
         for (let i = i0 - 14; i <= i0 + 14; i += 2) { const p = at(i, sd, V + 5.2); if (p[4] < V + 2) { prev = null; continue; } posts.push({ x: p[0], y: p[1], z: p[2] });
           if (prev) { const dx = p[0] - prev[0], dz = p[2] - prev[2], dy = p[1] - prev[1], L = Math.hypot(dx, dz); tape.push({ x: (p[0] + prev[0]) / 2, y: (p[1] + prev[1]) / 2 + 0.95, z: (p[2] + prev[2]) / 2, ry: -Math.atan2(dz, dx), s: L, sy: 1, rx: 0, c: (i / 2) % 2 ? 0xe01e1e : 0xf4f4f4 }); }
           prev = p;
           for (let r = 0; r < (q ? 3 : 2); r++) { if (rnd() < 0.3) continue; const pp = at(i + rnd() * 2, sd, V + 6.2 + r * 0.9 + rnd() * 0.4); if (pp[4] < V + 3) continue; const hgt = 0.9 + rnd() * 0.25;
-            bodies.push({ x: pp[0], y: pp[1], z: pp[2], ry: rnd() * 6, s: 1, sy: hgt, c: shirts[Math.floor(rnd() * shirts.length)] }); heads.push({ x: pp[0], y: pp[1] + hgt * 1.55 + 0.13, z: pp[2], s: 1, c: [0xf0c8a0, 0xe0b088, 0xc89070, 0x8a5a3c][Math.floor(rnd() * 4)] }); } } }
+            const ii = trk.w(Math.round(i)), fx = -sd * trk.NX[ii], fz = -sd * trk.NZ[ii]; // ansiktet mot banan, lite olika håll (tittar efter bilarna)
+            bodies.push({ x: pp[0], y: pp[1], z: pp[2], ry: rnd() * 6, face: Math.atan2(-fz, fx) + (rnd() - 0.5) * 1.1, s: 1, sy: hgt, c: shirts[Math.floor(rnd() * shirts.length)] }); heads.push({ x: pp[0], y: pp[1] + hgt * 1.55 + 0.13, z: pp[2], s: 1, c: [0xf0c8a0, 0xe0b088, 0xc89070, 0x8a5a3c][Math.floor(rnd() * 4)] }); } } }
       inst(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 5).translate(0, 0.55, 0), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 }), posts);
       const tg = new THREE.BoxGeometry(1, 0.07, 0.01); inst(tg, new THREE.MeshBasicMaterial({ color: 0xffffff }), tape.map(t => ({ ...t, s: 1, sx: t.s, sy: 1 })));
-      inst(new THREE.CylinderGeometry(0.17, 0.2, 1.55, 7).translate(0, 0.78, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), bodies, true);
-      inst(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), heads); }
+      const bodM = inst(new THREE.CylinderGeometry(0.17, 0.2, 1.55, 7).translate(0, 0.78, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), bodies, true);
+      const headM = inst(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), heads);
+      // riktiga åskådare (crowd.glb: 16 personer i olika poser och kläder) ersätter cylindrarna när modellen har laddats
+      if (bodies.length) crowdScene().then(sc => { if (!sc || this.scene !== S) return; const P = []; sc.traverse(m => { if (m.isMesh) P.push(m); }); if (!P.length) return;
+        const mat = new THREE.MeshLambertMaterial({ map: P[0].material.map, side: THREE.DoubleSide }); if (mat.map) mat.map.anisotropy = 4;
+        const groups = P.map(() => []); bodies.forEach((b, k) => groups[(((k * 7 + Math.floor(b.x * 13 + b.z * 7)) % P.length) + P.length) % P.length].push(b));
+        groups.forEach((L, g) => { if (!L.length) return; const im = new THREE.InstancedMesh(P[g].geometry, mat, L.length);
+          L.forEach((b, k) => { d.position.set(b.x, b.y, b.z); d.rotation.set(0, b.face, 0); const sc2 = 0.94 + ((k * 37 + g * 11) % 13) / 100; d.scale.set(sc2, sc2, sc2); d.updateMatrix(); im.setMatrixAt(k, d.matrix); });
+          im.receiveShadow = true; im.frustumCulled = false; S.add(im); (this.crowd ||= []).push({ im, L, sc: L.map((_, k) => 0.94 + ((k * 37 + g * 11) % 13) / 100), ph: L.map((_, k) => (k * 2.39 + g * 1.7) % 6.28) }); });
+        if (bodM) bodM.visible = false; if (headM) headM.visible = false; }).catch(() => { }); }
     // funktionärer i orange västar vid flaggposterna
     { const list = [], hd = []; for (const pst of trk.posts && trk.posts.length ? trk.posts : []) { trk.heightAt(pst.x - 1.2, pst.z, o); if (o.d < 1.5) continue; const yh = this.meshH(pst.x - 1.2, pst.z); list.push({ x: pst.x - 1.2, y: yh, z: pst.z, sy: 1.05, s: 1, c: 0xff6a12 }); hd.push({ x: pst.x - 1.2, y: yh + 1.75, z: pst.z, s: 1, c: 0xf0c8a0 }); }
       inst(new THREE.CylinderGeometry(0.18, 0.2, 1.55, 7).translate(0, 0.78, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), list, true); inst(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), hd); }
@@ -695,9 +705,19 @@ export class View3 {
       const cal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.06), detMats().red); cal.position.set(-0.1, 0.06, z > 0 ? -0.06 : 0.06); piv.add(cal);
       const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), isF ? brakeHaloMatF : brakeHaloMatR); halo.position.z = z > 0 ? 0.025 : -0.025; halo.visible = false; halo.userData.noShadow = 1; halo.renderOrder = 3; piv.add(halo);
       piv.add(wh); G.add(piv);
-      const wRef = { piv, wh, front: isF, halo, baseY: 0.31 };
+      const wRef = { piv, wh, front: isF, halo, baseY: 0.31, tyre: t };
       wheels.push(wRef); (isF ? frontWheels : rearWheels).push(wRef);
     }
+    // Fifteen52-fälgen (rim.glb) ersätter den enkla fälgen på alla bilar: snurrar och svänger med de riktiga hjulen, två detaljnivåer
+    rimScene().then(R => { if (!R) return; const lv = [0, 1].map(l => ['spoke', 'badge'].map(n => R.getObjectByName(n + l)).filter(Boolean));
+      for (const w of wheels) { const lod = new THREE.LOD();
+        _rimM ||= [new THREE.MeshStandardMaterial({ color: 0xc9cdd3, metalness: 0.3, roughness: 0.36 }), new THREE.MeshStandardMaterial({ color: 0x18191c, metalness: 0.2, roughness: 0.3 })]; // ljus aluminiumfälg + mörk navkapsel
+        lv.forEach((ms, l) => { const g = new THREE.Group(); for (const m of ms) g.add(new THREE.Mesh(m.geometry, _rimM[m.name.startsWith('spoke') ? 0 : 1])); lod.addLevel(g, l ? 16 : 0); });
+        lod.scale.set(0.674, 0.674, 0.6); if (w.piv.position.z < 0) lod.rotation.y = Math.PI; // utsidan utåt på båda sidor
+        for (const ch of w.wh.children) if (ch !== w.tyre) ch.visible = false; lod.userData.rim = 1; w.wh.add(lod);
+        // däcket får ett hål i sidorna (öppen slitbana + sidoväggar som ringar) så att fälgen syns
+        const T0 = w.tyre, side = Array.isArray(T0.material) ? T0.material[1] : T0.material; _tyreG ||= { band: new THREE.CylinderGeometry(0.31, 0.31, 0.21, 24, 1, true), ring: new THREE.RingGeometry(0.196, 0.31, 28, 1) };
+        T0.geometry = _tyreG.band; for (const sd of [1, -1]) { const rg = new THREE.Mesh(_tyreG.ring, side); rg.position.z = sd * 0.105; if (sd < 0) rg.rotation.y = Math.PI; rg.castShadow = true; w.wh.add(rg); } } }).catch(() => { });
     G.userData.wheels = wheels; G.userData.frontWheels = frontWheels; G.userData.rearWheels = rearWheels;
     G.userData.brakeGlow = { discF: brakeDiscMatF, discR: brakeDiscMatR, haloF: brakeHaloMatF, haloR: brakeHaloMatR };
     const bm = opt.bars ? steel : dark; for (const [x, s] of [[hF + 0.02, 1], [-hR - 0.02, -1]]) { const br = st.bigBumper ? 0.13 : 0.1; const b = new THREE.Mesh(new THREE.CylinderGeometry(br, br, W - 0.16, 14), st.bigBumper && !opt.bars ? dark : bm); b.rotation.x = Math.PI / 2; b.scale.set(0.85, 1, 1); b.position.set(x + Math.sign(x) * (st.bigBumper ? 0.06 : 0), 0.42, 0); G.add(b);
@@ -975,7 +995,7 @@ export class View3 {
     // Nascar-nät i förarens sidoruta
     const net = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.4), netMat()); net.position.set(-0.1, 0.96, -0.63); body.add(net);
     // föraren: rundad bål, axlar och överarmar i overall (handskar och underarmar sitter på ratten)
-    const nB = body.children.length;
+    const nB = body.children.length; this.cockProc = body.children.slice(0, nB).filter(m => m !== net); this.cockNet = net; // enkel kupé som byts mot VAZ-kupén
     tube([-0.47, 0.42, -0.33], [-0.44, 0.80, -0.33], 0.155, suit);
     tube([-0.40, 0.84, -0.47], [-0.40, 0.83, -0.19], 0.075, suit);
     tube([-0.34, 0.80, -0.46], [0.01, 0.775, -0.44], 0.058, suit); tube([-0.34, 0.79, -0.20], [0.01, 0.765, -0.19], 0.060, suit);
@@ -1001,8 +1021,30 @@ export class View3 {
       g.globalCompositeOperation = 'destination-out'; for (const cx of [150, 360]) { g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = 120; g.beginPath(); g.arc(cx, 262, 140, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); } g.globalCompositeOperation = 'source-over';
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; g.beginPath(); g.moveTo(440, 60); g.lineTo(440 + Math.cos(a) * (10 + r() * 22), 60 + Math.sin(a) * (10 + r() * 22)); g.stroke(); }
       const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-      ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); }
-    this.cock.add(body); this.cock.add(helm); }
+      ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); this.cockWs = ws; }
+    this.cock.add(body); this.cock.add(helm); this.loadCabin(paint); }
+
+  // VAZ-2108-kupén (bara inredningen) ersätter den enkla kupén i förar- och i-bil-vyn: samma kupé i alla bilar, karossen inifrån i bilens färg.
+  // Ratten är en egen del som vrids med rattutslaget; handskarna och underarmarna sitter kvar på den.
+  loadCabin(paint) {
+    const body = this.cockX; cabinScene().then(gl => { if (!gl || this.cockX !== body) return; const THREE = T(), sc = gl.scene, tilt = gl.parser?.json?.asset?.extras?.wheelTilt ?? -0.262;
+      const lam = m => { const o = new THREE.MeshLambertMaterial({ map: m.map || null, color: m.color, side: THREE.DoubleSide }); if (o.map) o.map.anisotropy = 4; return o; };
+      const cab = this.cabinG = new THREE.Group(), whl = this.cabinW = new THREE.Group(); cab.matrixAutoUpdate = whl.matrixAutoUpdate = false;
+      sc.traverse(m => { if (!m.isMesh) return; const mt = lam(m.material); if (m.name === 'shell' || m.parent?.name === 'shell') mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85);
+        const mesh = new THREE.Mesh(m.geometry, mt); mesh.frustumCulled = false; (m.name === 'wheel' || m.parent?.name === 'wheel' ? whl : cab).add(mesh); });
+      // handskar + underarmar på VAZ-ratten (underarmarna vrids så att de fortfarande går bakåt-nedåt mot armbågarna)
+      const arr = steerWheelMesh({ wheel: false, armRot: tilt - 0.22 }), n = arr.length / 10, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const o = i * 10; pos.set([arr[o], arr[o + 1], arr[o + 2]], i * 3); nor.set([arr[o + 3], arr[o + 4], arr[o + 5]], i * 3); col.set([arr[o + 6], arr[o + 7], arr[o + 8]], i * 3); }
+      const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); hg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); hg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const hands = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); hands.frustumCulled = false; whl.add(hands);
+      for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
+      // de rörliga visarna flyttas till VAZ-mätarna: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
+      const N = this.needles; if (N?.length >= 3) { const put = (pv, x, y, z, k) => { pv.position.set(x, y, z); pv.scale.setScalar(k); };
+        put(N[1], 0.304, 0.769, -0.398, 1.05); put(N[0], 0.31, 0.798, -0.215, 1.0); put(N[2], 0.312, 0.806, -0.299, 0.72);
+        const n4 = N[2].clone(); put(n4, 0.312, 0.806, -0.133, 0.72); body.add(n4); N[3] = n4; }
+      this.wheelTilt = tilt; this.cock.add(cab); this.cock.add(whl); this.cabinOn = true;
+    }).catch(() => { });
+  }
 
   resize() { const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, target = { '540': 540, '720': 720, '1080': 1080, '1440': 1440 }[this.res];
     const ratio = (target ? Math.min(3, Math.max(0.3, target / Math.max(1, r.height))) : Math.min(dpr, this.P.pr)) * this.dyn;
@@ -1031,7 +1073,16 @@ export class View3 {
   // Viftar med gul flagga på de poster (index i trk.posts / reservposterna) som har gul flagg just nu
   setYellow(set, t) { for (const [q, f] of (this.yFlags || []).entries()) { if (!f) continue; const on = set.has(q); f.g.visible = on;
       if (on) { const a = Math.sin(t * 7 + q); f.g.rotation.set(0, t * 1.3 % (Math.PI * 2), a * 0.9); f.cl.rotation.y = Math.sin(t * 11 + q) * 0.5; } } }
-  frame(o) { if (!this.ok) return; const THREE = T(), cam = this.cam, R = this.r;
+  // publiken lever: vaggar lite hela tiden och hoppar/jublar när bilen är nära (var annan bildruta, några hundra instanser)
+  crowdTick(o) {
+    if (!this.crowd || !o.focus || (this._cf = (this._cf || 0) + 1) % 2) return; const d = this._cd ||= new (T().Object3D)(), t = o.t || 0, [fx, , fz] = o.focus;
+    for (const C of this.crowd) { const { im, L, sc, ph } = C;
+      for (let k = 0; k < L.length; k++) { const b = L[k], r = Math.hypot(b.x - fx, b.z - fz), amp = r < 40 ? 1 - r / 40 : 0;
+        d.position.set(b.x, b.y + (amp > 0 ? amp * 0.14 * Math.max(0, Math.sin(t * 8.5 + ph[k])) : 0), b.z); d.rotation.set(0, b.face + Math.sin(t * 0.6 + ph[k]) * 0.09 + amp * Math.sin(t * 3 + ph[k]) * 0.12, 0);
+        d.scale.setScalar(sc[k]); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }
+      im.instanceMatrix.needsUpdate = true; }
+  }
+  frame(o) { if (!this.ok) return; const THREE = T(), cam = this.cam, R = this.r; this.crowdTick(o);
     const nowMs = performance.now();
     const dt = o.dt != null ? Math.min(0.05, Math.max(0, o.dt)) : Math.min(0.05, Math.max(0, (nowMs - (this._lastMs || nowMs)) / 1000));
     this._lastMs = nowMs;
@@ -1136,8 +1187,9 @@ export class View3 {
     spPos.needsUpdate = spCol.needsUpdate = true; this.sparkGeo.setDrawRange(0, K * 2);
     pa.position.needsUpdate = pa.col.needsUpdate = pa.sz.needsUpdate = pa.rot.needsUpdate = true; this.pGeo.setDrawRange(0, N); this.pMat.uniforms.sc.value = scVal;
     if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
-    if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); }
-    if (o.cockpit && this.cockParts) { o.cockpit.forEach((m, i) => { if (this.cockParts[i]) { this.cockParts[i].visible = !!m; if (m) this.cockParts[i].matrix.fromArray(m); } });
+    if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
+    if (o.cockpit && this.cockParts) { o.cockpit.forEach((m, i) => { if (this.cockParts[i]) { this.cockParts[i].visible = !!m && !(this.cabinOn && i !== 2); if (m) this.cockParts[i].matrix.fromArray(m); } });
+      if (this.cabinOn) { const cb = o.cockpit[0] || o.cockpit[3]; this.cabinG.visible = !!cb; if (cb) this.cabinG.matrix.fromArray(cb); this.cabinW.visible = !!o.cockpit[1]; if (o.cockpit[1]) this.cabinW.matrix.fromArray(o.cockpit[1]); }
       const base = o.cockpit[0] || o.cockpit[3]; if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!o.cockpit[0]; if (o.cockpit[0]) this.cockH.matrix.fromArray(o.cockpit[0]); } R.clearDepth(); R.render(this.cock, cam); }
   }
   // ---------- suddig omgivning: banan och det närmaste är skarpt, skogen/kullarna runt banan mjukt suddiga ----------

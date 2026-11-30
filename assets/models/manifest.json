@@ -127,6 +127,24 @@
   "source": "Uppladdad av spelaren (Sketchfab: 3dUVpro, CC-BY-4.0)",
   "info": "Föraren i alla bilar. Sittande pose, origo i höftleden, x fram, y upp, z höger, meter."
  },
+ "cabin": {
+  "file": "cabin.glb",
+  "name": "VAZ-2108 Rally (bara kupén)",
+  "source": "Uppladdad av spelaren (Sketchfab: matthew0451, CC-BY-NC-4.0 – bara icke-kommersiellt bruk, https://sketchfab.com/3d-models/vaz-2108-rally-4b78b2265ed2493d847c7f368a6b4e5b) – bara inredning, bur, golv och karossen sedd inifrån",
+  "info": "Kupén i förar- och i-bil-vyn för alla bilar. Spelets kupékoordinater: x fram, y upp, z höger, meter, rattens mitt i (0,16; 0,78; -0,31). Noden wheel ligger i rattens lokala system (x = rattstången)."
+ },
+ "crowd": {
+  "file": "crowd.glb",
+  "name": "Audience On Stage [people whatching concert] (16 stående personer)",
+  "source": "Uppladdad av spelaren (Sketchfab: AGUNG.IHACKSTUFF, CC-BY-4.0, https://sketchfab.com/3d-models/audience-on-stage-people-whatching-concert-a1cf1dd513b842e089d79bc2bc90b4ad) – stående personer frysta i olika poser ur jubelanimationen, förenklade, texturerna i en atlas",
+  "info": "Publiken runt banorna. Noder p0–p15, fötterna i origo, ansiktet mot +x, meter."
+ },
+ "rim": {
+  "file": "rim.glb",
+  "name": "Fifteen52 Tarmac EVO [3 Piece Style] (bara fälgen)",
+  "source": "Uppladdad av spelaren (Sketchfab: blakebella, CC-BY-4.0, https://sketchfab.com/3d-models/fifteen52-tarmac-evo-3-piece-style-bb510c745ca8454b91d4c815cd120ba9) – däck och bromsskiva borttagna, förenklad från 36 500 till 8 200 / 3 650 trianglar",
+  "info": "Fälgen på alla bilars hjul. Axeln längs z, utsidan mot +z, meter (ytterläpp r = 0,30). Noder spoke0/badge0 = nära, spoke1/badge1 = avstånd."
+ },
  "driverStand": {
   "file": "driver_stand.glb",
   "name": "Haiden Paddon Hyundai Insteroid-512 (endast föraren)",
