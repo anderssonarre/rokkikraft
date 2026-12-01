@@ -450,3 +450,8 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 @media (max-width: 900px) { .gtabs.n4 { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
 @media (max-width: 600px) { .gtabs.n4 .gtab { padding: 9px 11px; gap: 8px; } .gtabs.n4 .gtab small { display: none; } .gtabs.n4 .gtab b { font-size: .95rem; letter-spacing: .03em; } .gtabs.n4 .gt-i { font-size: 1.3rem; } }
 .gtab b { hyphens: auto; } @media (max-width: 600px) { .gtabs.n4 .gtab b { font-size: .86rem; } .gtabs.n4 .gt-i { font-size: 1.15rem; } }
+/* breda tabeller rullar i sidled i stället för att göra sidan bredare än mobilskärmen; långa ord i rubriker bryts */
+.tscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; } h1, h2 { overflow-wrap: break-word; hyphens: auto; }
+/* stående mobil: startljusen och knapparna får en egen rad under topplistan och kartan (annars hamnade de och kartan utanför skärmen) */
+@media (max-width: 560px) { .hud-row-top { flex-wrap: wrap; row-gap: 4px; } .hud-col-c { order: 3; width: 100%; } .hud-top-btns { flex-wrap: wrap; justify-content: center; max-width: 100%; } }
+@media (max-width: 560px) { .hud.gopro-clean .hud-right-bot { top: calc(244px + env(safe-area-inset-top)); } } /* fartkortet under startljusen i stående läge */
