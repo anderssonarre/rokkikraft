@@ -46,6 +46,6 @@ export function topView() {
     ${rows.slice(0, 100).map((e, i) => `<tr class="${e.id === me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${tk ? fmtTime(e.best[tk]) : hrs(e.sec)}</td><td>${e.races}</td><td>${e.wins}</td></tr>`).join('') || '<tr><td colspan="5">Inga spelare ännu.</td></tr>'}</table></section>`;
 }
 export const ACT_TOP = {
-  'name-save'() { const v = clean(document.getElementById('newName')?.value.trim() || '', 18); if (v) { S.name = v; save(); pushBoard(); toast('Namnet är sparat.'); U.view = 'menu'; } },
+  'name-save'() { const v = clean((document.getElementById('setName') || document.getElementById('newName'))?.value.trim() || '', 18); if (v) { S.name = v; save(); pushBoard(); toast('Namnet är sparat.'); } }, // namnet byts under Inställningar
   'top-sort'(a) { TOP.sort = a; },
 };

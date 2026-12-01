@@ -14,7 +14,7 @@ import { menu } from './ui/menu.js';
 import { ACT_ONLINE, ON, inviteBox, netMe, online, startPresence } from './ui/online.js';
 import { ACT_SKOLA, calcOut, curTask, dyno, formel, skola } from './ui/skola.js';
 import { ACT_TAVLING, champCfg, eventView, result } from './ui/tavling.js';
-import { ACT_TOP, nameView, topView } from './ui/top.js';
+import { ACT_TOP, nameView, pushBoard, topView } from './ui/top.js';
 import { ACT_DAG, dagView } from './ui/dag.js';
 import { checkAch, prestView } from './ui/prestationer.js';
 import { ACT_INTRO } from './ui/intro.js';
@@ -52,7 +52,7 @@ export let SR = null;
 // ---------- händelser ----------
 // Knapparnas åtgärder: allmänna här, resten i respektive vy-modul (js/ui/*.js)
 export const ACT = {
-  go(a) { if (a === 'garage' || a === 'marknad') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
+  go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
   dd(a, el) { (U.dd ||= {})[a] = el?.getAttribute('aria-expanded') !== 'true'; }, // fäll ut / fäll ihop en rubrik
   gtab(a) { U.gTab = a; U.preview = null; window.scrollTo(0, 0); }, // garagets flikar: Garage / Marknad
   ...ACT_KOMP, ...ACT_ONLINE, ...ACT_TAVLING, ...ACT_TOP, ...ACT_GARAGE, ...ACT_SKOLA, ...ACT_DAG, ...ACT_INTRO, ...ACT_STAD,
@@ -63,7 +63,7 @@ export const INP = {
   dead(v) { S.settings.binds = S.settings.binds || {}; S.settings.binds.dead = +v; save(); },
   'q-ai'(v) { U.quick.ai = +v; },
   num(v) { activeCar().num = Math.max(1, Math.min(999, Math.round(+v) || 1)); save(); return false; },
-  name(v) { S.name = clean(v.trim(), 18) || 'Du'; save(); return false; },
+  name(v) { S.name = clean(v.trim(), 18) || 'Du'; save(); pushBoard(); return false; },
   lambda(v) { activeCar().tune.lambda = +v; save(); }, ign(v) { activeCar().tune.ign = +v; save(); }, finalScale(v) { activeCar().tune.finalScale = +v; save(); }, bias(v) { activeCar().tune.bias = +v; save(); },
   vol(v) { S.settings.vol = +v; save(); },
   music(v) { S.settings.music = +v; save(); MUSIC.setVol(+v / 100); },

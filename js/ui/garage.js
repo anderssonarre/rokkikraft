@@ -5,7 +5,7 @@ import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, format
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
-import { U, acc, currentInsp, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, toast } from './core.js';
+import { U, acc, currentInsp, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
 import { xpLevel } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
@@ -214,13 +214,8 @@ function upgInner(cs, insp, s) {
   }).join('');
 }
 
-// ---------- garaget: två flikar – Garage (bilarna du äger och delarna i dem) och Marknad (allt som går att köpa) ----------
-function gTabs() {
-  const t = U.gTab === 'marknad' ? 'marknad' : 'garage', n = Object.keys(S.cars).length;
-  return `<nav class="gtabs">${[['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar']].map(([k, i, nm, sub]) =>
-    `<button class="gtab ${t === k ? 'on' : ''}" data-act="gtab" data-arg="${k}"><span class="gt-i">${i}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>`;
-}
-export function garage() { return gTabs() + (U.gTab === 'marknad' ? market() : garageTab()); }
+// ---------- garaget: flikarna Garage (bilarna du äger och delarna i dem), Marknad (allt som går att köpa) och Trimning (js/ui/core.js TABS) ----------
+export function garage() { return tabBar('garage', U.gTab === 'marknad' ? 'marknad' : 'garage') + (U.gTab === 'marknad' ? market() : garageTab()); }
 
 const DRV_NAME = { fwd: 'Fram (Etuveto)', rwd: 'Bak (Takaveto)', awd: 'Fyrhjul (Neliveto)' };
 const PERK_NAME = { stage3: 'Stage 3 (dubbel effekt)', cool300: '300 kW kylare', grip10: '10× grepp och stabilitet', hp3000: '3000 hk', cool250: '250 kW kylare', grip2: 'Dubbelt grepp' };
@@ -339,7 +334,7 @@ export function trim() {
   const cs = activeCar(), t = cs.tune, s = spec(), k = curve(s), rpm = k.peakP.rpm, e = engineAt(s, rpm), f = s.fuel, hasBias = (cs.upg.broms || 0) > 0;
   const bar = (name, v, tot, cls) => `<div class="mep"><span>${name}</span><div><i class="${cls}" style="width:${Math.max(1, Math.abs(v) / tot * 100)}%"></i></div><b>${fmt(v, 2)} bar · ${fmt(v / tot * 100, 1)} %</b></div>`;
   const topV = () => s.redline / (s.gears[s.gears.length - 1] * s.final) / 9.5493 * s.rw * 3.6;
-  return `<section class="panel"><span class="kick">MOTORSTYRNING</span><h1>Trimningsbänken</h1><p class="dim">Värdena nedan gäller vid effekttoppen ${fmt(rpm)} rpm. Ändringarna sparas direkt på ${carById(S.active).name}.</p>
+  return tabBar('garage', 'trim') + `<section class="panel"><span class="kick">MOTORSTYRNING</span><h1>Trimningsbänken</h1><p class="dim">Värdena nedan gäller vid effekttoppen ${fmt(rpm)} rpm. Ändringarna sparas direkt på ${carById(S.active).name}.</p>
     <div class="row wrap"><button class="btn small" data-act="preset" data-arg="power">🔥 Max effekt (λ 0,90 · +3°)</button><button class="btn small ghost" data-act="preset" data-arg="race">🏁 Balanserad (λ 0,95 · 0°)</button>
       <button class="btn small ghost" data-act="preset" data-arg="eco">🌱 Snål (λ 1,08 · +2°)</button><button class="btn small ghost" data-act="preset" data-arg="safe">🛡 Knacksäker (λ 0,86 · −5°)</button></div>
     <div class="sliders">

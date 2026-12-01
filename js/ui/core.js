@@ -49,3 +49,10 @@ export function dd(key, title, body, { open = false, sub = '', ico = '' } = {}) 
   return `<div class="dd ${o ? 'open' : ''}"><button class="dd-h" data-act="dd" data-arg="${key}" aria-expanded="${o}">${ico ? `<span class="dd-i">${ico}</span>` : ''}<span class="dd-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="dd-c" aria-hidden="true"></i></button>${o ? `<div class="dd-b">${typeof body === 'function' ? body() : body}</div>` : ''}</div>`;
 }
 export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp ${o.cls || ''}"${o.id ? ` id="${o.id}"` : ''}>${dd(key, title, body, o)}</section>`;
+// Flikar överst i vyer som hör ihop (Spela, Garage, Motorskola). Varje flik är en egen vy, så knapparna navigerar med 'go'.
+export const TABS = {
+  play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler']],
+  garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle']]; },
+  skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
+};
+export const tabBar = (group, cur) => { const T = TABS[group](); return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>`; };

@@ -5,7 +5,7 @@ import { carById } from '../engine.js';
 import { S } from '../state.js';
 import { getTrack } from '../track.js';
 import { fmtTime } from '../race.js';
-import { TOD, U, WEATHER, currentInsp, ddPanel, eur, levelOpen, levelPts, topLevel } from './core.js';
+import { TOD, U, WEATHER, currentInsp, ddPanel, eur, levelOpen, levelPts, tabBar, topLevel } from './core.js';
 import { sponsorPanel } from './garage.js';
 import { carModeRow, champCfg } from './tavling.js';
 
@@ -14,7 +14,7 @@ export function karriar() {
   const insp = currentInsp(), ok = insp.ok || (U.view === 'play' ? !!U.quick.cm : !!champCfg().cm), car = carById(S.active), rules = insp.rules; // spec-läge: egen bil behöver inte vara besiktad
   const aid = (k, name, on, off) => `<button class="aid ${S.aids[k] ? 'on' : ''}" data-act="aid" data-arg="${k}"><b>${name}</b><i>${S.aids[k] ? 'PÅ' : 'AV'}</i><small>${S.aids[k] ? on : off}</small></button>`;
   const q = U.quick, trkObj = getTrack(q.track), trkDef = TRACKS.find(t => t.id === q.track) || TRACKS[0], rec = S.records[q.track];
-  let h = '';
+  let h = tabBar('play', U.view === 'play' ? 'play' : 'karriar'); // Spela: flikarna Snabbstart och Karriär
   if (S.lippumies > 0) {
     h += `<div class="warnbox">🚩 <b>LIPPUMIESPESTI (TÄVLINGSFÖRBUD 1 HELG)</b>: Du har fått 3 varningar / hylky (eller kört på ett flaggat hinder B7). Enligt Sääntökirja s. 13–15 måste du stå flaggvakt under en tävlingsdag innan du får tävla i någon klass igen.
       <div class="row" style="margin-top:8px"><button class="btn small" data-act="do-lippumies">🚩 Gör lippumiespesti (kvittera avstängningen)</button></div></div>`;

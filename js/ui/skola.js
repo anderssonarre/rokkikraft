@@ -4,7 +4,7 @@ import { engineAt, fmt } from '../engine.js';
 import { S, save } from '../state.js';
 import { newTask, checkTask } from '../dyno.js';
 import { LESSONS, lessonTask, ownTask, checkAnswers } from '../motorskola.js';
-import { U, esc, eur, spec } from './core.js';
+import { U, esc, eur, spec, tabBar } from './core.js';
 
 // ---------- räknebänken ----------
 // ---------- Motorskola: övning 1–4 i motorteknik ----------
@@ -18,7 +18,7 @@ export const sheetBtn = (pg = 1, txt = '📄 Formelpappret') => (U.lesson || U.e
 export function skCards(ls, K) { return `<div class="cards">${ls.map(l => { const ok = K[l.id]?.ok || 0; return `<button class="card lesson" data-act="sk-open" data-arg="${l.id}"><strong>${l.title}</strong><p class="dim">${l.short}</p>
       <div class="xpbar"><i style="width:${Math.min(100, ok / SK_GOAL * 100)}%"></i></div><small>${ok >= SK_GOAL ? '✓ Klar' : `${ok}/${SK_GOAL} rätt`}</small></button>`; }).join('')}</div>`; }
 export function skola() {
-  const inner = skolaInner(); if (!(U.side && (U.lesson || U.exam))) return inner;
+  const inner = tabBar('skola', 'skola') + skolaInner(); if (!(U.side && (U.lesson || U.exam))) return inner;
   return `<div class="split"><div class="split-l">${inner}</div><aside class="split-r">${sidePane()}</aside></div>`;
 }
 export function sidePane() {
@@ -93,7 +93,7 @@ export function formel() {
 }
 export function dyno() {
   if (!U.task) U.task = newTask(U.taskDiff); const t = U.task, left = Math.max(0, 6 - S.dyno[U.taskDiff - 1]);
-  return `<section class="panel"><span class="kick">MÄTDATA FRÅN GARAGET</span><h1>Räknebänken</h1><p class="dim">Räkna ut det som efterfrågas. Tolerans 2 %. Decimaltal skrivs med komma eller punkt.</p>
+  return tabBar('skola', 'dyno') + `<section class="panel"><span class="kick">MÄTDATA FRÅN GARAGET</span><h1>Räknebänken</h1><p class="dim">Räkna ut det som efterfrågas. Tolerans 2 %. Decimaltal skrivs med komma eller punkt.</p>
     <div class="row">${[1, 2, 3].map(d => `<button class="chip s ${U.taskDiff === d ? 'on' : ''}" data-act="dyno-diff" data-arg="${d}">Svårighet ${d}</button>`).join('')}</div>
     <h2>${t.title}</h2><table class="stats given">${t.given.map(g => `<tr><td>${g[0]}</td><td>${g[1]}</td></tr>`).join('')}</table>
     <div class="asks">${t.asks.map((a, i) => `<label class="${t.marks ? (t.marks[i] ? 'right' : 'wrong') : ''}"><span>${a.label}</span><input type="text" inputmode="decimal" data-ans="${i}" value="${t.vals?.[i] ?? ''}" ${t.done ? 'disabled' : ''}>${t.done && !t.marks[i] ? `<small>Rätt svar: ${fmt(a.answer, a.dec ?? 2)}</small>` : ''}</label>`).join('')}</div>

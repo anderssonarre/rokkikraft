@@ -442,3 +442,7 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 @media (max-width: 600px) { .gtab { padding: 10px 12px; gap: 8px; } .gtab b { font-size: 1.1rem; } .gtab small { font-size: .72rem; } .ddp > .dd > .dd-h { padding: 14px; } .ddp > .dd > .dd-b { padding: 0 14px 14px; } table.stats.parts td:first-child { width: 40%; } }
 .dd-i .lv-n { font: 800 1rem var(--cond); font-style: normal; display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; background: var(--hi); color: #111; border-radius: 8px; } .level.locked .dd-i .lv-n { background: var(--panel2); }
 .ocar > .dd { border-top: 1px solid var(--line); padding-top: 10px; } .ocar > .dd > .dd-h .dd-t b { font-size: 1rem; } .ocar > .dd > .dd-h .dd-c { width: 28px; height: 28px; } .ocar > .dd > .dd-b { margin-top: 8px; }
+.gtabs.n3 { grid-template-columns: repeat(3, 1fr); } .v-garage .gtabs, .v-trim .gtabs, .v-play .gtabs, .v-karriar .gtabs, .v-skola .gtabs, .v-komp .gtabs, .v-dyno .gtabs { margin-bottom: 2px; }
+@media (max-width: 600px) { .gtabs.n3 { gap: 6px; } .gtabs.n3 .gtab { flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 10px; } .gtabs.n3 .gtab small { display: none; } .gtabs.n3 .gtab b { font-size: .98rem; line-height: 1.1; } .gtabs.n3 .gt-i { font-size: 1.3rem; } }
+.gtab { min-width: 0; } .gtab b { overflow-wrap: anywhere; }
+@media (max-width: 600px) { .gtabs.n3 .gtab b { font-size: .86rem; letter-spacing: .03em; hyphens: auto; } }

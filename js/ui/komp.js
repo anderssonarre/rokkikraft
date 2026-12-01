@@ -4,7 +4,7 @@ import { CODES, MARKS, KOMP } from '../data.js';
 import { S, save, reset } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
-import { U, ddPanel, toast } from './core.js';
+import { U, ddPanel, tabBar, toast } from './core.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
@@ -38,7 +38,8 @@ export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max
     <text x="485" y="230">(9) 4 fästen (Super: 8 st ≥50mm) · (11) Hörntrianglar</text>
   </g>
 </svg>`;
-export function komp() {
+export function komp() { return tabBar('skola', 'komp') + kompInner(); } // Kompendium & regler är en flik under Motorskola
+function kompInner() {
   if (U.kompOpen) {
     const c = KOMP.find(k => k.id === U.kompOpen) || KOMP[0];
     const codes = `<table class="stats codes">${CODES.map(c => `<tr><td><b>${c[0]}</b></td><td>${c[1]}<small>${c[2]}</small></td></tr>`).join('')}${MARKS.map(c => `<tr><td><b>${c[0]}</b></td><td>${c[1]}<small>${c[2]}</small></td></tr>`).join('')}</table>`;
@@ -52,7 +53,7 @@ export function komp() {
 export function settings() {
   const st = S.settings;
   return `<section class="panel" data-noi18n><h2>Språk · Kieli · Language</h2><div class="row">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}">${{ sv: '🇸🇪', fi: '🇫🇮', en: '🇬🇧' }[k]} ${n}</button>`).join('')}</div></section>
-  <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" data-in="name"></div></section>
+  <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" id="setName" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" placeholder="Ditt namn" data-in="name"><button class="btn small" data-act="name-save">Spara</button></div><p class="dim">Namnet visas i resultatlistor, online-rum och den globala topplistan.</p></section>
   <section class="panel"><h2>Ljud</h2><label class="sl"><span>Motorljud <b>${st.vol} %</b></span><input type="range" min="0" max="100" step="5" value="${st.vol}" data-in="vol"></label><label class="sl"><span>Musik i menyerna <b>${st.music ?? 40} %</b></span><input type="range" min="0" max="100" step="5" value="${st.music ?? 40}" data-in="music"></label></section>
   <section class="panel"><h2>Kameravy</h2><div class="row">${[DEFAULT_CAM, 0, 1, 2, 3].map(i => `<button class="chip s ${(st.camera ?? DEFAULT_CAM) === i ? 'on' : ''}" data-act="camera" data-arg="${i}">${CAM_NAMES[i]}</button>`).join('')}</div><p class="dim">Förstaperson placerar dig bakom ratten inne i bilen. Instrumentbräda, ratt och störtbur syns medan du ser banan genom vindrutan. Byt även med C eller kameraknappen under körning. Ditt val sparas.</p></section>
   <section class="panel"><h2>Introduktion</h2><p class="dim">Det guidade övningsvarvet för nya förare: gas, broms, styrning, handbroms, kamerorna, jokern och vad som händer utanför vägen.</p><div class="row"><button class="btn small" data-act="intro-run">🪪 Kör introduktionen igen</button></div></section>
