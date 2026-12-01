@@ -2,6 +2,9 @@
 <html lang="sv">
 <head>
   <meta charset="UTF-8">
+  <!-- Säkerhetsregel (Content-Security-Policy): webbläsaren kör bara skript från spelets egen domän och pratar bara med
+       spelets egna filer och de två MQTT-mäklarna. Inbäddade skript, onclick= och främmande servrar stoppas. Se docs/SAKERHET.md. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: wss://broker.hivemq.com:8884 wss://broker.emqx.io:8084; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0d0f0e">
   <meta name="apple-mobile-web-app-capable" content="yes">

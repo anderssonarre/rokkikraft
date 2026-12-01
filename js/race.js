@@ -11,6 +11,8 @@ import { ensureTerrain } from './terrain.js';
 import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
+// Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
+const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
 const G = 9.81, DT = 1 / 240, REC_K = 20, ONE4 = [1, 1, 1, 1];
 // AI-körstilar: k = kurvfart (andel av profilen), agg = hur nära/hårt den går på andra, noise = små misstag i styrningen
@@ -1213,7 +1215,7 @@ export class Race {
     const toCar = ((Z.si - trk.w(p.i) + n) % n) * trk.ds; // m kvar till den stillastående bilen
     if ((this.t - p.yT0 > 5 || toCar < 10) && kmh > p.yV0 - 18 && !p.yB1) { p.yB1 = true; this.giveSanction(p, 'B1', 'Saktar inte in vid gul flagg', 'Hiljentämättä keltaisella lipulla – sänk farten med minst 20 km/h innan du når bilen'); }
     for (const o of p.yAhead) { if (o.spun || o.retired) { p.yAhead.delete(o); continue; }
-      if (p.prog > o.prog + 0.5) { p.yAhead.delete(o); this.giveSanction(p, 'B3', 'Omkörning under gul flagg', `Ohitus keltaisella lipulla – du körde om ${o.name}`); } } }
+      if (p.prog > o.prog + 0.5) { p.yAhead.delete(o); this.giveSanction(p, 'B3', 'Omkörning under gul flagg', `Ohitus keltaisella lipulla – du körde om ${escH(o.name)}`); } } }
   yellowHud() { const el = this.$('hYellow'); if (!el) return; const p = this.player, trk = this.trk, n = trk.n, Zs = this.yZones || [];
     if (this.view && this.view.setYellow) this.view.setYellow(new Set(Zs.map(Z => Z.post.q)), this.t);
     let html = '';
@@ -1593,13 +1595,15 @@ export class Race {
     }
   }
   netState(m) {
-    if ((m.h || 'h1') !== this.heatId) return;
+    if ((m.h || 'h1') !== this.heatId || !Array.isArray(m.c)) return;
+    const N = v => Number.isFinite(+v) ? +v : 0; // lägesrapporter från nätet: bara siffror släpps in, så att en trasig rapport inte kan krascha racet
     for (const a of m.c) {
+      if (!Array.isArray(a)) continue;
       const c = this.cars.find(x => x.remote && x.nid === a[0]); if (!c) continue;
-      if (c.snap && m.t < c.snap.t) continue;
-      c.snap = { t: m.t, x: a[1], z: a[2], h: a[3], vx: a[4], vy: a[5], r: a[6], steer: a[7], prog: a[8], lat: a[9], i: a[10] }; c.seenT = Date.now();
-      const b = a[11]; c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0;
-      if (c.finished) c.finishT = a[12]; c.sanction = a[13] || ''; c.bestLap = a[14] || Infinity; c.sanctionT = a[15] || Infinity;
+      if (c.snap && N(m.t) < c.snap.t) continue;
+      c.snap = { t: N(m.t), x: N(a[1]), z: N(a[2]), h: N(a[3]), vx: N(a[4]), vy: N(a[5]), r: N(a[6]), steer: N(a[7]), prog: N(a[8]), lat: N(a[9]), i: N(a[10]) }; c.seenT = Date.now();
+      const b = N(a[11]); c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0;
+      if (c.finished) c.finishT = N(a[12]); c.sanction = escH(String(a[13] || '').slice(0, 16)); c.bestLap = N(a[14]) || Infinity; c.sanctionT = N(a[15]) || Infinity;
     }
   }
   // Fjärrbil: följ senaste lägesrapporten, framräknad med dess hastighet så att bilen inte hackar eller släpar efter
@@ -1900,7 +1904,7 @@ export class Race {
         const gapS = i === 0 ? 'ledare' : '+' + fmt(Math.max(0, (leaderProg - c.prog) * this.trk.ds / vRef), 1);
         const jTag = this.useJoker && c.jokerDone && !c.coneDown ? ' <b style="color:#34d399">L</b>' : '';
         const sTag = c.sanction ? ` <b style="color:#fb7185">${c.sanction}</b>` : '';
-        return `<div class="${c.isPlayer ? 'me' : ''}"><span class="lb-l"><em class="num">${i + 1}</em><i class="dot" style="background:${col}"></i>${c.name.split(' ')[0]}${jTag}${sTag}${c.lost ? ' <b style="color:#fbbf24" title="Tappad anslutning">📶</b>' : ''}</span><span>${c.lost ? 'väntar' : gapS}</span></div>`;
+        return `<div class="${c.isPlayer ? 'me' : ''}"><span class="lb-l"><em class="num">${i + 1}</em><i class="dot" style="background:${col}"></i>${escH(String(c.name).split(' ')[0])}${jTag}${sTag}${c.lost ? ' <b style="color:#fbbf24" title="Tappad anslutning">📶</b>' : ''}</span><span>${c.lost ? 'väntar' : gapS}</span></div>`;
       }).join('');
       if (myPos > 1) {
         const ahead = live[myPos - 2];

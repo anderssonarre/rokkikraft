@@ -12,10 +12,31 @@ export const makeCode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(M
 export const cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
 const rid = () => Math.random().toString(36).slice(2, 10);
 
+// ?broker=… får bara välja bland de kända mäklarna (en länk ska inte kunna koppla spelet till en främmande server)
 function brokers() {
-  try { const q = new URLSearchParams(location.search).get('broker'); if (q) return q.split(','); } catch (e) { }
+  try { const q = new URLSearchParams(location.search).get('broker'); if (q) { const L = q.split(',').filter(u => DEFAULT_BROKERS.includes(u)); if (L.length) return L; } } catch (e) { }
   return DEFAULT_BROKERS;
 }
+
+// ---------- skydd mot elak data från nätet ----------
+// Allt som kommer in via mäklarna kan vara skickat av vem som helst. Därför tvättas varje meddelande innan spelet ser det:
+// tecken som kan bli HTML/kod i sidan (< > " ' `) byts mot ofarliga lika-tecken, styrtecken tas bort, nycklar som
+// __proto__ släpps, och djup, längd och storlek begränsas. Då kan ett namn eller en chattrad aldrig köra kod hos någon annan.
+const SAFE = { '<': '‹', '>': '›', '"': '”', "'": '’', '`': '´' };
+export const clean = (v, n = 400) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, '').replace(/[<>"'`]/g, c => SAFE[c]).slice(0, n);
+const BADKEY = new Set(['__proto__', 'constructor', 'prototype']);
+export function scrub(v, d = 0) {
+  if (typeof v === 'string') return clean(v, 2000);
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  if (v === null || typeof v === 'boolean') return v;
+  if (d > 10) return null;
+  if (Array.isArray(v)) return v.slice(0, 5000).map(x => scrub(x, d + 1));
+  if (typeof v === 'object') { const o = {}; let n = 0; for (const k of Object.keys(v)) { if (BADKEY.has(k) || ++n > 400) continue; o[clean(k, 60)] = scrub(v[k], d + 1); } return o; }
+  return null;
+}
+const MAX_MSG = 256 * 1024, MAX_LIST = 3000; // största meddelande (byte) och största topplista/närvarolista
+const okId = v => typeof v === 'string' && /^[a-z0-9]{3,24}$/i.test(v);
+const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; };
 
 // ---------- minimal MQTT 3.1.1-klient (CONNECT, SUBSCRIBE, PUBLISH QoS 0, PING) ----------
 const str = s => { const b = enc.encode(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
@@ -64,7 +85,7 @@ class Mqtt {
       this.ws.send(packet(0x82, new Uint8Array([0, 1]), str(this.topic), new Uint8Array([0])));
       clearInterval(this.ping); const ws = this.ws; this.ping = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); }, 20000);
     } else if (type === 9) { this.open = true; this.retry = 0; this.onState(); } // SUBACK
-    else if (type === 3) { const tl = (body[0] << 8) | body[1]; try { this.onMsg(JSON.parse(dec.decode(body.subarray(2 + tl)))); } catch (e) { } }
+    else if (type === 3) { if (body.length > MAX_MSG) return; const tl = (body[0] << 8) | body[1]; try { this.onMsg(scrub(JSON.parse(dec.decode(body.subarray(2 + tl))))); } catch (e) { } } // tvättas innan spelet ser det
   }
   send(bytes) { if (this.open && this.ws.readyState === 1 && this.ws.bufferedAmount < 60000) this.ws.send(bytes); }
   close() { this.dead = true; clearInterval(this.ping); clearInterval(this.wd); try { window.removeEventListener('online', this.onl); window.removeEventListener('offline', this.offl); } catch (e) { } clearTimeout(this.rt); try { this.ws.close(); } catch (e) { } }
@@ -136,12 +157,12 @@ export class Room {
       case 'hi': if (this.isHost) {
         let e = this.members.find(x => x.id === m.f); const isNew = !e;
         if (isNew) { if (this.members.length >= 8) return; e = { id: m.f }; this.members.push(e); }
-        const ch = isNew || e.name !== m.name || (e.again || 0) !== (+m.again || 0) || JSON.stringify(e.car) !== JSON.stringify(m.car); e.name = String(m.name || 'Förare').slice(0, 24); e.car = m.car; e.again = +m.again || 0;
+        const ch = isNew || e.name !== m.name || (e.again || 0) !== (+m.again || 0) || JSON.stringify(e.car) !== JSON.stringify(m.car); e.name = clean(m.name || 'Förare', 24); e.car = m.car && typeof m.car === 'object' ? m.car : {}; e.again = +m.again || 0;
         if (ch) { this.sendRoom(); this.onChange(); }
       } break;
       case 'room': if (!this.isHost) {
         if (this.hostId && this.hostId !== m.f) return; // två värdar med samma kod: håll fast vid den första
-        this.hostId = m.f; this.hostSeen = Date.now(); this.cfg = m.cfg; this.members = m.m || [];
+        this.hostId = m.f; this.hostSeen = Date.now(); if (m.cfg && typeof m.cfg === 'object') this.cfg = m.cfg; this.members = (Array.isArray(m.m) ? m.m : []).filter(x => x && typeof x === 'object').slice(0, 8).map(x => ({ ...x, name: clean(x.name || 'Förare', 24) }));
         if (this.status === 'connecting' || this.status === 'notfound') { this.status = 'lobby'; this.send({ k: 'pg', t0: Date.now() }); }
         if (m.st === 'lobby' && this.status === 'race' && !this.race) this.status = 'lobby';
         if (m.ends) for (const [h, order] of Object.entries(m.ends)) { const L = this.live[h]; if (L && !L.done) { L.done = true; L.order = order; if (this.race && this.race.heatId === h) this.race.netEnd(order); if (this.onHeatEnd) this.onHeatEnd(h, order); } }
@@ -149,7 +170,7 @@ export class Room {
       } break;
       case 'pg': if (this.isHost) this.send({ k: 'po', to: m.f, t0: m.t0, ht: Date.now() }); break;
       case 'po': if (m.to === this.id) { const now = Date.now(), rtt = now - m.t0; if (rtt < this.rtt) { this.rtt = rtt; this.offset = m.ht - (m.t0 + now) / 2; } } break;
-      case 'start': if (m.f === this.hostId || this.isHost) {
+      case 'start': if ((m.f === this.hostId || this.isHost) && Array.isArray(m.grid)) {
         this.live[m.h] = { grid: m.grid, cfg: m.cfg, lead: m.lead, goAt: 0, ready: new Set(), done: false, t0: Date.now() };
         if (!this.isHost) this.status = 'race';
         if (m.grid.some(g => g.id === this.id) && this.onStart) this.onStart(m.h, m.grid, m.cfg, m.lead);
@@ -160,7 +181,7 @@ export class Room {
       case 's': if (this.race) this.race.netState(m); break;
       case 'end': { const L = this.live[m.h]; if (L && !L.done) { L.done = true; L.order = m.order; if (this.race && this.race.heatId === m.h) this.race.netEnd(m.order); if (this.onHeatEnd) this.onHeatEnd(m.h, m.order); this.onChange(); } } break;
       case 'cs': if (m.f === this.hostId) { this.champ = m.cs; this.onChange(); } break;
-      case 'chat': if (typeof m.t === 'string') { this.addChat(m.f, String(m.nm || 'Förare').slice(0, 20), m.t.slice(0, 80)); } break;
+      case 'chat': if (typeof m.t === 'string') { this.addChat(m.f, clean(m.nm || 'Förare', 20), clean(m.t, 80)); } break;
       case 'skip': if (this.isHost && this.onSkip) this.onSkip(m.f); break;
       case 'lobby': if (m.f === this.hostId) { this.status = 'lobby'; this.onChange(); } break;
       case 'bye':
@@ -210,9 +231,13 @@ export class Board {
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
-    if (!m || typeof m.id !== 'string' || typeof m.name !== 'string') return;
-    const old = this.list.get(m.id); if (old && old.t >= m.t) return;
-    this.list.set(m.id, { id: m.id.slice(0, 24), name: m.name.slice(0, 24), sec: +m.sec || 0, races: +m.races || 0, wins: +m.wins || 0, best: m.best && typeof m.best === 'object' ? m.best : {}, t: +m.t || 0 });
+    if (!m || !okId(m.id) || typeof m.name !== 'string') return;
+    const old = this.list.get(m.id); if (old && old.t >= m.t) return; if (!old && this.list.size >= MAX_LIST) return;
+    if (+m.t > Date.now() + 864e5) return; // tidsstämpel i framtiden = påhittad
+    // rimliga värden: speltid högst 10 år, vinster högst antalet lopp, banrekord 5 s – 1 h (orimligt snabba varv sorteras bort per bana i js/ui/top.js)
+    const best = {}; if (m.best && typeof m.best === 'object') for (const [k, t] of Object.entries(m.best).slice(0, 40)) if (/^[a-z0-9-]{2,30}$/.test(k) && +t > 5 && +t < 3600) best[k] = +t;
+    const races = Math.round(num(m.races, 0, 1e6));
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), sec: num(m.sec, 0, 3.2e8), races, wins: Math.round(num(m.wins, 0, races)), best, t: +m.t || 0 });
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
@@ -232,9 +257,9 @@ export class DayBoard {
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
-    if (!m || typeof m.id !== 'string' || typeof m.name !== 'string' || m.day !== this.day || !(+m.time > 5 && +m.time < 3600)) return;
-    const old = this.list.get(m.id); if (old && old.time <= +m.time) return;
-    this.list.set(m.id, { id: m.id.slice(0, 24), name: m.name.slice(0, 24), time: +m.time, best: +m.best || 0, tries: +m.tries || 1, car: String(m.car || '').slice(0, 30) });
+    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.day !== this.day || !(+m.time > 5 && +m.time < 3600)) return;
+    const old = this.list.get(m.id); if (old && old.time <= +m.time) return; if (!old && this.list.size >= MAX_LIST) return;
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), time: +m.time, best: num(m.best, 0, 3600), tries: Math.round(num(m.tries, 1, 1e5)), car: clean(m.car, 30) });
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
@@ -265,14 +290,16 @@ export class Presence {
   invite(ids, code, name) { if (!ids.length) return 0; this.pub('inv', { k: 'inv', to: ids.slice(0, 60), code, from: this.id, name, t: Date.now() }); return ids.length; }
   recv(m) {
     if (!m || typeof m !== 'object') return;
-    if (m.k === 'here' && typeof m.id === 'string' && m.id !== this.id) {
-      const had = this.list.get(m.id), p = { id: m.id.slice(0, 16), name: String(m.name || 'Förare').slice(0, 20), room: String(m.room || '').slice(0, 4), racing: !!m.racing, seen: Date.now() };
+    if (m.k === 'here' && okId(m.id) && m.id !== this.id) {
+      if (!this.list.has(m.id) && this.list.size >= MAX_LIST) return;
+      const had = this.list.get(m.id), p = { id: m.id.slice(0, 16), name: clean(m.name || 'Förare', 20), room: cleanCode(m.room), racing: !!m.racing, seen: Date.now() };
       this.list.set(m.id, p); if (!had || had.name !== p.name || had.room !== p.room || had.racing !== p.racing) this.onList();
     } else if (m.k === 'who' && m.id !== this.id) { clearTimeout(this.wt); this.wt = setTimeout(() => this.beat(), 200 + Math.random() * 800);
     } else if (m.k === 'bye' && this.list.delete(m.id)) this.onList();
     else if (m.k === 'inv' && Array.isArray(m.to) && m.to.includes(this.id) && m.from !== this.id && typeof m.code === 'string') {
       if (this.lastInv === m.from + m.code + m.t) return; this.lastInv = m.from + m.code + m.t; // samma inbjudan kan komma via flera mäklare
-      this.onInvite({ code: m.code.slice(0, 4).toUpperCase(), name: String(m.name || 'Någon').slice(0, 20) });
+      const code = cleanCode(m.code); if (code.length !== 4) return;
+      this.onInvite({ code, name: clean(m.name || 'Någon', 20) });
     }
   }
 }

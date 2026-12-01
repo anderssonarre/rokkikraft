@@ -122,5 +122,22 @@ for (const tr of D.TRACKS) {
     else { good(); console.log(`  ✓ ${tr.id.padEnd(13)} 2 varv ${race.t.toFixed(1)} s, utanför ${off.toFixed(1)} s`); }
   } catch (e) { bad(tr.id + ': ' + e.stack.split('\n').slice(0, 2).join(' ')); }
 }
+// Skydd mot elak data från nätet: allt som kommer via mäklarna tvättas (js/net.js scrub/clean)
+{
+  console.log('\nNätskydd');
+  const N = await import('../js/net.js');
+  const m = N.scrub(JSON.parse('{"k":"hi","name":"<svg/onload=alert(1)>","car":{"t":"a\\"b\'c`d"},"__proto__":{"x":1},"n":[1,"<b>"],"deep":' + '['.repeat(30) + ']'.repeat(30) + '}'));
+  const txt = JSON.stringify(m);
+  if (/[<>`]/.test(txt.replace(/\\"/g, '')) || /'/.test(txt)) bad('nätskydd: farliga tecken släpps igenom: ' + txt); else good();
+  if (Object.prototype.hasOwnProperty.call(m, '__proto__') || ({}).x) bad('nätskydd: __proto__ släpps igenom'); else good();
+  if (N.clean('a\u0000b<c', 3) !== 'ab‹') bad('nätskydd: clean() ' + N.clean('a\u0000b<c', 3)); else good();
+  const index = (await import('node:fs')).readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  if (!/http-equiv="Content-Security-Policy"[^>]*script-src 'self'/.test(index)) bad('index.html saknar säkerhetsregeln (Content-Security-Policy)'); else good();
+  if (/<script(?![^>]*\bsrc=)[^>]*>/.test(index)) bad('index.html har ett inbäddat skript – stoppas av säkerhetsregeln'); else good();
+  { const fs = await import('node:fs'), path = await import('node:path'), root = new URL('../js/', import.meta.url).pathname, hits = [];
+    const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const q = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'vendor' && f.name !== 'lang') walk(q); } else if (f.name.endsWith('.js') && /\son[a-z]+="/.test(fs.readFileSync(q, 'utf8'))) hits.push(f.name); } };
+    walk(root); if (hits.length) bad('onclick= o.d. i HTML-strängar stoppas av säkerhetsregeln: ' + hits.join(', ')); else good(); }
+  console.log('  ✓ tvätt av nätdata och säkerhetsregel');
+}
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);

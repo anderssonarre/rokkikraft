@@ -4,7 +4,7 @@ import { TYRES, TRACKS, SURF } from '../data.js';
 import { curve, carById, fuelById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
 import { S, save, activeCar } from '../state.js';
 import { getTrack } from '../track.js';
-import { Room, Presence, makeCode, cleanCode } from '../net.js';
+import { Room, Presence, makeCode, cleanCode, clean } from '../net.js';
 import { newChamp, simHeat, setResult, advance, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, A_TABLE, NORMAL_PRIZE } from '../champ.js';
 import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, toast } from './core.js';
 import { SETUP_UI } from './garage.js';
@@ -207,7 +207,7 @@ export function online() {
   seasonTick(room);
   const running = cs && !cs.all && !cs.done;
   let h = `<section class="panel">${head}
-      <div class="row"><input class="on-in link" readonly value="${esc(roomLink(room.code))}" onclick="this.select()"><button class="btn small" data-act="on-copy">${ON.copied ? '✓ Kopierad' : '📋 Kopiera länk'}</button></div>
+      <div class="row"><input class="on-in link" readonly value="${esc(roomLink(room.code))}" data-sel><button class="btn small" data-act="on-copy">${ON.copied ? '✓ Kopierad' : '📋 Kopiera länk'}</button></div>
       <p class="dim">${room.connected ? `Ansluten (${room.connected} server${room.connected > 1 ? 'ar' : ''}).` : '⚠ Ingen anslutning just nu – återansluter…'}</p></section>
     <section class="panel"><h2>Förare i rummet (${room.members.length}/8)</h2><table class="stats">
       ${room.members.map(m => `<tr><td><span class="dot" style="background:${hex(m.car?.paint || [.5, .5, .5])}"></span><b>${esc(m.name)}</b>${m.host ? ' · värd' : ''}${m.id === room.id ? ' · du' : ''}</td><td>#${esc(m.car?.num)} ${esc(m.car?.model)} · ${esc(m.car?.hp)} hk</td><td>${cs?.where?.[m.id] ? esc(cs.where[m.id]) : ''}</td></tr>`).join('')}</table>
@@ -269,9 +269,9 @@ export const ACT_ONLINE = {
   'inv-all'() { const r = ON.room; if (!PRES || !r) return; const ids = PRES.others().filter(p => p.room !== r.code).map(p => p.id); PRES.invite(ids, r.code, netName()); ids.forEach(id => (ON.invited ||= new Map()).set(id, Date.now())); toast(`📨 Inbjudan skickad till ${ids.length} spelare`); },
   'inv-no'() { U.invite = null; },
   'inv-join'() { const v = U.invite; U.invite = null; if (!v) return; if (!activeCar()) { toast('Du behöver en bil för att köra online.'); return; } if (ON.room) leaveRoom(); ON.code = v.code; U.view = 'online'; openRoom(v.code, false); window.scrollTo(0, 0); },
-  'on-create'() { const n = document.getElementById('onName'); if (n) { S.name = n.value.trim() || 'Du'; save(); } openRoom(makeCode(), true); },
+  'on-create'() { const n = document.getElementById('onName'); if (n) { S.name = clean(n.value.trim(), 18) || 'Du'; save(); } openRoom(makeCode(), true); },
   'on-join'() {
-    const n = document.getElementById('onName'); if (n) { S.name = n.value.trim() || 'Du'; save(); }
+    const n = document.getElementById('onName'); if (n) { S.name = clean(n.value.trim(), 18) || 'Du'; save(); }
     const code = cleanCode(document.getElementById('onCode')?.value || ON.code); ON.code = code;
     if (code.length !== 4) { toast('Rumskoden har fyra tecken.'); return; }
     openRoom(code, false);

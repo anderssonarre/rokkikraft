@@ -3,7 +3,7 @@
 import { TYRES, CAREER } from './data.js';
 import { formatCarNum } from './engine.js';
 import { S, save, activeCar, bodyOf } from './state.js';
-import { cleanCode } from './net.js';
+import { cleanCode, clean } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC } from './music.js';
 import { U, app, currentInsp, eur, paintOf, toast, topLevel } from './ui/core.js';
@@ -63,7 +63,7 @@ export const INP = {
   dead(v) { S.settings.binds = S.settings.binds || {}; S.settings.binds.dead = +v; save(); },
   'q-ai'(v) { U.quick.ai = +v; },
   num(v) { activeCar().num = Math.max(1, Math.min(999, Math.round(+v) || 1)); save(); return false; },
-  name(v) { S.name = v.trim() || 'Du'; save(); return false; },
+  name(v) { S.name = clean(v.trim(), 18) || 'Du'; save(); return false; },
   lambda(v) { activeCar().tune.lambda = +v; save(); }, ign(v) { activeCar().tune.ign = +v; save(); }, finalScale(v) { activeCar().tune.finalScale = +v; save(); }, bias(v) { activeCar().tune.bias = +v; save(); },
   vol(v) { S.settings.vol = +v; save(); },
   music(v) { S.settings.music = +v; save(); MUSIC.setVol(+v / 100); },
@@ -71,6 +71,7 @@ export const INP = {
 export function initUI() {
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
+  document.addEventListener('focusin', e => { if (e.target.matches?.('input[data-sel]')) e.target.select(); }); // markera rumslänken vid klick (ersätter onclick= som säkerhetsregeln stoppar)
   document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (!f) return; if (f(el.dataset.arg, el) !== false) render(); });
   document.addEventListener('change', e => { const gf = e.target.closest?.('[data-glb]'); if (gf) { glbUpload(gf.dataset.glb, gf.files?.[0]); return; } });
   document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (!el) return; if (el.dataset.in.startsWith('su:')) { const key = el.dataset.in.slice(3), cs = activeCar(), v = +el.value;
