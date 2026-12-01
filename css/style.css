@@ -446,3 +446,7 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 @media (max-width: 600px) { .gtabs.n3 { gap: 6px; } .gtabs.n3 .gtab { flex-direction: column; align-items: flex-start; gap: 4px; padding: 9px 10px; } .gtabs.n3 .gtab small { display: none; } .gtabs.n3 .gtab b { font-size: .98rem; line-height: 1.1; } .gtabs.n3 .gt-i { font-size: 1.3rem; } }
 .gtab { min-width: 0; } .gtab b { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .gtabs.n3 .gtab b { font-size: .86rem; letter-spacing: .03em; hyphens: auto; } }
+.gtabs.n4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .gtabs.n4 { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
+@media (max-width: 600px) { .gtabs.n4 .gtab { padding: 9px 11px; gap: 8px; } .gtabs.n4 .gtab small { display: none; } .gtabs.n4 .gtab b { font-size: .95rem; letter-spacing: .03em; } .gtabs.n4 .gt-i { font-size: 1.3rem; } }
+.gtab b { hyphens: auto; } @media (max-width: 600px) { .gtabs.n4 .gtab b { font-size: .86rem; } .gtabs.n4 .gt-i { font-size: 1.15rem; } }

@@ -2,7 +2,7 @@
 import { S, save, activeCar } from '../state.js';
 import { carById } from '../engine.js';
 import { manifest } from '../../graphics/assets/ModelLoader.js';
-import { U, app, currentInsp, esc, eur, paintOf, toast } from './core.js';
+import { U, app, currentInsp, esc, eur, paintOf, tabBar, toast } from './core.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
 import { City, TILES } from '../city.js';
@@ -10,7 +10,7 @@ import { formatCarNum } from '../engine.js';
 
 export function stadView() {
   const st = S.city || {}, car = carById(S.active), insp = currentInsp();
-  return `<section class="panel stad"><span class="kick">FRI KÖRNING</span><h1>Stadskörning</h1>
+  return tabBar('play', 'stad') + `<section class="panel stad"><span class="kick">FRI KÖRNING</span><h1>Stadskörning</h1>
     <p>Kör fritt runt i stan med <b>${esc(car.name)}</b>. Kör in i de färgade pelarna för att starta utmaningar som ger pengar:</p>
     <div class="achs">
       ${[['🏁', 'Stadsrace', '5–7 kontrollpunkter mot klockan – följ pilen'], ['📸', 'Fartkamera', 'Passera kameran i minst den angivna farten'],

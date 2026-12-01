@@ -7,7 +7,7 @@ import { S, save } from '../state.js';
 import { fmtTime } from '../race.js';
 import { DayBoard } from '../net.js';
 import { hash, mulberry } from '../gl.js';
-import { U, esc, eur, toast, TOD, WEATHER } from './core.js';
+import { U, esc, eur, tabBar, toast, TOD, WEATHER } from './core.js';
 import { startRace } from './tavling.js';
 import { pid, minLap } from './top.js';
 import { render } from '../ui.js';
@@ -38,7 +38,7 @@ export function dagView() {
   const c = dayCfg(), t = TRACKS.find(x => x.id === c.track), me = mine(), B = board(), list = B ? dayList(B, c) : [], myPos = list.findIndex(e => e.id === pid()) + 1;
   const w = (WEATHER.find(x => x[0] === c.weather) || WEATHER[0])[1], tod = (TOD.find(x => x[0] === c.tod) || TOD[1])[1];
   const left = (() => { const n = new Date(), h = new Date(n.toLocaleString('en-US', { timeZone: 'Europe/Helsinki' })), m = 24 * 60 - (h.getHours() * 60 + h.getMinutes()); return `${Math.floor(m / 60)} h ${m % 60} min`; })();
-  return `<section class="panel dag"><span class="kick">DAGENS UTMANING · ${c.day}</span><h1>${esc(t.name)}</h1>
+  return tabBar('play', 'dag') + `<section class="panel dag"><span class="kick">DAGENS UTMANING · ${c.day}</span><h1>${esc(t.name)}</h1>
     <p>Samma upplägg för alla spelare i dag. Alla kör <b>samma spec-bil</b>, så det är bara du som avgör. Kör hur många gånger du vill – ditt bästa resultat räknas. Nytt upplägg om ${left}.</p>
     <div class="pills"><div><span>Bana</span><b>${esc(t.name.split(/\s[–-]\s/)[0])}</b><small>${SURF[t.surface].name}</small></div>
       <div><span>Bil</span><b>Spec ${c.cm}</b><small>Mazda 626 · ${SPEC_CARS[c.cm].hp} hk</small></div>

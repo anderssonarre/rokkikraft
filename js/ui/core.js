@@ -51,7 +51,7 @@ export function dd(key, title, body, { open = false, sub = '', ico = '' } = {}) 
 export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp ${o.cls || ''}"${o.id ? ` id="${o.id}"` : ''}>${dd(key, title, body, o)}</section>`;
 // Flikar överst i vyer som hör ihop (Spela, Garage, Motorskola). Varje flik är en egen vy, så knapparna navigerar med 'go'.
 export const TABS = {
-  play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler']],
+  play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler'], ['dag', '📅', 'Dagens utmaning', 'Samma bana, bil och väder för alla'], ['stad', '🏙️', 'Stadskörning', 'Fri körning med utmaningar som ger pengar']],
   garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle']]; },
   skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
 };

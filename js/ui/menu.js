@@ -8,9 +8,7 @@ import { currentInsp, esc, eur, hex, paintOf, plate, topLevel } from './core.js'
 import { ON } from './online.js';
 import { statsPanel, xpPanel } from './tavling.js';
 import { introBanner } from './intro.js';
-import { today } from './dag.js';
 import { ACH, hasAch } from './prestationer.js';
-import { fmtTime } from '../race.js';
 import { LANGS, getLang } from '../i18n.js';
 
 // ---------- meny ----------
@@ -30,10 +28,8 @@ export function menu() {
       <div class="row langs" data-noi18n style="margin-top:10px;gap:6px">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}" title="${n}">${{ sv: '🇸🇪 SV', fi: '🇫🇮 FI', en: '🇬🇧 EN' }[k]}</button>`).join('')}</div></div>
     <div class="hero-r"><div id="menuShow" class="menu-show"></div><div class="hero-plate">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div>${bodyOf(cs) ? `<button class="dmg-tag" data-act="go" data-arg="garage">🔨 Karossen ${Math.round(bodyOf(cs).dmg)} % skadad – rikta i garaget</button>` : ''}</div></section>
     <nav class="mgrid">
-      ${btn('play', '🏁', `Nivå ${topLevel() + 1}/4`, 'Spela', 'Snabbstart eller karriär med kval, heat och finaler', 'c1')}
+      ${btn('play', '🏁', `Nivå ${topLevel() + 1}/4`, 'Spela', 'Snabbstart, karriär, dagens utmaning och stadskörning', 'c1')}
       ${btn('online', '🌐', ON.room ? `Rum ${ON.room.code}` : 'Rumskod', 'Online', 'Skapa eller gå med i rum och kör mot kompisar', 'c5')}
-      ${btn('stad', '🏙️', S.city?.earned ? `${eur(S.city.earned)} tjänat` : 'Ny!', 'Stadskörning', 'Fri körning i stan med utmaningar som ger pengar', 'c3')}
-      ${btn('dag', '📅', S.daily?.day === today() && S.daily.best ? '✓ ' + fmtTime(S.daily.best) : 'Ny i dag', 'Dagens utmaning', 'Samma bana, bil och väder för alla – egen topplista', 'c1')}
       ${btn('prest', '🏅', `${ACH.filter(a => hasAch(a[0])).length}/${ACH.length}`, 'Prestationer', 'Mål som ger pengar – vinn rent, jokern, alla banor …', 'c2')}
       ${btn('garage', '🔧', `${owned} ${owned === 1 ? 'bil' : 'bilar'} · ${parts} ${parts === 1 ? 'del' : 'delar'}`, 'Garage', 'Dina bilar och delar, besiktning, lack och trimning', 'c3')}
       ${btn('marknad', '🛒', `${CARS.length} bilar · ${Object.values(ENGINES).filter(e => e.reg).length} motorer`, 'Marknad', 'Köp bilar, motorer, växellådor och trimdelar', 'c1')}
