@@ -712,7 +712,7 @@ export function worldMesh(trk, quality = 1) {
     const fr = [p[0] + tx * 2.2 + nx * 1.05, 0.02, p[2] + tz * 2.2 + nz * 1.05];
     m.tube(fl, fr, 0.08, 0.08, [0.95, 0.95, 0.95, 1], 4);
   }
-  for (const idx of [0, trk.finishIdx || 0]) {
+  for (const idx of [trk.finishIdx || 0]) { // en enda start-/mållinje
     const hwi = hwAt(idx);
     for (let q = 0; q < 12; q++) for (let r = 0; r < 2; r++) {
       const la = -hwi + q * (2 * hwi / 12), lb = la + 2 * hwi / 12, c = (q + r) & 1 ? [0.96, 0.96, 0.96, 1] : [0.08, 0.08, 0.08, 1];

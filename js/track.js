@@ -167,7 +167,7 @@ function build(def) {
     verge: 4.5, X, Z, TX, TZ, NX, NZ, K, joker, bulge, bulgeF, outSign, w,
     lenJoker: Math.round(total - mainJLen + jLen),
     startChute: def.startChute || null,
-    finishIdx: def.finishFrac ? w(Math.round(def.finishFrac * n)) : 0,
+    finishIdx: 0, // start och mål är samma linje: index 0, där startrutorna står och där varven räknas (målportalen och mållinjen ritas här)
     posts: def.posts || [],
     buildings: def.buildings || [],
   };

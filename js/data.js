@@ -435,7 +435,6 @@ export const TRACKS = [
     // Lisälenkki: den raka innerrutten mellan post 5 och anslutningen före M (normalrutten är den yttre slingan förbi PL och post 6)
     customJoker: { startFrac: 0.7623, endFrac: 0.9069, side: 1, D: 18.5, w: 8.5, uShape: true, skew: -0.15 },
     startChute: { x0: -108, z0: 95, x1: -38, z1: 95, w: 13.5, surface: 'asfalt', label: 'L (KERÄILY)' },
-    finishFrac: 0.9436,
     posts: [
       { n: '1', x: 74, z: 90 }, { n: '2', x: 96, z: -10 }, { n: '3', x: 42, z: -82 },
       { n: '4', x: -42, z: -58 }, { n: '5', x: -102, z: 6 }, { n: 'PL', x: -60, z: 6 },
@@ -485,7 +484,6 @@ export const TRACKS = [
     // Sakkolenkki: Röd U-formad slinga som viker av inåt/söderut runt post 3. (mellan punkt 6 och 8)
     customJoker: { startFrac: 0.41, endFrac: 0.56, side: -1, D: 44.0, w: 11.0, uShape: true },
     startChute: { x0: -138, z0: 33, x1: -50, z1: 72, w: 18.0, surface: 'asfalt', label: 'L (ASFALTTI)' },
-    finishFrac: 0.0,
     posts: [
       { n: '1.', x: 90, z: 79 }, { n: '2.', x: 166, z: 39 }, { n: '3.', x: 72, z: 6 },
       { n: '4.', x: 20, z: -4 }, { n: '5.', x: -9, z: -55 }, { n: '6.', x: -53, z: -83 },
@@ -529,7 +527,6 @@ export const TRACKS = [
     ],
     customJoker: { startFrac: 0.78, endFrac: 0.92, side: 1, D: 18.0, w: 8.5, skew: 0 },
     startChute: { x0: 62, z0: -99, x1: -37, z1: -55, w: 16.0, surface: 'asfalt', label: 'LÄHTÖLAATTA (7 AUTOA)' },
-    finishFrac: 0.93,
     posts: [
       { n: '1', x: -74, z: -2 }, { n: '2', x: -78, z: 99 }, { n: '3', x: -44, z: 136 },
       { n: '4', x: -2, z: 14 }, { n: '5', x: 136, z: 55 }, { n: '6', x: 88, z: -23 },
@@ -575,7 +572,6 @@ export const TRACKS = [
       [   89,   -41, 15.0, 'grus'],
       [  113,   -13, 16.0, 'asfalt'],
     ],
-    finishFrac: 0.0,
     buildings: [
       { name: 'TUOMARITORNI (VALKOINEN)', x: 30, z: -10, sx: 6.5, sz: 6.5, sy: 7.5, col: [0.92, 0.94, 0.96, 1] },
       { name: 'VARIKKO', x: 175, z: -40, sx: 16, sz: 26, sy: 3.0, col: [0.75, 0.74, 0.70, 1] },
@@ -607,7 +603,7 @@ export const TRACKS = [
       [   60,   107, 14.0, 'grus'],
       [   78,   107, 14.0, 'grus'],
     ],
-    finishFrac: 0.975, customJoker: { startFrac: 0.80, endFrac: 0.915, side: -1, D: 14, w: 8.5, skew: 0 },
+    customJoker: { startFrac: 0.80, endFrac: 0.915, side: -1, D: 14, w: 8.5, skew: 0 },
   },
   {
     id: 'joutsa',
@@ -642,7 +638,6 @@ export const TRACKS = [
     // Röd SAKKOLENKKI uppe i nordöstra hörnet före post 1
     customJoker: { startFrac: 0.08, endFrac: 0.24, side: 1, D: 24.0, w: 9.5, skew: -0.15 },
     startChute: { x0: 28, z0: 123, x1: 56, z1: 46, w: 12.0, surface: 'asfalt', label: 'LÄHTÖ' },
-    finishFrac: 0.0,
     posts: [
       { n: '1', x: 31, z: -143 }, { n: '2', x: -61, z: -113 }, { n: '3', x: -66, z: -8 },
       { n: '4', x: -84, z: 95 }, { n: '5', x: -10, z: 110 }, { n: '6', x: 38, z: 23 },
@@ -699,7 +694,6 @@ export const TRACKS = [
     elev: [2, 2.5, 4.5, 8, 12, 16.5, 21.5, 21.5, 17, 11, 6, 2, 2.5, 7, 10.5, 13, 14, 11, 7, 5, 4, 3, 2.5, 2],
     customJoker: { startFrac: 0.72, endFrac: 0.87, side: 1, D: 22.0, w: 9.5, skew: 0.1 },
     startChute: { x0: -97, z0: 132, x1: -97, z1: 82, w: 18.0, surface: 'asfalt', label: 'LÄHTÖ (18 M)' },
-    finishFrac: 0.0,
     posts: [
       { n: '1', x: -80, z: -54 }, { n: '2', x: 5, z: -104 }, { n: '3', x: 74, z: -115 },
       { n: '4', x: 94, z: -5 }, { n: '5', x: 57, z: 104 }, { n: '6', x: 13, z: -55 }, { n: '7', x: -13, z: 68 },
@@ -736,7 +730,7 @@ export const TRACKS = [
       [  100,   -31, 12.5, 'grus'],
       [   86,   -55, 12.5, 'grus'],
     ],
-    finishFrac: 0.0, customJoker: { startFrac: 0.13, endFrac: 0.27, side: -1, D: 18, w: 8.5, skew: 0 },
+    customJoker: { startFrac: 0.13, endFrac: 0.27, side: -1, D: 18, w: 8.5, skew: 0 },
     buildings: [
       { name: 'TUOMARIT', x: -40, z: -68, sx: 7, sz: 6, sy: 5.0, col: [0.85, 0.86, 0.88, 1] },
       { name: 'HALLI', x: 0, z: 25, sx: 110, sz: 80, sy: 9.0, col: [0.62, 0.64, 0.66, 1] },
@@ -781,7 +775,6 @@ export const TRACKS = [
     // Lisälenkki runt ap (innanför post 1 i mitten av banan)
     customJoker: { startFrac: 0.62, endFrac: 0.76, side: -1, D: 24.0, w: 9.5, uShape: true },
     startChute: { x0: -32, z0: -102, x1: -63, z1: -62, w: 15.0, surface: 'asfalt', label: '50 M LÄHTÖLIITTYMÄ' },
-    finishFrac: 0.79,
     posts: [
       { n: '1', x: -100, z: -10 }, { n: '2', x: -107, z: 88 }, { n: '3', x: -80, z: 173 },
       { n: '4', x: -19, z: 112 }, { n: '5', x: 136, z: 34 }, { n: '6', x: 173, z: 7 },
@@ -822,7 +815,7 @@ export const TRACKS = [
       [   91,   -22, 14.0, 'asfalt'],
       [  127,   -13, 14.0, 'asfalt'],
     ],
-    finishFrac: 0.06, customJoker: { startFrac: 0.905, endFrac: 0.965, side: 1, D: 10, w: 8, skew: 0 },
+    customJoker: { startFrac: 0.905, endFrac: 0.965, side: 1, D: 10, w: 8, skew: 0 },
   },
   {
     id: 'akaa',
@@ -856,7 +849,6 @@ export const TRACKS = [
     ],
     // Lisälenkki på insidan av inre östra benet mellan post 3 och 4 (enligt Arvids ritning)
     customJoker: { startFrac: 0.605, endFrac: 0.675, side: 1, D: 14.0, w: 8.5, skew: 0 },
-    finishFrac: 0.0,
     posts: [
       { n: '1', x: -93, z: -17 }, { n: '2', x: -62, z: 116 }, { n: '3', x: -15, z: -41 },
       { n: '4', x: 74, z: 23 }, { n: '5', x: 101, z: -41 }, { n: '6', x: 12, z: -80 },
@@ -899,7 +891,6 @@ export const TRACKS = [
       [   89,   -41, 15.0, 'is'],
       [  113,   -13, 16.0, 'is'],
     ],
-    finishFrac: 0.0,
     buildings: [
       { name: 'TUOMARITORNI (VALKOINEN)', x: 30, z: -10, sx: 6.5, sz: 6.5, sy: 7.5, col: [0.92, 0.94, 0.96, 1] },
       { name: 'VARIKKO', x: 175, z: -40, sx: 16, sz: 26, sy: 3.0, col: [0.75, 0.74, 0.70, 1] },
@@ -937,7 +928,6 @@ export const TRACKS = [
     ],
     customJoker: { startFrac: 0.41, endFrac: 0.56, side: -1, D: 44.0, w: 11.0, uShape: true },
     startChute: { x0: -138, z0: 33, x1: -50, z1: 72, w: 18.0, surface: 'is', label: 'L (JÄÄ)' },
-    finishFrac: 0.0,
     posts: [
       { n: '1.', x: 90, z: 79 }, { n: '2.', x: 166, z: 39 }, { n: '3.', x: 72, z: 6 },
       { n: '4.', x: 20, z: -4 }, { n: '5.', x: -9, z: -55 }, { n: '6.', x: -53, z: -83 },
