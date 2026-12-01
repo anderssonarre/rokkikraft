@@ -416,3 +416,29 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 
 /* drivlineregistret: små etiketter på motor- och lådkort */
 .card .tag { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 7px; border-radius: 999px; border: 1px solid #ffd23f66; background: #ffd23f14; color: var(--hi); font: 700 11px var(--mono); }
+/* garagets flikar (Garage / Marknad) */
+.gtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gtab { appearance: none; cursor: pointer; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; font: inherit; transition: border-color .15s, background .15s; }
+.gtab:hover { border-color: #4a554e; } .gtab .gt-i { font-size: 1.6rem; line-height: 1; } .gtab .gt-t { display: flex; flex-direction: column; min-width: 0; }
+.gtab b { font: 800 1.3rem var(--cond); letter-spacing: .06em; text-transform: uppercase; } .gtab small { color: var(--dim); font-size: .8rem; line-height: 1.25; }
+.gtab.on { border-color: var(--hi); background: linear-gradient(120deg, rgba(255,212,0,.13), rgba(255,212,0,.03)); box-shadow: inset 0 0 0 1px var(--hi); } .gtab.on b { color: var(--hi); }
+/* utfällbara rubriker (dropdown-flikar) */
+.dd-h { appearance: none; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); background: none; border: 0; padding: 0; font: inherit; }
+.dd-i { font-size: 1.35rem; line-height: 1; flex: none; } .dd-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dd-t b { font: 800 1.25rem var(--cond); letter-spacing: .06em; text-transform: uppercase; line-height: 1.15; } .dd-t small { color: var(--dim); font: .78rem var(--mono); }
+.dd-c { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); display: grid; place-items: center; font-style: normal; transition: transform .2s, border-color .15s; }
+.dd-c::before { content: ''; width: 8px; height: 8px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.dd-h:hover .dd-c { border-color: var(--hi); } .dd.open > .dd-h .dd-c { transform: rotate(180deg); border-color: var(--hi); } .dd.open > .dd-h .dd-c::before { border-color: var(--hi); }
+.panel.ddp { padding: 0; } .ddp > .dd > .dd-h { padding: 16px 18px; border-radius: var(--r); } .ddp > .dd > .dd-b { padding: 0 18px 18px; }
+.ddp > .dd.open > .dd-h { border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; margin-bottom: 14px; }
+.dd .dd { background: rgba(0,0,0,.2); border: 1px solid var(--line); border-radius: 14px; margin-top: 10px; } .dd .dd > .dd-h { padding: 11px 14px; } .dd .dd > .dd-b { padding: 4px 14px 14px; }
+.dd .dd .dd-t b { font-size: 1.02rem; } .dd .dd .dd-c { width: 28px; height: 28px; } .dd .dd.open { border-color: #4a554e; }
+/* Mina bilar: bara bilarna man äger, med delarna i en utfällbar lista */
+.ocars { display: grid; gap: 10px; } .ocar { background: var(--panel2); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; } .ocar.sel { border-color: var(--hi); box-shadow: inset 0 0 0 1px var(--hi); }
+.oc-h { display: flex; align-items: center; gap: 12px; } .oc-sw { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--c); border: 2px solid rgba(255,255,255,.18); }
+.oc-n { flex: 1; min-width: 0; display: flex; flex-direction: column; } .oc-n b { font: 800 1.15rem var(--cond); letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; } .oc-n small { color: var(--dim); font: .78rem var(--mono); }
+.oc-on { font: 700 .72rem var(--mono); letter-spacing: .14em; color: #111; background: var(--hi); border-radius: 6px; padding: .3em .6em; }
+.ocar .dd { margin-top: 10px; } table.stats.parts td { vertical-align: middle; } table.stats.parts td:first-child { width: 34%; } table.stats.parts .btn.small { padding: .3em .7em; font-size: .75rem; margin-left: 6px; }
+@media (max-width: 600px) { .gtab { padding: 10px 12px; gap: 8px; } .gtab b { font-size: 1.1rem; } .gtab small { font-size: .72rem; } .ddp > .dd > .dd-h { padding: 14px; } .ddp > .dd > .dd-b { padding: 0 14px 14px; } table.stats.parts td:first-child { width: 40%; } }
+.dd-i .lv-n { font: 800 1rem var(--cond); font-style: normal; display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; background: var(--hi); color: #111; border-radius: 8px; } .level.locked .dd-i .lv-n { background: var(--panel2); }
+.ocar > .dd { border-top: 1px solid var(--line); padding-top: 10px; } .ocar > .dd > .dd-h .dd-t b { font-size: 1rem; } .ocar > .dd > .dd-h .dd-c { width: 28px; height: 28px; } .ocar > .dd > .dd-b { margin-top: 8px; }

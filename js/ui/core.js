@@ -42,3 +42,10 @@ export const plate = (numStr, col, bw = 'wb') => {
 export function stats() { if (!S.stats) S.stats = { sec: 0, races: 0, wins: 0, tracks: {} }; return S.stats; }
 export const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const netName = () => (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 20);
+// Utfällbara rubriker (dropdown-flikar) för menyer med mycket innehåll. Öppet/stängt sparas i U.dd så att läget står kvar när sidan
+// ritas om, och innehållet byggs bara när rubriken är öppen (body kan vara en funktion). Knappen växlar via åtgärden 'dd' i js/ui.js.
+export function dd(key, title, body, { open = false, sub = '', ico = '' } = {}) {
+  const o = U.dd?.[key] ?? open;
+  return `<div class="dd ${o ? 'open' : ''}"><button class="dd-h" data-act="dd" data-arg="${key}" aria-expanded="${o}">${ico ? `<span class="dd-i">${ico}</span>` : ''}<span class="dd-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="dd-c" aria-hidden="true"></i></button>${o ? `<div class="dd-b">${typeof body === 'function' ? body() : body}</div>` : ''}</div>`;
+}
+export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp ${o.cls || ''}"${o.id ? ` id="${o.id}"` : ''}>${dd(key, title, body, o)}</section>`;

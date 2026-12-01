@@ -1,6 +1,6 @@
 // Huvudmenyn.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { KOMP } from '../data.js';
+import { KOMP, CARS, ENGINES } from '../data.js';
 import { curve, carById, fuelById, fmt, formatCarNum } from '../engine.js';
 import { S, activeCar, bodyOf } from '../state.js';
 import { LESSONS } from '../motorskola.js';
@@ -37,7 +37,8 @@ export function menu() {
       ${btn('dag', '📅', S.daily?.day === today() && S.daily.best ? '✓ ' + fmtTime(S.daily.best) : 'Ny i dag', 'Dagens utmaning', 'Samma bana, bil och väder för alla – egen topplista', 'c1')}
       ${btn('prest', '🏅', `${ACH.filter(a => hasAch(a[0])).length}/${ACH.length}`, 'Prestationer', 'Mål som ger pengar – vinn rent, jokern, alla banor …', 'c2')}
       ${btn('karriar', '🏆', `Nivå ${topLevel() + 1}/4`, 'Karriär', 'Mästerskap med kval, heat och finaler', 'c2')}
-      ${btn('garage', '🔧', `${owned} bilar · ${parts} delar`, 'Garage', 'Bilar, motorer, inställningar och däck', 'c3')}
+      ${btn('garage', '🔧', `${owned} bilar · ${parts} delar`, 'Garage', 'Dina bilar och delarna i dem, besiktning och lack', 'c3')}
+      ${btn('marknad', '🛒', `${CARS.length} bilar · ${Object.values(ENGINES).filter(e => e.reg).length} motorer`, 'Marknad', 'Köp bilar, motorer, växellådor och trimdelar', 'c1')}
       ${btn('settings', '⚙️', 'System', 'Inställningar', 'Kontroller, ljud, grafik och upplösning', 'c6')}
       ${btn('name', '✏️', esc(S.name || 'Du'), 'Byt namn', 'Namnet syns i resultat, online och topplistan', 'c4')}
       ${btn('top', '🌍', 'Alla spelare', 'Global topplista', 'Speltid, lopp och segrar för alla som spelar', 'c5')}

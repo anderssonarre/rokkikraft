@@ -4,7 +4,7 @@ import { CODES, MARKS, KOMP } from '../data.js';
 import { S, save, reset } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
-import { U, toast } from './core.js';
+import { U, ddPanel, toast } from './core.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
@@ -62,7 +62,7 @@ export function settings() {
     <p class="dim">Banan och det närmaste runt bilen hålls skarpt medan skogen och kullarna runt banan blir mjukt suddiga, som i ett kameraobjektiv. Kostar lite prestanda – stäng av om det hackar på mobilen.</p></section>
   <section class="panel"><h2>Upplösning</h2><div class="row">${[['auto', 'Auto (skärmens)'], ['1440', '1440p'], ['1080', '1080p'], ['720', '720p'], ['540', '540p']].map(q => `<button class="chip s ${(st.res || 'auto') === q[0] ? 'on' : ''}" data-act="res" data-arg="${q[0]}">${q[1]}</button>`).join('')}</div><p class="dim">Hur många bildrader 3D-vyn renderas med. Lägre ger högre bildfrekvens, högre ger skarpare bild. HUD:en påverkas inte.</p></section>
   <section class="panel"><h2>Pekskärmskontroller</h2><div class="row">${[['auto', 'Auto'], ['on', 'På'], ['off', 'Av']].map(q => `<button class="chip s ${st.touch === q[0] ? 'on' : ''}" data-act="touch" data-arg="${q[0]}">${q[1]}</button>`).join('')}</div></section>
-  <section class="panel"><h2>Realism</h2><div class="row"><span class="lbl">Mekaniska skador</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.mechDmg !== false) === v ? 'on' : ''}" data-act="mechdmg" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
+  ${ddPanel('s-real', 'Realism', `<div class="row"><span class="lbl">Mekaniska skador</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.mechDmg !== false) === v ? 'on' : ''}" data-act="mechdmg" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <div class="row"><span class="lbl">Mjukkroppsfysik (BeamNG-läge)</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${!!st.softBody === v ? 'on' : ''}" data-act="softbody" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <p class="dim">BeamNG-läge: varje bils kaross är ett nät av noder och balkar som böjs permanent vid smällar. Hela bilen deformeras där den träffas, och skadorna påverkar körningen: sneda hjul gör att bilen drar åt det skadade hållet, intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret. Av = som förut.</p>
     <div class="row"><span class="lbl">Extrem bilfysik</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.xphys !== false) === v ? 'on' : ''}" data-act="xphys" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
@@ -72,16 +72,16 @@ export function settings() {
     <p class="dim">Alla bilar lämnar hjulspår som ligger kvar på banan till nästa lopp. Varje passage gör spåren lite djupare – mest på grus och i regn, lite på is, inga fåror på asfalt. I djupa spår sjunker bilen ner och hålls kvar, så att du kan köra lite hårdare genom kurvan. Spåren jämnas ut av sig själva på några dygn, eller direkt med hyveln.</p>
     <div class="row"><span class="lbl">Avancerad däckmodell</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${!!st.tyreModel === v ? 'on' : ''}" data-act="tyremodel" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div>
     <p class="dim">Avancerad däckmodell: kalla däck (under ca 58 °C, t.ex. första sekunderna) och överhettade däck (över ca 98 °C) greppar sämre, lågt däcktryck värmer däcken snabbare och heta bromsar bleknar. Se däcktemperaturerna i telemetrin [T]. Av = som förut.</p>
-    <p class="dim">Hårda smällar kan skada styrningen (ett hjul blir snett och bilen drar åt ena hållet) och växellådan (högsta växeln försvinner, växlingarna blir långsammare). Lagas i depån. Oskadad bil kör exakt som vanligt.</p></section>
+    <p class="dim">Hårda smällar kan skada styrningen (ett hjul blir snett och bilen drar åt ena hållet) och växellådan (högsta växeln försvinner, växlingarna blir långsammare). Lagas i depån. Oskadad bil kör exakt som vanligt.</p>`, { ico: '🧪', sub: 'Skador, mjukkroppsfysik, extrem bilfysik, formation, hjulspår och däckmodell' })}
   ${controlsPanel()}
-  <section class="panel"><h2>Sparning</h2><p class="dim">Pengar, bilar, delar, katsastuskortti, varningar och resultat sparas lokalt i webbläsaren – bara på den här enheten och adressen.</p>
+  ${ddPanel('s-save', 'Sparning', `<p class="dim">Pengar, bilar, delar, katsastuskortti, varningar och resultat sparas lokalt i webbläsaren – bara på den här enheten och adressen.</p>
     <h3>Flytta sparningen</h3><p class="dim">Exportera ger en kod. Kopiera den och klistra in den under Importera i den andra webbläsaren (annan mobil, dator eller ny adress). Egna uppladdade 3D-modeller följer inte med.</p>
     <div class="row"><button class="btn small" data-act="save-export">📤 Exportera sparning</button>${U.saveCode ? `<button class="btn small ghost" data-act="save-copy">📋 Kopiera koden</button>` : ''}</div>
     ${U.saveCode ? `<textarea class="txt savecode" id="saveOut" readonly rows="4" style="width:100%;font:12px monospace;word-break:break-all">${U.saveCode}</textarea>` : ''}
     <div class="row"><textarea class="txt savecode" id="saveIn" rows="3" placeholder="Klistra in sparkoden här (börjar med RK1:)" style="width:100%;font:12px monospace" autocomplete="off" autocapitalize="off" spellcheck="false">${(U.importVal || '').replace(/</g, '&lt;')}</textarea></div>
     <div class="row"><button class="btn small" data-act="save-import">📥 Importera sparning</button></div>
     <p class="dim">Importera ersätter sparningen på den här enheten.</p>
-    <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div></section>`;
+    <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div>`, { ico: '💾', sub: 'Exportera, importera eller återställ sparningen' })}`;
 }
 // ---------- kontroller ----------
 export const keyName = c => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '').replace('Left', ' V').replace('Right', ' H').replace('Up', '↑').replace('Down', '↓').replace('Space', 'Mellanslag').replace('Escape', 'Esc').replace('Control', 'Ctrl');
@@ -89,12 +89,12 @@ export const padCode = c => !c ? '–' : c[0] === 'b' ? 'Knapp ' + c.slice(1) : 
 export function controlsPanel() {
   const B = binds(S.settings), gp = getPad(), dev = isWheel(gp) ? 'wheel' : 'pad', cap = U.capture;
   const capBtn = (kind, a) => cap && cap.kind === kind && cap.a === a ? '<b class="cap">Tryck nu…</b>' : `<button class="btn small ghost" data-act="bind" data-arg="${kind}:${a}">Ändra</button>`;
-  return `<section class="panel"><h2>Kontroller</h2>
+  return ddPanel('s-ctl', 'Kontroller', `
     <p class="dim">${gp ? `Ansluten: <b>${padName(gp)}</b> <small>(${gp.id.slice(0, 60)})</small>` : 'Ingen handkontroll eller ratt hittad – anslut och tryck på en knapp (webbläsaren visar den först efter en knapptryckning).'} Tangentbord, PS4-handkontroll och ratt med pedaler fungerar samtidigt. Gas, broms, koppling, styrning och växling är separata funktioner.</p>
     <table class="stats ctl"><tr><th>Funktion</th><th>Tangentbord</th><th></th><th>${dev === 'wheel' ? 'Ratt & pedaler' : 'Handkontroll'}</th><th></th></tr>
     ${ACTIONS.map(([a, n]) => `<tr><td>${n}</td><td>${(B.key[a] || []).map(keyName).join(', ') || '–'}</td><td>${capBtn('key', a)}</td><td>${padCode(B[dev][a])}${dev === 'wheel' && B.wheelInv[a] ? ' (pedal)' : ''}</td><td>${capBtn(dev, a)}</td></tr>`).join('')}</table>
     <div class="row"><span class="lbl">Dödzon ${Math.round(B.dead * 100)} %</span><input type="range" min="0" max="0.25" step="0.01" value="${B.dead}" data-in="dead"><button class="btn small ghost" data-act="bind-reset">Återställ standard</button></div>
-    <p class="dim">Tips: för pedaler som står på +1 när de är släppta – välj "Ändra" och tryck ner pedalen helt, så känner spelet av riktningen automatiskt.</p></section>`;
+    <p class="dim">Tips: för pedaler som står på +1 när de är släppta – välj "Ändra" och tryck ner pedalen helt, så känner spelet av riktningen automatiskt.</p>`, { open: !!U.capture, ico: '🎮', sub: 'Tangentbord, handkontroll och ratt – byt knappar' });
 }
 export const ACT_KOMP = {
   bind(a) {

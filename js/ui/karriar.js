@@ -5,7 +5,7 @@ import { carById } from '../engine.js';
 import { S } from '../state.js';
 import { getTrack } from '../track.js';
 import { fmtTime } from '../race.js';
-import { TOD, U, WEATHER, currentInsp, eur, levelOpen, levelPts } from './core.js';
+import { TOD, U, WEATHER, currentInsp, ddPanel, eur, levelOpen, levelPts, topLevel } from './core.js';
 import { sponsorPanel } from './garage.js';
 import { carModeRow, champCfg } from './tavling.js';
 
@@ -84,14 +84,14 @@ export function careerLevels(insp, rules) {
   const ok = insp.ok || !!champCfg().cm; let h = '';
   CAREER.forEach((L, li) => {
     const open = levelOpen(li), pts = levelPts(li), laps = Math.max(rules.minLaps, L.id === 'mestari' ? 3 : rules.minLaps);
-    h += `<section class="panel level ${open ? '' : 'locked'}"><div class="lv-head"><h2><i>${li + 1}</i>${L.name}</h2><span>${L.sub} · ${pts} p</span></div>
-      ${open ? '' : `<p class="dim">Låses upp med ${L.need} poäng i ${CAREER[li - 1].name} (du har ${levelPts(li - 1)}).</p>`}
+    const done = L.events.filter(e => S.career.res[e.id]).length;
+    h += ddPanel('lv:' + L.id, L.name, () => `${open ? '' : `<p class="dim">Låses upp med ${L.need} poäng i ${CAREER[li - 1].name} (du har ${levelPts(li - 1)}).</p>`}
       <div class="evs">${L.events.map(e => {
         const t = TRACKS.find(x => x.id === e.track), r = S.career.res[e.id];
         return `<div class="ev"><div><b>${e.name}</b><small>${t.name} · ${SURF[t.surface].name.split(' ')[0]} · ${rules.name} (${laps} varv${rules.joker ? ' + lisälenkki' : ''}) · Avgift ${S.vouchers > 0 ? '0 € (kuitti)' : eur(rules.fee)} · A-seger ${eur(L.prize)}</small></div>
           <span class="ev-res ${r ? 'done' : ''}">${r ? (r.final === 'out' ? 'Utslagen' : r.final === 'DQ' ? 'Hylky (0 p)' : `${r.final}-final ${r.pos}:a`) + ` · ${r.pts} p` : 'Ej körd'}</span>
           ${open ? `<button class="btn small" data-act="ev-start" data-arg="${li}:${e.id}" ${ok && !S.lippumies && (S.money >= rules.fee || S.vouchers > 0) ? '' : 'disabled'}>Anmäl (${S.vouchers > 0 ? 'Kuitti' : eur(rules.fee)})</button>` : '<span class="lock">LÅST</span>'}</div>`;
-      }).join('')}</div></section>`;
+      }).join('')}</div>`, { open: li === topLevel(), cls: `level ${open ? '' : 'locked'}`, ico: `<i class="lv-n">${open ? li + 1 : '🔒'}</i>`, sub: `${L.sub} · ${pts} p · ${done}/${L.events.length} körda` });
   });
   return h;
 }
