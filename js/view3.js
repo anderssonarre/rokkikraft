@@ -100,6 +100,21 @@ function glowTex() {
 }
 // Delade detaljmaterial för bilarna (skapas en gång)
 let _det = null;
+// Däck med rundad profil runt axeln z (hjulets lokala system, radie 0,31, bredd 0,21): grupp 0 = slitbanan (mönstertexturen), grupp 1 = sidoväggarna
+function tyreGeo(THREE) {
+  const P = [[0.197, -0.097], [0.222, -0.106], [0.252, -0.112], [0.281, -0.108], [0.299, -0.096], [0.308, -0.082], [0.311, -0.05], [0.312, 0], [0.311, 0.05], [0.308, 0.082], [0.299, 0.096], [0.281, 0.108], [0.252, 0.112], [0.222, 0.106], [0.197, 0.097]];
+  const tread = j => j >= 5 && j < 9, S = 48, pos = [], nor = [], uv = [], idx = [];
+  const N = P.map((p, j) => { const a = P[Math.max(0, j - 1)], b = P[Math.min(P.length - 1, j + 1)], tr = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tr, tz); return [tz / l, -tr / l]; }); // utåtriktad normal i (r, z)
+  for (let j = 0; j < P.length; j++) for (let i = 0; i <= S; i++) { const a = i / S * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), [r, z] = P[j], [nr, nz] = N[j];
+    pos.push(r * c, r * s, z); nor.push(nr * c, nr * s, nz); uv.push(i / S, Math.min(1, Math.max(0, (P[j][1] + 0.082) / 0.164))); }
+  const g = new THREE.BufferGeometry(); let start = 0;
+  for (const want of [true, false]) { const n0 = idx.length;
+    for (let j = 0; j < P.length - 1; j++) { if (tread(j) !== want) continue; for (let i = 0; i < S; i++) { const a = j * (S + 1) + i, b = a + S + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } }
+    g.addGroup(start, idx.length - n0, want ? 0 : 1); start = idx.length; }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const disc = new THREE.CylinderGeometry(0.15, 0.15, 0.022, 28); disc.rotateX(Math.PI / 2);
+  return { tyre: g, disc };
+}
 function detMats() { const THREE = T(); if (_det) return _det;
   const tread = canvasTex(64, 16, (g, w, h) => { g.fillStyle = '#151517'; g.fillRect(0, 0, w, h); g.fillStyle = '#2c2c30'; for (let x = 0; x < w; x += 8) { g.fillRect(x, 0, 4, h * 0.45); g.fillRect(x + 4, h * 0.55, 4, h * 0.45); } });
   tread.wrapS = THREE.RepeatWrapping; tread.repeat.set(4, 1);
@@ -746,9 +761,10 @@ export class View3 {
         lv.forEach((ms, l) => { const g = new THREE.Group(); for (const m of ms) g.add(new THREE.Mesh(m.geometry, _rimM[m.name.startsWith('spoke') ? 0 : 1])); lod.addLevel(g, l ? 16 : 0); });
         lod.scale.set(0.674, 0.674, 0.6); if (w.piv.position.z < 0) lod.rotation.y = Math.PI; // utsidan utåt på båda sidor
         for (const ch of w.wh.children) if (ch !== w.tyre) ch.visible = false; lod.userData.rim = 1; w.wh.add(lod);
-        // däcket får ett hål i sidorna (öppen slitbana + sidoväggar som ringar) så att fälgen syns
-        const T0 = w.tyre, side = Array.isArray(T0.material) ? T0.material[1] : T0.material; _tyreG ||= { band: new THREE.CylinderGeometry(0.31, 0.31, 0.21, 24, 1, true), ring: new THREE.RingGeometry(0.196, 0.31, 28, 1) };
-        T0.geometry = _tyreG.band; for (const sd of [1, -1]) { const rg = new THREE.Mesh(_tyreG.ring, side); rg.position.z = sd * 0.105; if (sd < 0) rg.rotation.y = Math.PI; rg.castShadow = true; w.wh.add(rg); } } }).catch(() => { });
+        // riktigt däck runt fälgen: rundad profil (utbuktande sidoväggar, rundade axlar) + bromsskiva bakom ekrarna
+        _tyreG ||= tyreGeo(THREE); const T0 = w.tyre; T0.geometry = _tyreG.tyre; T0.rotation.x = 0;
+        _rimM[2] ||= new THREE.MeshStandardMaterial({ color: 0x74777c, metalness: 0.4, roughness: 0.45 });
+        const disc = new THREE.Mesh(_tyreG.disc, _rimM[2]); disc.position.z = w.piv.position.z < 0 ? 0.06 : -0.06; w.wh.add(disc); } }).catch(() => { });
     G.userData.wheels = wheels; G.userData.frontWheels = frontWheels; G.userData.rearWheels = rearWheels;
     G.userData.brakeGlow = { discF: brakeDiscMatF, discR: brakeDiscMatR, haloF: brakeHaloMatF, haloR: brakeHaloMatR };
     const bm = opt.bars ? steel : dark; for (const [x, s] of [[hF + 0.02, 1], [-hR - 0.02, -1]]) { const br = st.bigBumper ? 0.13 : 0.1; const b = new THREE.Mesh(new THREE.CylinderGeometry(br, br, W - 0.16, 14), st.bigBumper && !opt.bars ? dark : bm); b.rotation.x = Math.PI / 2; b.scale.set(0.85, 1, 1); b.position.set(x + Math.sign(x) * (st.bigBumper ? 0.06 : 0), 0.42, 0); G.add(b);
@@ -955,10 +971,9 @@ export class View3 {
     const droop = Math.min(0.11, airY * 0.32), X = car?.X;
     for (const w of U.wheels) {
       w.wh.rotation.z = -wheelAng;
-      if (X) { // extrem fysik: varje hjul följer sitt eget gupp/spår och hänger fritt i luften; däcket trycks ihop under last och lutar av sidokraften
+      if (X) { // extrem fysik: varje hjul följer sitt eget gupp/spår och hänger fritt i luften
         const k = (w.front ? 0 : 2) + (w.piv.position.z > 0 ? 1 : 0), xs = k < 2 ? X.a : -X.b, ys = k & 1 ? X.tw / 2 : -X.tw / 2, r0 = w.baseY ?? 0.31;
-        const sq = Math.max(-0.015, Math.min(0.05, (X.F[k] / X.Fs[k] - 1) * 0.03));
-        w.piv.position.y = r0 + X.h + X.p * xs + X.r * ys + X.d[k] - r0 * sq; w.piv.scale.set(1, 1 - sq, 1); w.piv.rotation.x = Math.max(-0.06, Math.min(0.06, -X.fyN[k] * 0.045));
+        w.piv.position.y = r0 + X.h + X.p * xs + X.r * ys + X.d[k];
       } else w.piv.position.y = (w.baseY ?? 0.31) - droop;
       if (w.front) w.piv.rotation.y = steerAng;
     }
