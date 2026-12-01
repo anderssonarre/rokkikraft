@@ -19,16 +19,16 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett', 'ka'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo'],
-    ['passat_vetari', 'civic', 'mondeo'],
+    ['sunny', 'mazda3', 'kadett', 'ka', 'datsun100a', 'corsa_b', 'fiesta_xr2i'],
+    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'fiesta_xr2i', 'corolla_runx', 'xsara_picasso'],
+    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'corolla_runx', 'racing_puma', 'xsara_picasso', 'passat_variant'],
+    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant'],
   ],
   kardaani: [
-    ['v343', 'sierra'],
-    ['v343', 'sierra', 'v940'],
-    ['sierra', 'v940', 'passat_kardaani', 'bmw325'],
-    ['v940', 'passat_kardaani', 'bmw325', 'sierra'],
+    ['v343', 'sierra', 'lada2107', 'corolla_dx'],
+    ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116'],
+    ['sierra', 'v940', 'passat_kardaani', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90'],
+    ['v940', 'passat_kardaani', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90'],
   ],
   super: [
     ['starlet_super', 'ascona_super', 'saab9000'],
