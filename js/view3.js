@@ -1076,7 +1076,9 @@ export class View3 {
     const body = this.cockX; cabinScene().then(gl => { if (!gl || this.cockX !== body) return; const THREE = T(), sc = gl.scene, tilt = gl.parser?.json?.asset?.extras?.wheelTilt ?? -0.262;
       const lam = m => { const o = new THREE.MeshLambertMaterial({ map: m.map || null, color: m.color, side: THREE.DoubleSide }); if (o.map) o.map.anisotropy = 4; return o; };
       const cab = this.cabinG = new THREE.Group(), whl = this.cabinW = new THREE.Group(); cab.matrixAutoUpdate = whl.matrixAutoUpdate = false;
-      sc.traverse(m => { if (!m.isMesh) return; const mt = lam(m.material); if (m.name === 'shell' || m.parent?.name === 'shell') mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85);
+      let gotWs = false; sc.traverse(m => { if (!m.isMesh) return;
+        if (m.name === 'windshield' || m.parent?.name === 'windshield') { const ws = this.cockWs; gotWs = true; if (ws) { ws.geometry = m.geometry; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.frustumCulled = false; } return; } // rutsmutsen täcker hela VAZ-framrutan
+        const mt = lam(m.material); if (m.name === 'shell' || m.parent?.name === 'shell') mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85);
         const mesh = new THREE.Mesh(m.geometry, mt); mesh.frustumCulled = false; (m.name === 'wheel' || m.parent?.name === 'wheel' ? whl : cab).add(mesh); });
       // handskar + underarmar på VAZ-ratten (underarmarna vrids så att de fortfarande går bakåt-nedåt mot armbågarna)
       const arr = steerWheelMesh({ wheel: false, armRot: tilt - 0.22 }), n = arr.length / 10, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
@@ -1084,6 +1086,7 @@ export class View3 {
       const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); hg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); hg.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const hands = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); hands.frustumCulled = false; whl.add(hands);
       for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
+      if (this.cockWs && !gotWs) this.cockWs.visible = false; // ingen rektangel mitt i rutan om framrutan saknas
       // de rörliga visarna flyttas till VAZ-mätarna: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
       const N = this.needles; if (N?.length >= 3) { const put = (pv, x, y, z, k) => { pv.position.set(x, y, z); pv.scale.setScalar(k); };
         put(N[1], 0.304, 0.769, -0.398, 1.05); put(N[0], 0.31, 0.798, -0.215, 1.0); put(N[2], 0.312, 0.806, -0.299, 0.72);
