@@ -3,7 +3,7 @@
 // Bilarna kör en och en i kö i den ordning de gick i mål. Vägen läggs där den inte krockar med andra banpartier,
 // byggnader eller flaggposter; marken planas ut längs vägen (terrain.js) och landskapet hålls borta från den (view3.js).
 
-export const EXIT = { m: 30, hw: 2.6, step: 0.5, vTurn: 6.2, vRoad: 8.5, aBrake: 6.5, aStop: 2.8, aGo: 2.4, gap: 7.8, dwell: 2.8, dwellClean: 1.0 };
+export const EXIT = { m: 30, hw: 2.6, step: 0.5, vTurn: 6.2, vRoad: 8.5, aBrake: 6.5, aHard: 11, aStop: 2.8, aGo: 2.4, gap: 7.8, dwell: 2.8, dwellClean: 1.0 };
 
 const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
@@ -87,9 +87,10 @@ export function stepExit(cars, ex, dt) {
       let vA = g < 0 ? Math.sqrt(EXIT.vTurn ** 2 + 2 * EXIT.aBrake * (-g)) : g < ex.gTurn ? EXIT.vTurn : EXIT.vRoad;
       if (E.phase === 'drive') vA = Math.min(vA, Math.sqrt(2 * EXIT.aStop * Math.max(0, ex.gOff - g)) + (g < ex.gOff - 0.15 ? 0.35 : 0));
       const ah = list[k - 1]; if (ah && ah.exit.phase !== 'gone') { const gap = (ah.exit.u - ah.exit.pre) - g - EXIT.gap; vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, gap))); }
-      E.v += Math.max(-EXIT.aBrake * dt, Math.min(EXIT.aGo * dt, vA - E.v)); if (E.v < 0) E.v = 0;
+      E.v += Math.max(-(vA < E.v - 1.5 ? EXIT.aHard : EXIT.aBrake) * dt, Math.min(EXIT.aGo * dt, vA - E.v)); if (E.v < 0) E.v = 0; // för fort (t.ex. snabb målgång): hård inbromsning
       E.u += E.v * dt;
-      if (E.phase === 'drive' && g >= ex.gOff - 0.15 && E.v < 0.4) { E.phase = 'stop'; E.stopT = E.t; E.v = 0; ev.push({ c, type: 'stop' }); }
+      // bilen stannar ALLTID hos funktionären: rullar den fram till honom stannar den där, oavsett fart
+      if (E.phase === 'drive' && E.u - E.pre >= ex.gOff - 0.15 && (E.v < 0.4 || E.u - E.pre >= ex.gOff)) { E.u = Math.min(E.u, E.pre + ex.gOff); E.phase = 'stop'; E.stopT = E.t; E.v = 0; ev.push({ c, type: 'stop' }); }
       if (E.phase === 'go' && g >= ex.gEnd) { E.phase = 'gone'; ev.push({ c, type: 'gone' }); }
     }
     // läge och riktning på vägen; riktningen glider mjukt över från bilens egen (t.ex. i en sladd över mållinjen)
