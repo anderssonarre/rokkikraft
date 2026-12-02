@@ -12,7 +12,7 @@ import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
 import { CODES, MARKS } from './data.js';
-import { startExit, stepExit, EXIT } from './exit.js';
+import { startExit, startForm, stepExit, EXIT } from './exit.js';
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -775,6 +775,9 @@ export class Race {
         c.ai.jokerLap = Math.floor(Math.random() * cfg.laps);
       }
     }
+    // Depån: varje bil har en depåplats (teamets tält) på depåplanen – dit kör den efter målgång och därifrån till start
+    if (this.exit?.field) { const SL = this.exit.slots; this.cars.forEach((c, i) => { c.pit = i < SL.length ? i : null; });
+      if (this.R) this.view.buildPits?.(SL.map((_, i) => ({ color: this.cars[i]?.paint, car: !!this.cars[i] }))); }
     // Extrem bilfysik: fjädring och grepp per hjul, turbo, koppling, bromsvärme (alla bilar som simuleras här)
     if (cfg.settings?.xphys !== false && !cfg.replay) for (const c of this.cars) if (!c.remote) xpInit(c);
     // Bestående hjulspår: samma bana behåller spåren från tidigare lopp (sparas mellan sessioner)
@@ -1293,12 +1296,21 @@ export class Race {
     if (!this.form) { if (this.R && !cfg.replay && !cfg.intro) { this.cardT = 4.5; this.$('hForm').hidden = false; } return; } // online: bara skylten under startljusen
     this.state = 'form'; this.formT = 0; this.formDur = 7.5; this.cardT = 0;
     for (const c of this.cars) { const D = (20 + c.slot * 5 + Math.random() * 3) / trk.ds; c.fg = { x: c.x, z: c.z, h: c.h, i: c.i, pf: c.pf, prog: c.prog, f: c.pf, D, dur: 5.2 + c.slot * 0.25 }; }
+    // med depåplan: bilarna står vid sina team och kör i kö (främre startled först) via depåvägen upp på startsträckan
+    this.formDepot = !!(this.exit?.field && this.cars.every(c => c.pit != null));
+    if (this.formDepot) { this.formDur = 150;
+      [...this.cars].sort((a, b) => a.slot - b.slot).forEach((c, k) => { const loc = trk.locateFull(c.x, c.z), S = this.exit.slots[c.pit];
+        c.x = S.x; c.z = S.z; c.h = S.h; c.vx = c.vy = 0;
+        if (!startForm(c, trk, this.exit, k + 1, c.pit, { f: loc.i + loc.f, lat: loc.lat })) { this.formDepot = false; }
+        else { c.exit.wait = k * 2.4; c.exit.phase = 'wait'; } });
+      if (!this.formDepot) for (const c of this.cars) delete c.exit; }
     this.$('hForm').hidden = false; this.formStep(0);
     this.kForm = e => { if (e.button === 2) return; if (this.state === 'form' && !this.paused) { if (e.preventDefault && e.type === 'keydown') e.preventDefault(); this.formEnd(); } };
     window.addEventListener('keydown', this.kForm); this.host.addEventListener('pointerdown', this.kForm);
   }
   formStep(dt) {
     const trk = this.trk; this.formT += dt;
+    if (this.formDepot) { stepExit(this.cars, this.exit, dt); this.pathKin(dt); if (this.cars.every(c => c.exit?.phase === 'parked') || this.formT > this.formDur) this.formEnd(); return; }
     for (const c of this.cars) { const F = c.fg; if (!F) continue; const u = clamp(this.formT / F.dur, 0, 1), e = 1 - (1 - u) * (1 - u), f = F.f - F.D * (1 - e);
       const [x, z, h] = trk.point(f, c.lat), v = 2 * F.D * trk.ds * (1 - u) / F.dur; // farten bromsas jämnt ner till 0 i startrutan
       c.x = x; c.z = z; c.h = h; c.vx = v; c.vy = 0; c.r = 0; c.i = trk.w(Math.round(f)); c.wspin = (c.wspin || 0) + v / 0.31 * dt;
@@ -1307,7 +1319,7 @@ export class Race {
   }
   formEnd() {
     if (this.state !== 'form') return;
-    for (const c of this.cars) { const F = c.fg; if (!F) continue; c.x = F.x; c.z = F.z; c.h = F.h; c.i = F.i; c.pf = F.pf; c.prog = F.prog; c.vx = c.vy = c.r = 0; c.thr = 0; c.brk = 0; c.rpm = c.spec.idle; delete c.fg; }
+    for (const c of this.cars) { const F = c.fg; delete c.exit; if (!F) continue; c.x = F.x; c.z = F.z; c.h = F.h; c.i = F.i; c.pf = F.pf; c.prog = F.prog; c.vx = c.vy = c.r = 0; c.thr = 0; c.brk = 0; c.steer = 0; c.rpm = c.spec.idle; delete c.fg; }
     this.state = 'grid'; this.gridT = 0; this.cardT = 2.2; this.camH = this.player.h;
     window.removeEventListener('keydown', this.kForm); this.host.removeEventListener('pointerdown', this.kForm);
   }
@@ -1315,8 +1327,8 @@ export class Race {
   formCard(cfg) {
     const t = this.trk, sf = { grus: 'Grus', asfalt: 'Asfalt', is: 'Is' }, wx = { sol: '☀️ Sol', mulet: '☁️ Mulet', regn: '🌧 Regn', sno: '🌨 Snöfall', dimma: '🌫 Dimma' };
     const recs = (typeof cfg.recs === 'function' ? cfg.recs() : cfg.recs) || [], md = ['🥇', '🥈', '🥉'];
-    const key = JSON.stringify(recs); if (key === this.cardKey) return; this.cardKey = key;
-    this.$('hForm').innerHTML = `<span class="fc-kick">${this.form ? 'FORMATION · BILARNA KÖR FRAM TILL START' : 'STARTEN'}</span><h2>${t.name}</h2>${t.addr ? `<p class="fc-addr">${t.addr}</p>` : ''}
+    const key = JSON.stringify(recs) + !!this.formDepot; if (key === this.cardKey) return; this.cardKey = key;
+    this.$('hForm').innerHTML = `<span class="fc-kick">${this.form ? (this.formDepot ? 'FORMATION · BILARNA KÖR FRÅN DEPÅN TILL START' : 'FORMATION · BILARNA KÖR FRAM TILL START') : 'STARTEN'}</span><h2>${t.name}</h2>${t.addr ? `<p class="fc-addr">${t.addr}</p>` : ''}
       <div class="fc-facts"><span>${sf[t.surface] || t.surface}</span><span>${Math.round(t.len)} m</span><span>${cfg.laps} varv</span>${this.useJoker ? '<span>Lisälenkki</span>' : ''}<span>${wx[cfg.weather] || wx.sol}</span></div>
       <div class="fc-rec"><b>BANREKORD</b>${recs.length ? recs.map((r, k) => `<div class="${r.me ? 'me' : ''}"><i>${md[k]}</i><span>${fmtTime3(r.t)}</span><em>${String(r.name).replace(/[<>&]/g, '')}</em></div>`).join('') : '<p>Inga banrekord ännu – sätt det första!</p>'}</div>
       ${this.form ? '<small class="fc-skip">Tryck på valfri tangent eller skärmen för att hoppa över</small>' : ''}`;
@@ -1454,7 +1466,7 @@ export class Race {
         if (c.isPlayer && this.cfg.mode === 'time') this.ghostLap(lt);
         if (c.isPlayer) { c.sectors[2] = this.t - c.secT; c.secT = this.t; c.curSec = 0; }
         if (c.isPlayer && lapNow < this.cfg.laps) this.msg(`Varv ${lapNow}: ${fmtTime(lt)}`, 1.8);
-        if (lapNow >= this.cfg.laps && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); if (this.exit) startExit(c, trk, this.exit, ++this.exitN); }
+        if (lapNow >= this.cfg.laps && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); if (this.exit) startExit(c, trk, this.exit, ++this.exitN, c.pit); }
       }
       if (c.jokerDone && c.jokerLap == null) c.jokerLap = Math.floor(Math.max(0, c.prog) / n) + 1;
       if (lapNow > lapBefore && c.finished) { for (const o of this.cars) if (o !== c) (c.behind = c.behind || {})[this.cars.indexOf(o)] = Math.max(0, (this.cfg.laps * n - o.prog) * trk.ds); }
@@ -1542,22 +1554,28 @@ export class Race {
     }
     if (this.spectate && this.endAt !== undefined && this.t >= this.endAt) return this.finish();
     this.yellowStep(dt);
-    const exWait = p.exit && p.exit.phase !== 'gone' && !(this.exitGo != null && this.t - this.exitGo > 1.4) && !this.exitSkip && this.t - (this.flagT ?? this.t) < 60; // spelarens bil kör ut och stannar hos funktionären
+    const exWait = p.exit && !(p.exit.phase === 'parked' && this.t - (this.exitPark ?? this.t) > 1.5) && !this.exitSkip && this.t - (this.flagT ?? this.t) < 100; // spelarens bil kör ut, stannar hos funktionären och kör till teamets depåplats
     if (this.state === 'flag' && this.flagT !== undefined && !exWait && this.t - this.flagT > (this.cfg.mode === 'time' || p.retired || this.cars.every(c => c.finished || c.retired) ? 3 : 45)) this.finish();
     if (this.t > 600) this.finish();
   }
 
   // ---------- utkörningen efter mål: bilarna kör en och en till funktionären, som visar straffet (inget straff = han säger ingenting) ----------
   exitStep(dt) {
-    const ev = stepExit(this.cars, this.exit, dt);
+    const ev = stepExit(this.cars, this.exit, dt); this.pathKin(dt);
+    return this.exitEvents(ev);
+  }
+  pathKin(dt) {
     for (const c of this.cars) { const E = c.exit; if (!E) continue; const s = c.spec; c.gear = E.v > 6.5 ? 2 : 1; c.thr = E.v > 0.3 && E.phase !== 'stop' ? 0.16 : 0; c.brk = E.phase === 'stop' || E.v0 - E.v > 0.008 ? 0.45 : 0; /* bromsljusen när den saktar in */ c.hb = 0; c.slip = 0; c.lock = false; c.rev = false; c.clutch = 0;
       c.rpm = Math.max(s.idle || 900, E.v / (s.rw || 0.29) * 9.5493 * s.gears[c.gear - 1] * s.final * 0.95); c.wheelSpin = (c.wheelSpin || 0) + E.v / (s.rw || 0.31) * dt; c.wspin = c.wheelSpin;
       c.airY = 0; c.airVy = 0; c.ax *= 0.9; c.ay *= 0.9; c.bodyRoll = (c.bodyRoll || 0) * 0.92; c.bodyPitch = (c.bodyPitch || 0) * 0.92; c.offRoad = false; c.offT = 0; c.onSurf = true; }
+  }
+  exitEvents(ev) {
     for (const e of ev) { const c = e.c;
       if (e.type === 'stop') { const tags = this.penTags(c); c.exit.dwell = tags.length ? EXIT.dwell : EXIT.dwellClean; this.view?.exitBoard?.(tags.length ? tags : null);
         if (c === this.player && tags.length) this.msg(`FUNKTIONÄREN VISAR ${tags.map(t => escH(t[0])).join(' + ')}<br><small>${tags.map(t => escH(t[1])).join(' · ')}</small>`, 3, 'warn'); }
       else if (e.type === 'go') { this.view?.exitBoard?.(null); if (c === this.player) this.exitGo = this.t; }
-      /* 'gone': bilen har kört iväg till depån och ritas inte längre (render) */ }
+      else if (e.type === 'parked' && c === this.player) this.exitPark = this.t;
+    }
   }
   // det funktionären visar: varningskoderna, tjuvstart och lisälenkki (samma som i resultatet)
   penTags(c) { const nm = k => (CODES.find(x => x[0] === k) || MARKS.find(x => x[0] === k))?.[1] || '', T = [];
@@ -1894,7 +1912,10 @@ export class Race {
       const m = pMat;
       cockpit = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), null, m];
     }
-    if (this.state === 'form') { // FORMATION: först från sidan framför startrutorna när bilarna rullar fram, sedan runt din bil
+    if (this.state === 'form' && this.formDepot) { // FORMATION FRÅN DEPÅN: kameran följer din bil bakifrån och lite ovanifrån
+      const a = (this.fcH = this.fcH == null ? p.h : this.fcH + Math.atan2(Math.sin(p.h - this.fcH), Math.cos(p.h - this.fcH)) * Math.min(1, 2.2 * dt));
+      eye = [p.x - Math.cos(a) * 9.5, 0, p.z - Math.sin(a) * 9.5]; eye[1] = Math.max(pY + 3.8, this.trk.heightAt(eye[0], eye[2]) + 1.5); at = [p.x + Math.cos(a) * 4, pY + 0.9, p.z + Math.sin(a) * 4]; fov = 0.95; up = [0, 1, 0]; cockpit = null;
+    } else if (this.state === 'form') { // FORMATION: först från sidan framför startrutorna när bilarna rullar fram, sedan runt din bil
       const T = this.trk, u = this.formT / this.formDur, lead = this.cars.reduce((a, c) => Math.max(a, c.fg ? c.fg.f : -1e9), -1e9);
       if (u < 0.55) { // kameran glider framför klungan vid sidan av banan och stannar strax framför startrutorna
         let mx = 0, mz = 0, mi = 0; for (const c of this.cars) { mx += c.x; mz += c.z; mi += c.fg ? c.fg.f - c.fg.D * (1 - (1 - clamp(this.formT / c.fg.dur, 0, 1)) ** 2) : 0; } const N = this.cars.length; mx /= N; mz /= N; mi /= N;

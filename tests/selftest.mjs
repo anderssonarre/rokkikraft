@@ -148,8 +148,13 @@ console.log('Utkörning, drivlina, straff och sladd');
     const o = {}, q = ex.pts[Math.floor(ex.pts.length * 0.7)]; const h = k.heightAt(q.x, q.z, o); if (Math.abs(h - q.y) > 0.05) bad(t.id + ': marken är inte plan på utkörningsvägen'); else good();
     // en bil som går i mål kör ut, stannar hos funktionären och kör vidare
     const sp = E.buildSpec('sunny', { build: full, upg: {} }), c = R.makeCar({ name: 't', spec: sp, skill: 1 }, k, 0, false, 1, 1); c.pf = 0.4; c.lat = 1; c.vx = 25; c.h = Math.atan2(k.TZ[0], k.TX[0]);
-    if (!X.startExit(c, k, ex, 1)) { bad(t.id + ': startExit misslyckades'); continue; } const seen = new Set(); for (let i = 0; i < 240 * 60 && c.exit.phase !== 'gone'; i++) for (const e of X.stepExit([c], ex, 1 / 240)) seen.add(e.type);
-    if (!seen.has('stop') || !seen.has('go') || !seen.has('gone') || !Number.isFinite(c.x + c.z + c.h)) bad(t.id + ': utkörningen gick inte igenom (' + [...seen] + ')'); else good(); }
+    if (!ex.field || ex.slots.length < 8) bad(t.id + ': ingen depåplan med depåplatser'); else good();
+    if (!X.startExit(c, k, ex, 1, 3)) { bad(t.id + ': startExit misslyckades'); continue; } const seen = new Set(); for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) for (const e of X.stepExit([c], ex, 1 / 240)) seen.add(e.type);
+    if (!seen.has('stop') || !seen.has('go') || !seen.has('parked') || !Number.isFinite(c.x + c.z + c.h)) bad(t.id + ': utkörningen gick inte igenom (' + [...seen] + ')'); else good();
+    if (ex.slots[3] && Math.hypot(c.x - ex.slots[3].x, c.z - ex.slots[3].z) > 0.5) bad(t.id + ': bilen kom inte fram till teamets depåplats'); else good();
+    // formationen: från depåplatsen till startrutan
+    const g = k.locateFull(k.X[k.w(-3)], k.Z[k.w(-3)]); X.startForm(c, k, ex, 1, 3, { f: g.i + g.f, lat: 2 }); for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) X.stepExit([c], ex, 1 / 240);
+    const [gx, gz] = k.point(g.i + g.f, 2); if (c.exit.phase !== 'parked' || Math.hypot(c.x - gx, c.z - gz) > 0.6) bad(t.id + ': formationen från depån når inte startrutan'); else good(); }
   const sv = E.buildSpec('sunny', { build: full, upg: {}, drv: 'rwd' }), bv = E.buildSpec('bmw325', { build: full, upg: {}, drv: 'fwd' });
   if (sv.drv !== 'rwd' || sv.cls !== 'kardaani' || bv.drv !== 'fwd' || bv.cls !== 'vetari' || !E.checkInspection('sunny', { build: full, upg: {}, drv: 'rwd' }).ok) bad('ombyggd drivlina ger fel klass'); else good();
   const st = { cfg: { laps: 2, joker: 1, trackLen: 800 }, E: {} }, ids = []; for (let i = 0; i < 30000; i++) { st.E['x' + i] = { name: 'x', diff: 0.8, kgHp: 7 }; ids.push('x' + i); }

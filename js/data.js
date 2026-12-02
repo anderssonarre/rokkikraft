@@ -559,6 +559,8 @@ export const TRACKS = [
     ],
     // Lisälenkki: den raka innerrutten mellan post 5 och anslutningen före M (normalrutten är den yttre slingan förbi PL och post 6)
     customJoker: { startFrac: 0.7623, endFrac: 0.9069, side: 1, D: 18.5, w: 8.5, uShape: true, skew: -0.15 },
+    // Depån (satellitbilden): bilarna svänger av direkt efter mål och kör tillbaka längs startrakans utsida till grusplanen i sydost
+    paddock: { exitM: 25, D: 33, back: 108, lat: 52, L: 75, W: 45, via: [[48, 37]] },
     startChute: { x0: -108, z0: 95, x1: -38, z1: 95, w: 13.5, surface: 'asfalt', label: 'L (KERÄILY)' },
     posts: [
       { n: '1', x: 74, z: 90 }, { n: '2', x: 96, z: -10 }, { n: '3', x: 42, z: -82 },
@@ -593,9 +595,9 @@ export const TRACKS = [
       [166,  85, 19.5, 'grus'],   // 3: Ingång östra kurvan
       [199,  39, 22.0, 'grus'],   // 4: Post 2. – LEVEIN KOHTA 22 m!
       [173, -11, 18.5, 'grus'],   // 5: Utgång ur kurva 2.
-      [123, -18, 15.0, 'grus'],   // 6: Början på Sakkolenkki-rakan
-      [ 72, -20, 14.5, 'grus'],   // 7: Förbi post 3. (Sakkolenkki viker av söderut runt 3.!)
-      [ 20, -22, 14.0, 'grus'],   // 8: Post 4. (Sakkolenkki ansluter)
+      [124, -10, 15.0, 'grus'],   // 6: Början på Sakkolenkki-rakan
+      [ 72, -12, 14.5, 'grus'],   // 7: Förbi post 3. (Sakkolenkki viker av söderut runt 3.!)
+      [ 20, -15, 14.0, 'grus'],   // 8: Post 4. (Sakkolenkki ansluter)
       [-20, -31, 12.2, 'asfalt'], // 9: Post 5. – KESTOPÄÄLLYSTE (asfalt) börjar, KAPEIN KOHTA 12 m!
       [-37, -61, 12.0, 'asfalt'], // 10: S-kurvan i asfalt (12 m bred)
       [-26, -96, 12.0, 'asfalt'], // 11: Post 6. – S-kurvans övre del i asfalt (12 m bred)
@@ -607,7 +609,9 @@ export const TRACKS = [
       [-64,  53, 16.5, 'asfalt'], // 17: Post 8. – Lähtöalueen asfaltti (fram till före tuomaritorni)
     ],
     // Sakkolenkki: Röd U-formad slinga som viker av inåt/söderut runt post 3. (mellan punkt 6 och 8)
-    customJoker: { startFrac: 0.41, endFrac: 0.56, side: -1, D: 44.0, w: 11.0, uShape: true },
+    customJoker: { startFrac: 0.381, endFrac: 0.475, side: -1, D: 64.0, w: 11.0, uShape: true }, // enligt satellitbilden: djup U runt gräsön söder om mellanpartiet
+    // Depån (satellitbilden): avfart i slutet av södra rakan, vägen tillbaka söder om rakan förbi tornet och runt till grusplanen i nordväst
+    paddock: { exitM: 150, back: 146, lat: 6, ang: 0.88, L: 80, W: 56, via: [[48, 38], [80, 42]] },
     startChute: { x0: -138, z0: 33, x1: -50, z1: 72, w: 18.0, surface: 'asfalt', label: 'L (ASFALTTI)' },
     posts: [
       { n: '1.', x: 90, z: 79 }, { n: '2.', x: 166, z: 39 }, { n: '3.', x: 72, z: 6 },
@@ -982,6 +986,7 @@ export const TRACKS = [
       { name: 'TUOMARITORNI', x: 66, z: -109, sx: 6, sz: 6, sy: 6.0, col: [0.85, 0.86, 0.88, 1] },
       { name: 'VARIKKO', x: -10, z: -120, sx: 32, sz: 12, sy: 3.2, col: [0.30, 0.34, 0.38, 1] },
     ],
+    paddock: { D: 38 }, // depåvägen går utanför depåbyggnaden
   },
   {
     id: 'pieksamaki-is',
@@ -1038,9 +1043,9 @@ export const TRACKS = [
       [166,  85, 19.5, 'is'],
       [199,  39, 22.0, 'is'],
       [173, -11, 18.5, 'is'],
-      [123, -18, 15.0, 'is'],
-      [ 72, -20, 14.5, 'is'],
-      [ 20, -22, 14.0, 'is'],
+      [124, -10, 15.0, 'is'],
+      [ 72, -12, 14.5, 'is'],
+      [ 20, -15, 14.0, 'is'],
       [-20, -31, 12.2, 'is'],
       [-37, -61, 12.0, 'is'],
       [-26, -96, 12.0, 'is'],
@@ -1051,7 +1056,9 @@ export const TRACKS = [
       [-81,   9, 14.5, 'is'],
       [-64,  53, 16.5, 'is'],
     ],
-    customJoker: { startFrac: 0.41, endFrac: 0.56, side: -1, D: 44.0, w: 11.0, uShape: true },
+    customJoker: { startFrac: 0.381, endFrac: 0.475, side: -1, D: 64.0, w: 11.0, uShape: true }, // enligt satellitbilden: djup U runt gräsön söder om mellanpartiet
+    // Depån (satellitbilden): avfart i slutet av södra rakan, vägen tillbaka söder om rakan förbi tornet och runt till grusplanen i nordväst
+    paddock: { exitM: 150, back: 146, lat: 6, ang: 0.88, L: 80, W: 56, via: [[48, 38], [80, 42]] },
     startChute: { x0: -138, z0: 33, x1: -50, z1: 72, w: 18.0, surface: 'is', label: 'L (JÄÄ)' },
     posts: [
       { n: '1.', x: 90, z: 79 }, { n: '2.', x: 166, z: 39 }, { n: '3.', x: 72, z: 6 },

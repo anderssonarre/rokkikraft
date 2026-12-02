@@ -349,6 +349,7 @@ export class View3 {
     };
     const wStep = Math.min(2.5, cell * 0.45);
     if (trk.exit) for (const p of trk.exit.pts) for (let q = -1; q <= 1; q += 0.5) clampCell(p.x + q * (EXIT.hw + 0.6), p.z, p.y - 0.12), clampCell(p.x, p.z + q * (EXIT.hw + 0.6), p.y - 0.12);
+    { const F = trk.exit?.field; if (F) for (let u = -F.L / 2; u <= F.L / 2; u += 2) for (let v = -F.W / 2; v <= F.W / 2; v += 2) clampCell(F.x + F.ux * u + F.vx * v, F.z + F.uz * u + F.vz * v, F.y - 0.12); }
     for (let i = 0; i < trk.n; i++) {
       const hwi = trk.hwAt(i) + 0.8, yLim = trk.Y[i] - 0.22;
       for (let lat = -hwi; lat <= hwi + 1e-3; lat = Math.min(hwi, lat + wStep)) {
@@ -680,13 +681,12 @@ export class View3 {
   }
   // ---------- utkörningen efter mål (exit.js): väg, funktionär med straffskylt och STOP-skylt ----------
   nearExit(x, z, m = 1) { const r = exitNear(this.trk.exit, x, z); return !!r && r.d < EXIT.hw + m; }
-  nearEnd(x, z, m = 0) { const P = this.trk.exit?.pts; if (!P) return false; const a = P[P.length - 2], b = P[P.length - 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = b.x + (b.x - a.x) / L * 6, ez = b.z + (b.z - a.z) / L * 6; return Math.hypot(x - ex, z - ez) < 7 + m; } // där bilarna kör iväg
   // landskapet hålls borta från vägen: instanser (stenar, tuvor, gräs, stolpar, publik …) och små föremål som står på den döljs
   clearExit() { const THREE = T(), M = new THREE.Matrix4(), P = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0), sph = new THREE.Sphere(); this.scene.updateMatrixWorld(true);
     this.scene.traverse(o => {
-      if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (this.nearExit(P.x, P.z, 1.0) || this.nearEnd(P.x, P.z, 0)) { o.setMatrixAt(i, Z); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; return; }
+      if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (this.nearExit(P.x, P.z, 1.0)) { o.setMatrixAt(i, Z); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; return; }
       if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere) return; sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sph.radius > 9) return;
-      if (this.nearExit(sph.center.x, sph.center.z, Math.min(3, sph.radius) + 0.5) || this.nearEnd(sph.center.x, sph.center.z, Math.min(3, sph.radius))) o.visible = false; }); }
+      if (this.nearExit(sph.center.x, sph.center.z, Math.min(3, sph.radius) + 0.5)) o.visible = false; }); }
   buildExit() { const THREE = T(), trk = this.trk, ex = trk.exit, S = this.scene, w = this.winter, P = ex.pts, H = EXIT.hw;
     // vägen: grus (snö på vintern), lite mörkare än banan
     { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {};
@@ -695,6 +695,12 @@ export class View3 {
         if (k < cnt - 1) { const r = k * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
       const mat = this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); }
+    // depåplanen: grus (snö på vintern) med ljusa linjer längs körgångarna
+    const FD = ex.field; if (FD) { const g = new THREE.PlaneGeometry(FD.L, FD.W, 1, 1); g.rotateX(-Math.PI / 2); const col = new Float32Array(g.attributes.position.count * 3), c0 = w ? [0.88, 0.9, 0.95] : [0.6, 0.5, 0.37];
+      for (let k = 0; k < col.length; k += 3) col.set(c0, k); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * FD.L / 8, uv.getY(k) * FD.W / 8);
+      const m = new THREE.Mesh(g, this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(FD.x, FD.y + 0.04, FD.z); m.rotation.y = -Math.atan2(FD.uz, FD.ux); m.receiveShadow = true; S.add(m);
+      const lanes = FD.W >= 52 ? [-FD.W / 4, FD.W / 4] : [0], lineM = new THREE.MeshBasicMaterial({ color: w ? 0x8a6a4a : 0xe8e2d0 });
+      for (const lv of lanes) for (const sg of [-1, 1]) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(FD.L - 10, 0.18).rotateX(-Math.PI / 2), lineM); ln.position.set(FD.x + FD.vx * (lv + sg * 3.6), FD.y + 0.06, FD.z + FD.vz * (lv + sg * 3.6)); ln.rotation.y = -Math.atan2(FD.uz, FD.ux); S.add(ln); } }
     // funktionären: orange väst med reflexband, mössa, och en arm som håller upp straffskylten
     const lam = c => new THREE.MeshLambertMaterial({ color: c }), F = new THREE.Group(), add = (geo, mat, x, y, z, par = F) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
     const pants = lam(0x1f2733), vest = lam(0xff6a12), refl = new THREE.MeshLambertMaterial({ color: 0xd8dde2, emissive: 0x30343a }), skin = lam(0xe2b48c), cap = lam(0x16181c), shirt = lam(0x2c3e66);
@@ -715,6 +721,27 @@ export class View3 {
     { const p = ex.stop, y = trk.heightAt(p.x, p.z), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 6).translate(0, 1.05, 0), lam(0x555555)); pole.position.set(p.x, y, p.z); pole.castShadow = true; S.add(pole);
       const st = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide }));
       st.position.set(p.x, y + 2.3, p.z); st.rotation.y = p.ry; S.add(st); }
+  }
+  // Teamens depåplatser i rader: tak i teamets färg på fyra stolpar, servicebuss eller släp bredvid, däckstapel, och på platser utan
+  // bil i heatet en parkerad tävlingsbil. info[i] = { color: [r,g,b], car: bilen i heatet har den här platsen }
+  buildPits(info = []) { const ex = this.trk.exit; if (!ex?.field || this.pitsBuilt) return; this.pitsBuilt = true; const THREE = T(), S = this.scene, F = ex.field, SL = ex.slots, N = SL.length;
+    const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; S.add(m); return m; };
+    const roof = mk(new THREE.BoxGeometry(4.2, 0.14, 4.2), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), skirt = mk(new THREE.BoxGeometry(4.2, 0.45, 0.04), new THREE.MeshLambertMaterial({ color: 0xffffff }), N * 3);
+    const post = mk(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 5), new THREE.MeshLambertMaterial({ color: 0xb8bcc2 }), N * 4), van = mk(new THREE.BoxGeometry(5.2, 2.2, 2.0), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+    const tire = mk(new THREE.CylinderGeometry(0.33, 0.33, 0.95, 10), new THREE.MeshLambertMaterial({ color: 0x1b1b1d }), N), body = mk(new THREE.BoxGeometry(4.2, 0.75, 1.72), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
+    const cab = mk(new THREE.BoxGeometry(2.1, 0.62, 1.5), new THREE.MeshLambertMaterial({ color: 0x2a3138 }), N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    const rnd = mulberry(hash(this.trk.id + 'pits')), pal = [[0.85, 0.16, 0.12], [0.1, 0.35, 0.8], [0.95, 0.75, 0.1], [0.1, 0.6, 0.3], [0.9, 0.45, 0.1], [0.55, 0.2, 0.7], [0.15, 0.15, 0.17], [0.92, 0.92, 0.9], [0.2, 0.7, 0.85]];
+    const put = (m, i, x, y, z, ry, col) => { Q.setFromAxisAngle(Y, -ry); P.set(x, y, z); M.compose(P, Q, Sc); m.setMatrixAt(i, M); if (col) m.setColorAt(i, C.setRGB(col[0], col[1], col[2])); };
+    let nt = 0, np = 0, ns = 0;
+    SL.forEach((sl, i) => { const it = info[i] || {}, col = it.color || pal[Math.floor(rnd() * pal.length)], fx = Math.cos(sl.h), fz = Math.sin(sl.h), rx = -fz, rz = fx, y = F.y + 0.04, t = sl.tent, ry = sl.h;
+      put(roof, i, t.x, y + 2.35, t.z, ry, col);
+      for (const [a, b] of [[-2, -2], [-2, 2], [2, -2], [2, 2]]) put(post, np++, t.x + fx * a + rx * b, y + 1.15, t.z + fz * a + rz * b, ry);
+      for (const [a, b, r] of [[0, 2.1, 0], [0, -2.1, 0], [2.1, 0, Math.PI / 2]]) put(skirt, ns++, t.x + fx * a + rx * b, y + 2.05, t.z + fz * a + rz * b, ry + r, col);
+      const vs = rnd() < 0.5 ? 1 : -1; put(van, i, t.x + rx * vs * 4.3 + fx * 0.6, y + 1.1, t.z + rz * vs * 4.3 + fz * 0.6, ry, rnd() < 0.7 ? [0.93, 0.93, 0.92] : pal[Math.floor(rnd() * pal.length)]);
+      put(tire, i, t.x - rx * vs * 1.4 + fx * 1.5, y + 0.47, t.z - rz * vs * 1.4 + fz * 1.5, ry);
+      if (it.car) { put(body, i, 0, -50, 0, 0, col); put(cab, i, 0, -50, 0, 0); } // platsen väntar på bilen från heatet
+      else { put(body, i, sl.x, y + 0.62, sl.z, ry, col); put(cab, i, sl.x - fx * 0.3, y + 1.3, sl.z - fz * 0.3, ry); } });
+    for (const m of [roof, skirt, post, van, tire, body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   // funktionären visar straffet: tags = [[kod, namn], …] eller null (inget straff → han säger ingenting, armen nere)
   exitBoard(tags) { const E = this.exitF; if (!E) return; E.tgt = tags && tags.length ? 1 : 0; if (!E.tgt) return;

@@ -60,7 +60,10 @@ export function ensureTerrain(trk) {
   const bdAt = (x, z) => { const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9;
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
     return bd; };
-  let EXR = null; try { EXR = trk.exit = buildExit(trk, bdAt); } catch (e) { console.warn('Utkörningsvägen kunde inte läggas:', e); trk.exit = null; }
+  const bdTrack = (x, z) => { const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9; // som bdAt men utan startfållan (depåvägen får korsa den)
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { if (c[q + 4] < 0) continue; const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
+    return bd; };
+  let EXR = null; try { EXR = trk.exit = buildExit(trk, bdAt, bdTrack); } catch (e) { console.warn('Utkörningsvägen kunde inte läggas:', e); trk.exit = null; }
   // höjd i en godtycklig punkt + avstånd till närmaste bankant (negativt = på banan)
   trk.heightAt = (x, z, out) => {
     const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9, by = 0, bi = -1, bx = 0, bz = 0;

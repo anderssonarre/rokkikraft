@@ -170,6 +170,7 @@ function build(def) {
     finishIdx: 0, // start och mål är samma linje: index 0, där startrutorna står och där varven räknas (målportalen och mållinjen ritas här)
     posts: def.posts || [],
     buildings: def.buildings || [],
+    paddock: def.paddock || null, // depåplanen (exit.js): var den ligger i förhållande till mållinjen
   };
 
   // Närmaste punkt runt ett tips-index; ger index med bråkdel och signerat sidoavstånd
