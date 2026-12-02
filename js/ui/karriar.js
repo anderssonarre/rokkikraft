@@ -25,7 +25,7 @@ export function karriar() {
   }
   h += `<section class="panel"><h2>Aktiv klass & Regelsammanfattning</h2>
     <div class="chips">${['auto', 'super', 'junior', 'lady', 'senior', 'supersenior'].map(c => {
-      const lbl = c === 'auto' ? `Bilens klass (${CLASSES[car.cls]})` : CLASSES[c];
+      const lbl = c === 'auto' ? `Bilens klass (${CLASSES[insp.spec.cls] || CLASSES[car.cls]})` : CLASSES[c];
       return `<button class="chip ${S.driverCls === c ? 'on' : ''}" data-act="drv-cls" data-arg="${c}">${lbl}</button>`;
     }).join('')}</div>
     <p class="dim" style="margin-top:8px"><b>${rules.name} (${rules.age})</b>: ${rules.desc}</p>

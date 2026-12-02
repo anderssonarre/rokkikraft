@@ -1,6 +1,7 @@
 // 3D-vyn: three.js-scen med kuperad terräng, skog, himmel, skuggor och formade bilar.
 // three.js (r128, MIT) laddas som global THREE från js/vendor/three.min.js.
 import { ensureTerrain } from './terrain.js';
+import { exitNear, EXIT } from './exit.js';
 import { hash, mulberry, steerWheelMesh } from './gl.js';
 import * as GFX from './gfx.js';
 import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
@@ -239,7 +240,7 @@ export class View3 {
     const sc = sun.shadow.camera, sr = P.shadowR; sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 440; sun.shadow.mapSize.set(P.smap || 512, P.smap || 512); sun.shadow.radius = wp.sRad; sun.shadow.bias = -0.00045; sun.shadow.normalBias = 0.032;
     S.add(sun); S.add(sun.target);
     this.flags = [];
-    this.buildTerrain(); this.buildTrack(); this.buildForest(); this.buildProps(); this.buildDetails(); this.buildGrass(); this.buildClouds(); this.marks = new TrackMarks(S, P.marks, w);
+    this.buildTerrain(); this.buildTrack(); this.buildForest(); this.buildProps(); this.buildDetails(); this.buildGrass(); this.buildClouds(); if (trk.exit) { this.clearExit(); this.buildExit(); } this.marks = new TrackMarks(S, P.marks, w);
     S.traverse(o => { if (o.isInstancedMesh && !o.userData.chunk) o.frustumCulled = false; }); // utspridda instanser: rita alltid (deras geometri ligger vid origo)
     // fylliga dammoln: mjuk vinddrift, stabil rullrotation och solbelyst volymkänsla
     const pg = this.pGeo = new THREE.BufferGeometry(), N = this.pMax = P.parts;
@@ -347,6 +348,7 @@ export class View3 {
       }
     };
     const wStep = Math.min(2.5, cell * 0.45);
+    if (trk.exit) for (const p of trk.exit.pts) for (let q = -1; q <= 1; q += 0.5) clampCell(p.x + q * (EXIT.hw + 0.6), p.z, p.y - 0.12), clampCell(p.x, p.z + q * (EXIT.hw + 0.6), p.y - 0.12);
     for (let i = 0; i < trk.n; i++) {
       const hwi = trk.hwAt(i) + 0.8, yLim = trk.Y[i] - 0.22;
       for (let lat = -hwi; lat <= hwi + 1e-3; lat = Math.min(hwi, lat + wStep)) {
@@ -418,6 +420,7 @@ export class View3 {
     const j = trk.joker; add(this.strip(j.i1, j.i2, i => trk.bulge(i) - j.w / 2, i => trk.bulge(i) + j.w / 2, i => cAt(i).map(v => v * 1.05), 0.012));
     // kantlinjer på asfalt, röd-vita kerbs i asfaltkurvor
     const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, roughness: wet ? 0.42 : 0.92, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
+    this.flatMat = flat;
     for (const sd of [-1, 1]) { add(this.strip(0, n, i => sd * (trk.hwAt(i) - 0.32), i => sd * trk.hwAt(i), i => trk.surfTypeAt(i) === 'asfalt' ? [0.93, 0.93, 0.90] : cAt(i).map(v => v * 0.82), 0.035), flat);
       add(this.strip(0, n, i => sd * trk.hwAt(i), i => sd * (trk.hwAt(i) + 1.1), i => { const k = trk.K[trk.w(i)] * sd; return trk.surfTypeAt(i) === 'asfalt' && k > 0.012 ? ((i >> 1) & 1 ? [0.85, 0.10, 0.08] : [0.95, 0.95, 0.93]) : (w ? [0.90, 0.93, 0.97] : [0.50, 0.42, 0.30]); }, 0.03), flat); }
     // slitage på vägytan: två hårt packade hjulspår, löst grus i mitten och dammiga kanter (genomskinligt lager ovanpå vägen)
@@ -453,7 +456,7 @@ export class View3 {
   buildForest() { const THREE = T(), trk = this.trk, b = trk.bbox, rnd = mulberry(hash(trk.id + 'forest')), w = this.winter, o = {}, N = this.P.trees;
     const spruce = [], birch = []; let tries = 0;
     while (spruce.length + birch.length < N && tries++ < N * 12) { const x = b.x0 - 330 + rnd() * (b.x1 - b.x0 + 660), z = b.z0 - 330 + rnd() * (b.z1 - b.z0 + 660); trk.heightAt(x, z, o);
-      if (o.d < trk.verge + 7 || o.h > 52) continue; if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
+      if (o.d < trk.verge + 7 || o.h > 52 || this.nearExit(x, z, 4)) continue; if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
       (rnd() < 0.72 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); }
     const CH = 170, chunks = new Map(), key = t => Math.floor(t[0] / CH) + ',' + Math.floor(t[2] / CH);
     for (const [arr, kind] of [[spruce, 's'], [birch, 'b']]) for (const t of arr) { const k = key(t); if (!chunks.has(k)) chunks.set(k, { s: [], b: [], cx: (Math.floor(t[0] / CH) + 0.5) * CH, cz: (Math.floor(t[2] / CH) + 0.5) * CH }); chunks.get(k)[kind].push(t); }
@@ -589,7 +592,7 @@ export class View3 {
         if (k % 3 === 0) { box(p[0], yh, p[2], 4.6, 1.9, 2.0, new THREE.MeshStandardMaterial({ color: [0xe9e9e6, 0x2b3038, 0x9a1f1a][k % 3 === 0 ? (k / 3 | 0) % 3 : 0], metalness: 0.4, roughness: 0.5 }), p[3]); box(p[0], yh + 1.2, p[2], 4.62, 0.55, 1.7, new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.15, metalness: 0.7 }), p[3]); }
         else { for (const [ox, oz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) box(p[0] + ox, yh, p[2] + oz, 0.07, 2.2, 0.07, lam(0xcccccc)); const r = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.1, 4), lam(tent[k % 5])); r.position.set(p[0], yh + 2.75, p[2]); r.rotation.y = Math.PI / 4; r.castShadow = true; S.add(r); } } }
     // STOP-skylt efter mål
-    { const p = edge((trk.finishIdx || 0) + 70, 1, 1.2); box(p[0], p[1], p[2], 0.08, 2.1, 0.08, lam(0x555555)); const s = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide })); s.position.set(p[0], p[1] + 2.3, p[2]); s.rotation.y = p[3] + Math.PI / 2; S.add(s); }
+    if (!trk.exit) { const p = edge((trk.finishIdx || 0) + 70, 1, 1.2); box(p[0], p[1], p[2], 0.08, 2.1, 0.08, lam(0x555555)); const s = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide })); s.position.set(p[0], p[1] + 2.3, p[2]); s.rotation.y = p[3] + Math.PI / 2; S.add(s); }
   }
   // Fler detaljer längs banan: kantstolpar, stenar, buskar/tuvor, publik bakom avspärrningsband, funktionärer, strålkastarmaster, parkerade bilar
   buildDetails() { const THREE = T(), trk = this.trk, S = this.scene, n = trk.n, w = this.winter, q = this.q, rnd = mulberry(hash(trk.id + 'details')), o = {}, d = new THREE.Object3D(), col = new THREE.Color();
@@ -615,7 +618,7 @@ export class View3 {
         for (let i = i0 - 14; i <= i0 + 14; i += 2) { const p = at(i, sd, V + 5.2); if (p[4] < V + 2) { prev = null; continue; } posts.push({ x: p[0], y: p[1], z: p[2] });
           if (prev) { const dx = p[0] - prev[0], dz = p[2] - prev[2], dy = p[1] - prev[1], L = Math.hypot(dx, dz); tape.push({ x: (p[0] + prev[0]) / 2, y: (p[1] + prev[1]) / 2 + 0.95, z: (p[2] + prev[2]) / 2, ry: -Math.atan2(dz, dx), s: L, sy: 1, rx: 0, c: (i / 2) % 2 ? 0xe01e1e : 0xf4f4f4 }); }
           prev = p;
-          for (let r = 0; r < (q ? 3 : 2); r++) { if (rnd() < 0.3) continue; const pp = at(i + rnd() * 2, sd, V + 6.2 + r * 0.9 + rnd() * 0.4); if (pp[4] < V + 3) continue; const hgt = 0.9 + rnd() * 0.25;
+          for (let r = 0; r < (q ? 3 : 2); r++) { if (rnd() < 0.3) continue; const pp = at(i + rnd() * 2, sd, V + 6.2 + r * 0.9 + rnd() * 0.4); if (pp[4] < V + 3 || this.nearExit(pp[0], pp[2], 1.2)) continue; const hgt = 0.9 + rnd() * 0.25;
             const ii = trk.w(Math.round(i)), fx = -sd * trk.NX[ii], fz = -sd * trk.NZ[ii]; // ansiktet mot banan, lite olika håll (tittar efter bilarna)
             bodies.push({ x: pp[0], y: pp[1], z: pp[2], ry: rnd() * 6, face: Math.atan2(-fz, fx) + (rnd() - 0.5) * 1.1, s: 1, sy: hgt, c: shirts[Math.floor(rnd() * shirts.length)] }); heads.push({ x: pp[0], y: pp[1] + hgt * 1.55 + 0.13, z: pp[2], s: 1, c: [0xf0c8a0, 0xe0b088, 0xc89070, 0x8a5a3c][Math.floor(rnd() * 4)] }); } } }
       inst(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 5).translate(0, 0.55, 0), new THREE.MeshLambertMaterial({ color: 0xe8e8e8 }), posts);
@@ -675,6 +678,52 @@ export class View3 {
       const seg = []; for (let k = 1; k < pts.length; k++) { const a0 = pts[k - 1], a1 = pts[k]; if (Math.hypot(a1[0] - a0[0], a1[2] - a0[2]) > 70) continue; for (const o2 of [-0.5, 0, 0.5]) { for (let t = 0; t < 6; t++) { const f0 = t / 6, f1 = (t + 1) / 6, sag = f => -1.1 * 4 * f * (1 - f); seg.push(a0[0] + (a1[0] - a0[0]) * f0, a0[1] + (a1[1] - a0[1]) * f0 + sag(f0) + o2 * 0.1, a0[2] + (a1[2] - a0[2]) * f0 + o2, a0[0] + (a1[0] - a0[0]) * f1, a0[1] + (a1[1] - a0[1]) * f1 + sag(f1) + o2 * 0.1, a0[2] + (a1[2] - a0[2]) * f1 + o2); } } }
       if (seg.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seg), 3)); S.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x222222 }))); } }
   }
+  // ---------- utkörningen efter mål (exit.js): väg, funktionär med straffskylt och STOP-skylt ----------
+  nearExit(x, z, m = 1) { const r = exitNear(this.trk.exit, x, z); return !!r && r.d < EXIT.hw + m; }
+  nearEnd(x, z, m = 0) { const P = this.trk.exit?.pts; if (!P) return false; const a = P[P.length - 2], b = P[P.length - 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = b.x + (b.x - a.x) / L * 6, ez = b.z + (b.z - a.z) / L * 6; return Math.hypot(x - ex, z - ez) < 7 + m; } // där bilarna kör iväg
+  // landskapet hålls borta från vägen: instanser (stenar, tuvor, gräs, stolpar, publik …) och små föremål som står på den döljs
+  clearExit() { const THREE = T(), M = new THREE.Matrix4(), P = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0), sph = new THREE.Sphere(); this.scene.updateMatrixWorld(true);
+    this.scene.traverse(o => {
+      if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (this.nearExit(P.x, P.z, 1.0) || this.nearEnd(P.x, P.z, 0)) { o.setMatrixAt(i, Z); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; return; }
+      if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere) return; sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sph.radius > 9) return;
+      if (this.nearExit(sph.center.x, sph.center.z, Math.min(3, sph.radius) + 0.5) || this.nearEnd(sph.center.x, sph.center.z, Math.min(3, sph.radius))) o.visible = false; }); }
+  buildExit() { const THREE = T(), trk = this.trk, ex = trk.exit, S = this.scene, w = this.winter, P = ex.pts, H = EXIT.hw;
+    // vägen: grus (snö på vintern), lite mörkare än banan
+    { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {};
+      for (let k = 0; k < cnt; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(cnt - 1, k + 1)], tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1, nx = -tz / L, nz = tx / L, v = ex.cum[k] / 8;
+        for (const [q, sd] of [[0, -1], [1, 1]]) { const x = P[k].x + nx * sd * H, z = P[k].z + nz * sd * H; pos.set([x, trk.heightAt(x, z, o) + 0.045, z], k * 6 + q * 3); col.set(c0.map(c => c * (0.94 + 0.06 * Math.sin(k * 0.7 + q))), k * 6 + q * 3); nor.set([0, 1, 0], k * 6 + q * 3); uv.set([q, v], k * 4 + q * 2); }
+        if (k < cnt - 1) { const r = k * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
+      const mat = this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); }
+    // funktionären: orange väst med reflexband, mössa, och en arm som håller upp straffskylten
+    const lam = c => new THREE.MeshLambertMaterial({ color: c }), F = new THREE.Group(), add = (geo, mat, x, y, z, par = F) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+    const pants = lam(0x1f2733), vest = lam(0xff6a12), refl = new THREE.MeshLambertMaterial({ color: 0xd8dde2, emissive: 0x30343a }), skin = lam(0xe2b48c), cap = lam(0x16181c), shirt = lam(0x2c3e66);
+    for (const sx of [-0.1, 0.1]) { add(new THREE.CylinderGeometry(0.075, 0.07, 0.86, 8), pants, sx, 0.43, 0); add(new THREE.BoxGeometry(0.11, 0.07, 0.24), cap, sx, 0.035, 0.05); }
+    add(new THREE.BoxGeometry(0.4, 0.62, 0.24), vest, 0, 1.17, 0); for (const y of [1.0, 1.2]) add(new THREE.BoxGeometry(0.405, 0.045, 0.245), refl, 0, y, 0);
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), skin, 0, 1.52, 0); add(new THREE.SphereGeometry(0.115, 14, 10), skin, 0, 1.64, 0);
+    add(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), cap, 0, 1.67, 0); add(new THREE.BoxGeometry(0.2, 0.02, 0.12), cap, 0, 1.68, 0.12);
+    const arm = (x, par) => { const pv = new THREE.Group(); pv.position.set(x, 1.43, 0); par.add(pv); add(new THREE.CylinderGeometry(0.045, 0.042, 0.6, 8).translate(0, -0.3, 0), shirt, 0, 0, 0, pv); add(new THREE.SphereGeometry(0.045, 8, 6), skin, 0, -0.62, 0, pv); return pv; };
+    arm(-0.25, F); const ra = arm(0.25, F);
+    // skylten i handen: vit skiva med svart kant, texten ritas om för varje bil (canvas)
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 384; const tex = new THREE.CanvasTexture(cv);
+    const board = new THREE.Group(); board.position.set(0, -0.66, 0); ra.add(board); add(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 6).translate(0, 0.25, 0), lam(0x6b5a45), 0, 0, 0, board);
+    const plate = add(new THREE.PlaneGeometry(0.92, 0.69), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }), 0, 0.78, 0.02, board); plate.castShadow = false;
+    board.visible = false;
+    const o = ex.off, i0 = trk.w(Math.round(trk.finishIdx || 0)); F.position.set(o.x, trk.heightAt(o.x, o.z), o.z); F.rotation.y = Math.atan2(-trk.NX[i0] + 0.75 * trk.TX[i0], -trk.NZ[i0] + 0.75 * trk.TZ[i0]); S.add(F); // vänd snett mot bilarna som kommer
+    this.exitF = { F, ra, board, cv, tex, k: 0, tgt: 0 };
+    // STOP-skylten strax före funktionären (vänd mot bilarna som kommer)
+    { const p = ex.stop, y = trk.heightAt(p.x, p.z), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.1, 6).translate(0, 1.05, 0), lam(0x555555)); pole.position.set(p.x, y, p.z); pole.castShadow = true; S.add(pole);
+      const st = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide }));
+      st.position.set(p.x, y + 2.3, p.z); st.rotation.y = p.ry; S.add(st); }
+  }
+  // funktionären visar straffet: tags = [[kod, namn], …] eller null (inget straff → han säger ingenting, armen nere)
+  exitBoard(tags) { const E = this.exitF; if (!E) return; E.tgt = tags && tags.length ? 1 : 0; if (!E.tgt) return;
+    const g = E.cv.getContext('2d'), W = E.cv.width, Hh = E.cv.height; g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.lineWidth = 18; g.strokeStyle = '#111'; g.strokeRect(9, 9, W - 18, Hh - 18);
+    g.fillStyle = '#c8201a'; g.font = '800 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VAROITUS', W / 2, 62);
+    const codes = tags.map(t => t[0]).join(' '), fs = Math.min(190, Math.floor(820 / Math.max(2, codes.length))); g.fillStyle = '#111'; g.font = `900 ${fs}px Arial`; g.fillText(codes, W / 2, 200);
+    g.font = '700 30px Arial'; g.fillStyle = '#333'; const nm = tags.map(t => t[1]).filter(Boolean).join(' · '); g.fillText(nm.length > 34 ? nm.slice(0, 33) + '…' : nm, W / 2, 322); E.tex.needsUpdate = true; }
+  exitTick(o) { const E = this.exitF; if (!E) return; const dt = Math.min(0.05, o.dt || 0.016); E.k += Math.max(-dt * 3, Math.min(dt * 3, E.tgt - E.k)); const u = E.k * E.k * (3 - 2 * E.k);
+    E.ra.rotation.x = -2.35 * u; E.board.rotation.x = 2.35 * u; E.board.visible = E.k > 0.25; E.F.children[0] && (E.F.rotation.z = Math.sin((o.t || 0) * 1.3) * 0.012); }
   buildClouds() { const THREE = T(), rnd = mulberry(77), wx = this.weather;
     const cCol = wx === 'regn' ? 0x6c7682 : wx === 'mulet' ? 0x9aa4b0 : wx === 'dimma' ? 0xc2cbd2 : wx === 'sno' ? 0xd2dae2 : 0xfff8ee;
     const op = wx === 'regn' ? 0.55 : wx === 'mulet' ? 0.62 : 0.48;
@@ -1155,7 +1204,7 @@ export class View3 {
         d.scale.setScalar(sc[k]); d.updateMatrix(); im.setMatrixAt(k, d.matrix); }
       im.instanceMatrix.needsUpdate = true; }
   }
-  frame(o) { if (!this.ok) return; const THREE = T(), cam = this.cam, R = this.r; this.crowdTick(o);
+  frame(o) { if (!this.ok) return; const THREE = T(), cam = this.cam, R = this.r; this.crowdTick(o); this.exitTick(o);
     const nowMs = performance.now();
     const dt = o.dt != null ? Math.min(0.05, Math.max(0, o.dt)) : Math.min(0.05, Math.max(0, (nowMs - (this._lastMs || nowMs)) / 1000));
     this._lastMs = nowMs;

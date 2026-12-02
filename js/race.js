@@ -11,6 +11,8 @@ import { ensureTerrain } from './terrain.js';
 import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
+import { CODES, MARKS } from './data.js';
+import { startExit, stepExit, EXIT } from './exit.js';
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -324,7 +326,7 @@ export function phys(c, dt, trk) {
     c.vx += (axn + c.vy * c.r) * dt; c.vy += (ayn - c.vx * c.r) * dt; c.r += Mz / (m * L * L * 0.36) * dt;
     c.ax += (axn - c.ax) * Math.min(1, 12 * dt);
     c.ay += (ayn - c.ay) * Math.min(1, 12 * dt);
-    if (Math.abs(c.vx) < 2.5) { c.vy *= 1 - Math.min(1, 6 * dt); c.r *= 1 - Math.min(1, 3 * dt); }
+    if (Math.abs(c.vx) < 2.5 && Math.hypot(c.vx, c.vy) < 3.5) { c.vy *= 1 - Math.min(1, 6 * dt); c.r *= 1 - Math.min(1, 3 * dt); } // bara krypfart – en bred sladd (bilen nästan tvärs) bromsas av däcken, inte här
     if (c.brk > 0.1 && Math.abs(c.vx) < 0.35 && c.thr < 0.05) c.vx = 0;
     c.rpm = Math.min(s.redline + 60, rpm * (1 + Math.min(slip, 0.6) * 0.45));
     // växling (skadad växellåda: de högsta växlarna kan försvinna och växlingarna blir långsammare)
@@ -441,7 +443,7 @@ export function collide(A, B) {
     ap(A, va, -1, oa, ma); ap(B, vb, 1, ob, mb);
     if (rel > 1.5) { const ca = Math.cos(A.h), sa = Math.sin(A.h), cb = Math.cos(B.h), sb = Math.sin(B.h); addDent(A, dx + ca * oa * 0.45, dz + sa * oa * 0.45, rel); addDent(B, -dx + cb * ob * 0.45, -dz + sb * ob * 0.45, rel); }
     if (rel > hit) {
-      hit = rel;
+      hit = rel; collide.oa = oa; collide.ob = ob; collide.nx = dx; collide.nz = dz;
       if (oa > 0 && ob < 0) { collide.front = 'A'; collide.type = 'rear'; }
       else if (ob > 0 && oa < 0) { collide.front = 'B'; collide.type = 'rear'; }
       else { collide.front = Math.hypot(A.vx, A.vy) >= Math.hypot(B.vx, B.vy) ? 'A' : 'B'; collide.type = 'side'; }
@@ -483,7 +485,7 @@ export function aiDrive(c, race, dt) {
   };
   let target = 0, cap = 1e9;
   for (const o of race.cars) {
-    if (o === c) continue;
+    if (o === c || o.exit) continue;
     let dp = o.prog - c.prog; dp -= Math.round(dp / n) * n;
     if (dp > 0 && dp < 7) {
       const dl = o.lat - c.lat;
@@ -739,6 +741,7 @@ export class Race {
     this.$ = id => host.querySelector('#' + id);
     this.cv = host.querySelector('.race-cv');
     ensureTerrain(trk);
+    this.exit = !cfg.replay && !cfg.intro && cfg.mode !== 'time' ? trk.exit : null; this.exitN = 0; // utkörning efter mål (exit.js)
     trk.wetK = { regn: [0.78, 0.9], sno: [0.75, 0.82], dimma: [0.97, 0.98] }[cfg.weather] || null;
     const QL = qualityLevel(cfg.settings?.quality), q = QL.level >= 1 ? 1 : 0; this.q = q; this.QL = QL;
     this.view = new View3(this.cv, trk, { level: QL.level, auto: QL.auto, blur: cfg.settings?.blur ?? (QL.level >= 1 ? 1 : 0), res: cfg.settings?.res || 'auto', weather: cfg.weather || 'sol', tod: cfg.tod || 'dag' }); this.R = this.view.ok ? this.view : null;
@@ -827,7 +830,7 @@ export class Race {
 
   bind() {
     this.ctl = new Controls(this.cfg.settings || {});
-    this.kd = e => { if (e.repeat && this.ctl.keyAction(e.code)) { e.preventDefault(); return; } if (this.ctl.keydown(e.code)) e.preventDefault(); };
+    this.kd = e => { if (e.code === 'Enter' && this.player?.exit && this.state === 'flag') { this.exitSkip = true; e.preventDefault(); return; } /* Enter under utkörningen: direkt till resultatet */ if (e.repeat && this.ctl.keyAction(e.code)) { e.preventDefault(); return; } if (this.ctl.keydown(e.code)) e.preventDefault(); };
     this.ku = e => this.ctl.keyup(e.code);
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
     this.rs = () => this.resize(); window.addEventListener('resize', this.rs);
@@ -867,6 +870,7 @@ export class Race {
   bindOrbit() {
     const cv = this.cv; if (!cv) return; const O = this.orbit = { on: false, k: 0, yaw: Math.PI, pitch: 0.3, dist: 6.5 }; let last = null;
     cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && this.player?.exit && this.state === 'flag') this.exitSkip = true; }); // pekskärm: tryck under utkörningen = resultatet
     cv.addEventListener('pointerdown', e => { if (e.button !== 2 || e.pointerType !== 'mouse' || this.photo) return; e.preventDefault();
       if (O.k < 0.05) { const p = this.watched() || this.player, E = this.camEye; // börja där kameran redan står (bakom bilen från förarplatsen)
         O.yaw = E && Math.hypot(E[0] - p.x, E[2] - p.z) > 2.5 ? wrapA(Math.atan2(E[2] - p.z, E[0] - p.x) - p.h) : Math.PI; O.pitch = 0.3; O.dist = 6.5; }
@@ -1239,6 +1243,32 @@ export class Race {
       for (const Z of Zs) { if (Z.c === p) continue; const d = (Z.si - trk.w(p.i) + n) % n; if (d > 0 && d * trk.ds < 30 + 60) { html = `🟨 GUL FLAGG – bil står stilla ${Math.round(d * trk.ds)} m framför<br><small>Sänk farten med 20 km/h de sista 30 m – ingen omkörning</small>`; break; } } }
     el.hidden = !html; if (html && el.innerHTML !== html) el.innerHTML = html; }
 
+  // Varningskod efter hur kollisionen såg ut (Sääntökirja s. 15): bakifrån rakt = A6, i bakhörnet/snurrar = A1, i sidan = A2,
+  // sida mot sida = A3, kilar in framför = A4, ut ur lisälenkkin rakt framför någon = A8
+  crashCode(R, O, rIsA) {
+    const ea = rIsA ? collide.oa : collide.ob, eo = rIsA ? collide.ob : collide.oa, nx = (rIsA ? 1 : -1) * collide.nx, nz = (rIsA ? 1 : -1) * collide.nz, j = this.trk.joker;
+    if (this.useJoker && R.jokerDone && this.t - (R.jokerT || -9) < 4 && Math.abs(((R.i - j.i2 + this.trk.n * 1.5) % this.trk.n) - this.trk.n / 2) < 30)
+      return ['A8', 'Ut ur lisälenkkin framför en annan', 'Lisälenkiltä eteen – den som kommer ut ur lisälenkkin har väjningsplikt'];
+    const dh = Math.abs(wrapA(R.h - O.h)), lat = Math.abs(-Math.sin(O.h) * nx + Math.cos(O.h) * nz);
+    if (ea > 0 && eo < 0) return lat > 0.42 || Math.abs(O.r) > 1.1 ? ['A1', 'Knuff i bakhörnet', 'Takakulmatyöntö – du knuffade en bil i bakhörnet så att den snurrade'] : ['A6', 'Påkörning bakifrån', 'Töniminen / peräänajo – hård påkörning bakifrån'];
+    if (dh > 0.6 && ea > 0) return ['A2', 'Påkörning', 'Päälleajo – du körde in i sidan på en annan bil'];
+    if (R.prog > O.prog + 0.3) return ['A4', 'Kilade in framför med kontakt', 'Eteenkiilaus – du bytte fil in framför en annan bil och fick kontakt'];
+    return ['A3', 'Sidokontakt', 'Kylkikosketus – hård kontakt sida mot sida'];
+  }
+  // den av två bilar som rör sig i sidled mot den andra (filbyte/press)
+  lateralPusher(A, B) {
+    const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1, wv = c => [c.vx * Math.cos(c.h) - c.vy * Math.sin(c.h), c.vx * Math.sin(c.h) + c.vy * Math.cos(c.h)];
+    const va = wv(A), vb = wv(B), tA = (va[0] * dx + va[1] * dz) / d, tB = -(vb[0] * dx + vb[1] * dz) / d, fa = Math.abs(Math.cos(A.h) * dx + Math.sin(A.h) * dz) / d;
+    if (fa > 0.75) return null; // en bakom den andra – inget filbyte
+    return tA > tB + 0.8 ? A : tB > tA + 0.8 ? B : null;
+  }
+  pressStep(A, B, hit) {
+    if (collide.type !== 'side' || Math.abs(wrapA(A.h - B.h)) > 0.45 || Math.hypot(A.vx, A.vy) < 8) return;
+    const P = this.press ||= new Map(), k = A.name + '|' + B.name, e = P.get(k) || { t: 0, last: -9 };
+    e.t = this.t - e.last < 0.3 ? e.t + (this.t - e.last) : 0; e.last = this.t; P.set(k, e);
+    if (e.t > 1.3) { e.t = -5; const g = this.lateralPusher(A, B); if (g && !g.remote) this.giveSanction(g, 'A5', 'Pressar en medtävlare', 'Painaminen – du pressade en annan bil sida mot sida'); }
+  }
+
   giveSanction(c, code, title, desc) {
     if (this.t - (c.lastWarn || -9) < 3.0) return;
     c.lastWarn = this.t;
@@ -1364,6 +1394,7 @@ export class Race {
     if (this.net) this.t = Math.max(this.t, (this.net.now() - this.goWall) / 1000); else this.t += dt;
     for (const c of this.cars) {
       if (c.remote) { this.netCar(c, dt); continue; }
+      if (c.exit) continue; // har gått i mål och kör ut på utkörningsvägen (exitStep)
       if (c.isPlayer) {
         if (this.state === 'run' && !c.finished && !c.retired) {
           if (c.auto) aiDrive(c, this, dt); else this.input(dt);
@@ -1423,7 +1454,7 @@ export class Race {
         if (c.isPlayer && this.cfg.mode === 'time') this.ghostLap(lt);
         if (c.isPlayer) { c.sectors[2] = this.t - c.secT; c.secT = this.t; c.curSec = 0; }
         if (c.isPlayer && lapNow < this.cfg.laps) this.msg(`Varv ${lapNow}: ${fmtTime(lt)}`, 1.8);
-        if (lapNow >= this.cfg.laps && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); }
+        if (lapNow >= this.cfg.laps && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); if (this.exit) startExit(c, trk, this.exit, ++this.exitN); }
       }
       if (c.jokerDone && c.jokerLap == null) c.jokerLap = Math.floor(Math.max(0, c.prog) / n) + 1;
       if (lapNow > lapBefore && c.finished) { for (const o of this.cars) if (o !== c) (c.behind = c.behind || {})[this.cars.indexOf(o)] = Math.max(0, (this.cfg.laps * n - o.prog) * trk.ds); }
@@ -1466,9 +1497,10 @@ export class Race {
       }
     }
 
+    if (this.exit) this.exitStep(dt);
     // Bil mot bil + varningskoder
     for (let a = 0; a < this.cars.length; a++) for (let b = a + 1; b < this.cars.length; b++) {
-      const A = this.cars[a], B = this.cars[b];
+      const A = this.cars[a], B = this.cars[b]; if (A.exit || B.exit) continue; // bilar på utkörningsvägen krockar inte
       if (Math.abs(A.x - B.x) > 6 || Math.abs(A.z - B.z) > 6) continue;
       let rm = null, sv;
       if (this.net) {
@@ -1489,9 +1521,11 @@ export class Race {
       }
       if (hit > 2 && this.state === 'run') { const fr = collide.front === 'A' ? A : collide.front === 'B' ? B : null; // B4: kontakt under gul flagg
         if (fr && fr.isPlayer && !fr.remote && fr.yz) this.giveSanction(fr, 'B4', 'Kontakt under gul flagg', 'Kontakti keltaisella lipulla – du körde på en bil inom gulflaggzonen'); }
-      if (hit > 6.5 && this.state === 'run') { // A6: hård kollision i hög hastighet (liten knuff i låg fart ger inget straff)
+      if (hit > 0.8 && this.state === 'run') this.pressStep(A, B, hit); // A5: långvarig press sida mot sida
+      if (hit > 3 && this.state === 'run' && this.t < 4) { const g = this.lateralPusher(A, B); if (g && !g.remote) this.giveSanction(g, 'A7', 'Störande filbyte i starten', 'Häiritsevä kaistanvaihto – du bytte fil in i en annan bil i starten'); }
+      if (hit > 6.5 && this.state === 'run') { // hård kollision i hög hastighet (liten knuff i låg fart ger inget straff) – koden beror på hur det small
         const rammer = collide.front === 'A' ? A : collide.front === 'B' ? B : null, other = rammer === A ? B : A;
-        if (rammer && !rammer.remote && Math.hypot(rammer.vx, rammer.vy) > 12 && (collide.type === 'rear' || Math.hypot(rammer.vx, rammer.vy) > Math.hypot(other.vx, other.vy) + 4)) this.giveSanction(rammer, 'A6', 'Kollision i hög hastighet', 'Hård påkörning – straff A6');
+        if (rammer && !rammer.remote && this.t >= 4 && Math.hypot(rammer.vx, rammer.vy) > 12 && (collide.type === 'rear' || Math.hypot(rammer.vx, rammer.vy) > Math.hypot(other.vx, other.vy) + 4)) this.giveSanction(rammer, ...this.crashCode(rammer, other, rammer === A));
         if (hit > 3) { for (const X of [A, B]) if (!X.isPlayer && !X.remote) X.dmg = Math.min(100, (X.dmg || 0) + hit * hit * 0.09 * X.spec.dmg); }
       }
     }
@@ -1508,9 +1542,29 @@ export class Race {
     }
     if (this.spectate && this.endAt !== undefined && this.t >= this.endAt) return this.finish();
     this.yellowStep(dt);
-    if (this.state === 'flag' && this.flagT !== undefined && this.t - this.flagT > (this.cfg.mode === 'time' || p.retired || this.cars.every(c => c.finished || c.retired) ? 3 : 45)) this.finish();
+    const exWait = p.exit && p.exit.phase !== 'gone' && !(this.exitGo != null && this.t - this.exitGo > 1.4) && !this.exitSkip && this.t - (this.flagT ?? this.t) < 60; // spelarens bil kör ut och stannar hos funktionären
+    if (this.state === 'flag' && this.flagT !== undefined && !exWait && this.t - this.flagT > (this.cfg.mode === 'time' || p.retired || this.cars.every(c => c.finished || c.retired) ? 3 : 45)) this.finish();
     if (this.t > 600) this.finish();
   }
+
+  // ---------- utkörningen efter mål: bilarna kör en och en till funktionären, som visar straffet (inget straff = han säger ingenting) ----------
+  exitStep(dt) {
+    const ev = stepExit(this.cars, this.exit, dt);
+    for (const c of this.cars) { const E = c.exit; if (!E) continue; const s = c.spec; c.gear = E.v > 6.5 ? 2 : 1; c.thr = E.v > 0.3 && E.phase !== 'stop' ? 0.16 : 0; c.brk = E.phase === 'stop' || E.v0 - E.v > 0.008 ? 0.45 : 0; /* bromsljusen när den saktar in */ c.hb = 0; c.slip = 0; c.lock = false; c.rev = false; c.clutch = 0;
+      c.rpm = Math.max(s.idle || 900, E.v / (s.rw || 0.29) * 9.5493 * s.gears[c.gear - 1] * s.final * 0.95); c.wheelSpin = (c.wheelSpin || 0) + E.v / (s.rw || 0.31) * dt; c.wspin = c.wheelSpin;
+      c.airY = 0; c.airVy = 0; c.ax *= 0.9; c.ay *= 0.9; c.bodyRoll = (c.bodyRoll || 0) * 0.92; c.bodyPitch = (c.bodyPitch || 0) * 0.92; c.offRoad = false; c.offT = 0; c.onSurf = true; }
+    for (const e of ev) { const c = e.c;
+      if (e.type === 'stop') { const tags = this.penTags(c); c.exit.dwell = tags.length ? EXIT.dwell : EXIT.dwellClean; this.view?.exitBoard?.(tags.length ? tags : null);
+        if (c === this.player && tags.length) this.msg(`FUNKTIONÄREN VISAR ${tags.map(t => escH(t[0])).join(' + ')}<br><small>${tags.map(t => escH(t[1])).join(' · ')}</small>`, 3, 'warn'); }
+      else if (e.type === 'go') { this.view?.exitBoard?.(null); if (c === this.player) this.exitGo = this.t; }
+      /* 'gone': bilen har kört iväg till depån och ritas inte längre (render) */ }
+  }
+  // det funktionären visar: varningskoderna, tjuvstart och lisälenkki (samma som i resultatet)
+  penTags(c) { const nm = k => (CODES.find(x => x[0] === k) || MARKS.find(x => x[0] === k))?.[1] || '', T = [];
+    for (const k of String(c.sanction || '').split(' ').filter(Boolean)) T.push([k, nm(k)]);
+    if (c.jump) T.push(['LI', 'Vilppilähtö']);
+    if (this.useJoker && (!c.jokerDone || c.coneDown)) T.push(['Li', c.jokerDone ? 'Keila kaatunut' : 'Lisälenkki ajamatta']);
+    return T; }
 
   // Kollisionsljud + gamepad-rumble + kameraskak: starkare ju hårdare smällen är
   crash(hit) {
@@ -1542,7 +1596,7 @@ export class Race {
     const missLi = this.useJoker && (!p.jokerDone || p.coneDown);
     if (missLi) this.msg('RUUTULIPPU – Li!<br><small>Lisälenkki ajamatta / keila kaatunut → sist av målgångna. Stanna vid STOP-merkki!</small>', 3.2, 'warn');
     else if (p.jump) this.msg('RUUTULIPPU – LI!<br><small>Vilppilähtö → sist av målgångna. Stanna vid STOP-merkki!</small>', 3.2, 'warn');
-    else this.msg('RUUTULIPPU! 🏁<br><small>Kör lugnt till STOP-merkki (ingen revittely i myyntiluokat!)</small>', 2.8, 'go');
+    else this.msg(this.exit ? `RUUTULIPPU! 🏁<br><small>Bilen kör av banan till funktionären vid STOP-merkki · ${matchMedia('(pointer: coarse)').matches ? 'tryck på skärmen' : 'Enter'} = resultatet direkt</small>` : 'RUUTULIPPU! 🏁<br><small>Kör lugnt till STOP-merkki (ingen revittely i myyntiluokat!)</small>', 2.8, 'go');
   }
 
   order() {
@@ -1832,7 +1886,7 @@ export class Race {
     for (const c of this.cars) if (c.obj) { if (c.sb) { if (c.sb.ver) this.view.softDeform(c.obj, c.sb, c.dmg || 0); } else if ((c.dmg || 0) > 4 || c.dentV) this.view.damageCar(c.obj, c.dmg || 0, c.dents, c.dentV || 0); }
     if (this.cfg.mode === 'time') this.ghostPose();
     if (this.view.setMud && (this.mudT = (this.mudT || 0) + 1) % 6 === 0) for (const c of this.cars) if (c.obj) this.view.setMud(c.obj, Math.min(1, (c.mud || 0) * 1.1));
-    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, !(c === p && !this.photo && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
+    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && !this.photo && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
       cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }

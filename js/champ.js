@@ -1,6 +1,8 @@
 // Mästerskap: Alkuerä → Keräilyerä → Last Call → Semifinal → finaler F…A (topp 3 går upp till nästa final).
 // Ren logik utan DOM, används både i karriären och online. Heat där ingen människa kör simuleras.
 
+import { CODES } from './data.js';
+
 export const NORMAL_PRIZE = [60, 35, 20, 15, 9, 4];                // vanligt lopp, plats 1–6
 export const A_TABLE = [[350, 25], [270, 20], [211, 15], [150, 12], [125, 10], [100, 8], [75, 6], [50, 4], [50, 2], [25, 1]]; // [€, poäng]
 export const FIN = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -51,13 +53,14 @@ export function simHeat(st, h) {
     let time = lap * laps + ref * 0.12 + (joker ? ref * 0.06 : 0) + Math.random() * 1.5, flag = '';
     const r = Math.random();
     if (r < 0.01) { flag = 'K'; time = null; }
-    else if (r < 0.04 + 0.03 * (1 - d)) flag = 'A6';
-    else if (r < 0.055 + 0.03 * (1 - d)) flag = 'LI';
-    else if (joker && r < 0.07 + 0.03 * (1 - d)) flag = 'EJ AJA LISÄLENKKI';
+    else if (r < 0.08 + 0.04 * (1 - d)) { const P = penaltyKinds(joker); flag = P[Math.floor(Math.random() * P.length)]; } // alla straff lika vanliga
     return { id, name: e.name, time, best: lap * (0.97 + Math.random() * 0.02), jokerLap: joker && flag !== 'EJ AJA LISÄLENKKI' ? 1 + Math.floor(Math.random() * laps) : null, flag, sim: 1 };
   });
   return sortRows(rows, trackLen / ref);
 }
+
+// Alla straff ett simulerat heat kan ge: varningskoderna A1–A8 och B1–B9, tjuvstart (LI) och – med lisälenkki – missad lisälenkki och vält kon
+export const penaltyKinds = joker => [...CODES.map(c => c[0]), 'LI', ...(joker ? ['EJ AJA LISÄLENKKI', 'KEILA KAATUI'] : [])];
 
 // Förare utan straff först (efter tid), sedan förare med straff, sist avbrutna
 export function sortRows(rows, vAvg = 17.5) {

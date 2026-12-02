@@ -139,5 +139,25 @@ for (const tr of D.TRACKS) {
     walk(root); if (hits.length) bad('onclick= o.d. i HTML-strängar stoppas av säkerhetsregeln: ' + hits.join(', ')); else good(); }
   console.log('  ✓ tvätt av nätdata och säkerhetsregel');
 }
+// Utkörningen efter mål, ombyggd drivlina, jämnt fördelade straff och bred sladd
+console.log('Utkörning, drivlina, straff och sladd');
+{ const Te = await import('../js/terrain.js'), X = await import('../js/exit.js'), C = await import('../js/champ.js');
+  for (const t of D.TRACKS) { const k = T.getTrack(t.id); Te.ensureTerrain(k); const ex = k.exit;
+    if (!ex) { bad(t.id + ': ingen utkörningsväg'); continue; }
+    if (ex.gOff <= ex.gTurn || ex.gEnd <= ex.gOff || ex.L < 40) bad(t.id + ': utkörningsvägen har fel ordning/längd'); else good();
+    const o = {}, q = ex.pts[Math.floor(ex.pts.length * 0.7)]; const h = k.heightAt(q.x, q.z, o); if (Math.abs(h - q.y) > 0.05) bad(t.id + ': marken är inte plan på utkörningsvägen'); else good();
+    // en bil som går i mål kör ut, stannar hos funktionären och kör vidare
+    const sp = E.buildSpec('sunny', { build: full, upg: {} }), c = R.makeCar({ name: 't', spec: sp, skill: 1 }, k, 0, false, 1, 1); c.pf = 0.4; c.lat = 1; c.vx = 25; c.h = Math.atan2(k.TZ[0], k.TX[0]);
+    if (!X.startExit(c, k, ex, 1)) { bad(t.id + ': startExit misslyckades'); continue; } const seen = new Set(); for (let i = 0; i < 240 * 60 && c.exit.phase !== 'gone'; i++) for (const e of X.stepExit([c], ex, 1 / 240)) seen.add(e.type);
+    if (!seen.has('stop') || !seen.has('go') || !seen.has('gone') || !Number.isFinite(c.x + c.z + c.h)) bad(t.id + ': utkörningen gick inte igenom (' + [...seen] + ')'); else good(); }
+  const sv = E.buildSpec('sunny', { build: full, upg: {}, drv: 'rwd' }), bv = E.buildSpec('bmw325', { build: full, upg: {}, drv: 'fwd' });
+  if (sv.drv !== 'rwd' || sv.cls !== 'kardaani' || bv.drv !== 'fwd' || bv.cls !== 'vetari' || !E.checkInspection('sunny', { build: full, upg: {}, drv: 'rwd' }).ok) bad('ombyggd drivlina ger fel klass'); else good();
+  const st = { cfg: { laps: 2, joker: 1, trackLen: 800 }, E: {} }, ids = []; for (let i = 0; i < 30000; i++) { st.E['x' + i] = { name: 'x', diff: 0.8, kgHp: 7 }; ids.push('x' + i); }
+  const cnt = {}; for (const r of C.simHeat(st, { ids })) if (r.flag && r.flag !== 'K') cnt[r.flag] = (cnt[r.flag] || 0) + 1; const v = Object.values(cnt), kinds = C.penaltyKinds(1).length;
+  if (v.length !== kinds || Math.min(...v) < Math.max(...v) * 0.5) bad('straffen är inte jämnt fördelade: ' + JSON.stringify(cnt)); else good();
+  // bred sladd: bilen nästan tvärs i 16 m/s ska inte tvärstanna (bara däckens friktion bromsar)
+  const k0 = T.getTrack('tammisaari'), c2 = R.makeCar({ name: 'd', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, k0, 0, false, 1, 1); c2.vx = 16 * Math.cos(1.4); c2.vy = 16 * Math.sin(1.4); c2.thr = 1; c2.gear = 2;
+  for (let i = 0; i < 60; i++) R.phys(c2, 1 / 240, k0); if (Math.hypot(c2.vx, c2.vy) < 12) bad('bred sladd tvärstannar: ' + Math.hypot(c2.vx, c2.vy).toFixed(1) + ' m/s efter 0,25 s'); else good();
+  console.log('  ✓ utkörningsväg på alla banor, drivlina, straff, sladd'); }
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);

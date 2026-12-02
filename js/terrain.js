@@ -2,6 +2,7 @@
 // Höjdskillnaden per bana kommer från banfakta där den är känd (Kouvola 20 m, Pihtipudas "lite");
 // övriga är antagna. Själva kullarnas läge är genererat – det finns ingen uppmätt höjddata i spelet.
 import { hash, mulberry } from './gl.js';
+import { buildExit, exitNear, EXIT } from './exit.js';
 
 const ELEV = { kouvola: 20, hyvinkaa: 8, joutsa: 6, rantasalmi: 6, pieksamaki: 8, pihtipudas: 3, akaa: 5, tammisaari: 5 };
 const MAX_SLOPE = 0.11; // brantaste lutning längs banan (11 %) – brantare ger hopp och studsar i backkrönen
@@ -55,6 +56,11 @@ export function ensureTerrain(trk) {
   const SX = [], SZ = [], SY = []; for (let i = 0; i < n; i += 3) { SX.push(X[i]); SZ.push(Z[i]); SY.push(Y[i]); }
   const idw = (x, z) => { let sw = 0, sy = 0; for (let k = 0; k < SX.length; k++) { const d2 = (x - SX[k]) ** 2 + (z - SZ[k]) ** 2, wq = 1 / (d2 + 400); sw += wq; sy += wq * SY[k]; } return sy / sw; };
   const hills = trk.elevDef ? 0.15 : 0.3;
+  // utkörningsvägen efter mål (exit.js): läggs där den inte krockar med något; marken planas ut längs den nedan
+  const bdAt = (x, z) => { const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
+    return bd; };
+  let EXR = null; try { EXR = trk.exit = buildExit(trk, bdAt); } catch (e) { console.warn('Utkörningsvägen kunde inte läggas:', e); trk.exit = null; }
   // höjd i en godtycklig punkt + avstånd till närmaste bankant (negativt = på banan)
   trk.heightAt = (x, z, out) => {
     const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9, by = 0, bi = -1, bx = 0, bz = 0;
@@ -82,7 +88,8 @@ export function ensureTerrain(trk) {
       const wild = idw(x, z) + (H0(x, z) - idw(x, z)) * hills + noise(x, z) * 0.9 + Math.min(95, far * far * 0.0011) * (0.55 + 0.45 * Math.sin(Math.atan2(z - cz, x - cx) * 3 + waves[0][2]) ** 2);
       if (bd > 1e8) h = wild;
       else { const t = Math.min(1, Math.max(0, (bd - 2) / 30)), s = t * t * (3 - 2 * t); h = by + (wild - by) * s;
-        const bermC = verge + 2.6, bb = (bd - bermC) / (bd < bermC ? 1.3 : 3.4); h += bermH * Math.exp(-bb * bb); } }
+        const bermC = verge + 2.6, bb = (bd - bermC) / (bd < bermC ? 1.3 : 3.4); h += bermH * Math.exp(-bb * bb); }
+      if (EXR) { const r = exitNear(EXR, x, z); if (r && r.d < EXIT.hw + 3.5) { const t = Math.max(0, (r.d - EXIT.hw) / 3.5), s = t * t * (3 - 2 * t); h = r.y + (h - r.y) * s; } } } // utkörningsvägen: plan väg genom vallen
     if (out) { out.d = bd; out.h = h; }
     return h; };
   return trk;

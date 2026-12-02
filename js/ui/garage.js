@@ -1,7 +1,7 @@
 // Garage, begagnatmarknad, sponsorer, trimning och bilinställningar.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
-import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF } from '../engine.js';
+import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV } from '../engine.js';
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
@@ -163,8 +163,7 @@ function engTraits(e) {
 }
 // Växellådor ur drivlineregistret (bara bakhjulsdrivna bilar) – innehållet i Marknad → Växellådor
 function boxInner(cs, car, s) {
-  const baseDrv = car.drv || (car.cls === 'vetari' ? 'fwd' : 'rwd');
-  if (baseDrv === 'fwd') return `<p class="dim">Framhjulsdrivna bilar har växellådan ihopbyggd med slutväxeln (transaxel). Lådbyte ur drivlineregistret går bara på bakhjulsdrivna bilar – här finns kort slutväxel och 2½-växel under Trimma motorn.</p>`;
+  if (s.drv === 'fwd') return `<p class="dim">Framhjulsdrivna bilar har växellådan ihopbyggd med slutväxeln (transaxel). Lådbyte ur drivlineregistret går bara på bakhjulsdrivna bilar – här finns kort slutväxel och 2½-växel under Trimma motorn.</p>`;
   const cur = cs.box && GEARBOXES[cs.box] ? cs.box : '', owned = cs.ownedBoxes || [];
   const sNow = buildSpec(S.active, { ...cs, box: '' }, cs.tune), tqNow = curve(s).peakT.T;
   let h = `<p class="dim">Lådan bestämmer utväxlingarna (slutväxeln i bakaxeln är kvar), vikten, växlingstiden och hur mycket vridmoment den tål. Ger motorn mer än lådan klarar (lite marginal finns) slits den sönder under loppet och växlar försvinner. Originallådan fungerar som förut. Utväxlingarna är ungefärliga och Nm-gränserna uppskattade ur modellbeteckningarna (Tremec TKX: angiven 813 Nm).</p>
@@ -226,7 +225,7 @@ function partsTable(id, s) {
   const mBtn = (a, arg) => act ? `<button class="btn small ghost" data-act="${a}" data-arg="${arg}">Montera</button>` : '';
   row('Motor', `<b>${esc(s.engName)}</b> <small>${fmt(s.Vd, 1)} L · ${s.cyl}-cyl · ${curEng === c.defaultEng ? 'original' : 'bytt'}</small>`);
   row('Växellåda', s.boxName ? `<b>${esc(s.boxName)}</b> · ${s.gears.length} växlar` : `Originallåda · ${s.gears.length} växlar`);
-  row('Drivning', `${DRV_NAME[s.drv] || DRV_NAME.rwd}${s.trac ? ' · Lukkoperä' : ' · Öppen diff'}`);
+  row('Drivning', `${DRV_NAME[s.drv] || DRV_NAME.rwd}${s.conv ? ' · ombyggd' : ''}${s.trac ? ' · Lukkoperä' : ' · Öppen diff'}`);
   row('Däck', `<b>${esc(TYRES[t.tyre || 'std']?.name || '')}</b>`);
   row('Bränsle', esc(fuelById(t.fuel).name));
   row('Lack · nummer', `${esc(paintOf(cs.paint).name)} · #${cs.num}`);
@@ -250,9 +249,19 @@ function myCars() {
   return `<section class="panel"><span class="kick">DINA BILAR</span><h2>Mina bilar (${ids.length})</h2><p class="dim">Här står bilarna du äger. Fäll ut en bil för att se vilka delar den har. Nya bilar, motorer, växellådor och trimdelar köper du under Marknad.</p>
     <div class="ocars">${ids.map(id => {
       const cs = S.cars[id], c = carById(id), s = spec(id), kk = curve(s), act = id === S.active, nu = UPG.filter(u => cs.upg?.[u.id]).length;
-      return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${c.name}</b><small>${CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
+      return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${c.name}</b><small>${CLASSES[s.cls] || CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
         ${act ? '<span class="oc-on">VALD</span>' : `<button class="btn small" data-act="car-pick" data-arg="${id}">Välj bil</button>`}</div>
         ${dd('parts:' + id, 'Delar i bilen', () => partsTable(id, s), { open: act, ico: '🔩', sub: `${esc(s.engName)} · ${nu} ${nu === 1 ? 'trimdel' : 'trimdelar'}` })}</div>`; }).join('')}</div></section>`;
+}
+// Drivlina: bygg om bilen till framhjulsdrift (Vetari) eller bakhjulsdrift (Kardaani)
+function drvPanel(s, car) {
+  const cs = activeCar(), sup = car.cls !== 'vetari' && car.cls !== 'kardaani', cur = cs.drv || s.baseDrv;
+  const card = (d, name, cls, txt) => { const on = cur === d, orig = d === s.baseDrv, cv = DRV_CONV[d], c2 = buildSpec(S.active, { ...cs, drv: d }, cs.tune);
+    return `<div class="card ${on ? 'sel own' : ''}"><div class="c-top"><span>${d === 'fwd' ? 'ETUVETO' : 'TAKAVETO'}${orig ? ' · ORIGINAL' : ''}</span><b>${on ? 'MONTERAD' : eur(cv.price)}</b></div><strong>${name}</strong><p>${txt}</p>
+      <ul><li><span>Klass:</span> <b>${sup ? CLASSES[car.cls] : cls}</b></li><li><span>Vikt</span> ${fmt(c2.mass - 75)} kg${orig ? '' : ` (${cv.kg > 0 ? '+' : '−'}${Math.abs(cv.kg)} kg)`}</li><li><span>Vikt på framaxeln</span> ${fmt(c2.front * 100)} %</li></ul>
+      <div class="row">${on ? '' : `<button class="btn small" data-act="drv-conv" data-arg="${d}" ${S.money >= cv.price ? '' : 'disabled'}>${orig ? 'Bygg tillbaka' : 'Bygg om'} (${eur(cv.price)})</button>`}</div></div>`; };
+  return `<section class="panel"><h2>Drivlina – Vetari eller Kardaani</h2><p class="dim">Bygg om bilen till framhjulsdrift eller bakhjulsdrift. Med framhjulsdrift tävlar bilen i <b>Vetari</b>, med bakhjulsdrift (kardanaxel och stel bakaxel) i <b>Kardaani</b>${sup ? ' – Super-bilar stannar i Super-klassen' : ''}. Ombyggnaden ändrar vikten och viktfördelningen; växellådsbyten ur registret går bara med bakhjulsdrift.${s.drv === 'awd' ? ' <b>Fyrhjulsdriften (trimdel) går före så länge den sitter i.</b>' : ''}</p>
+    <div class="cards">${card('fwd', 'Framhjulsdrift', CLASSES.vetari, 'Motorn driver framhjulen via transaxeln. Bilen drar sig ur kurvorna och understyr när man överdriver.')}${card('rwd', 'Bakhjulsdrift', CLASSES.kardaani, 'Kardanaxel till en stel bakaxel. Bakvagnen släpper med gasen – sladda med gaspedalen.')}</div></section>`;
 }
 function garageTab() {
   const cs = activeCar(), car = carById(S.active), insp = currentInsp(), s = insp.spec, k = curve(s), ok = insp.ok;
@@ -276,11 +285,11 @@ function garageTab() {
   // Klassväljare
   h += `<section class="panel"><h2>Tävlingsklass (Luokka)</h2>
     <div class="chips">${['auto', 'super', 'junior', 'lady', 'senior', 'supersenior'].map(c => {
-      const lbl = c === 'auto' ? `Bilens standardklass (${CLASSES[car.cls]})` : CLASSES[c];
+      const lbl = c === 'auto' ? `Bilens standardklass (${CLASSES[s.cls] || CLASSES[car.cls]})` : CLASSES[c];
       return `<button class="chip ${S.driverCls === c ? 'on' : ''}" data-act="drv-cls" data-arg="${c}">${lbl}</button>`;
     }).join('')}</div>
     <p class="dim" style="margin-top:8px">${insp.rules.desc}</p></section>`;
-
+  h += drvPanel(s, car);
   h += conditionPanel() + bodyPanel(car.name);
   // Bygget (Alkukatsastus) – utfällt tills alla punkter är klara
   const nb = BUILD.filter(b => cs.build[b.id]).length;
@@ -301,7 +310,7 @@ function garageTab() {
 // Marknad-fliken: allt som går att köpa. Motorer, lådor och trimdelar monteras i den valda bilen (går att byta här uppe).
 function market() {
   const cs = activeCar(), car = carById(S.active), insp = currentInsp(), s = insp.spec, ids = Object.keys(S.cars);
-  const nu = UPG.filter(u => cs.upg[u.id]).length, REG = Object.values(ENGINES).filter(e => e.reg).length, fwd = (car.drv || (car.cls === 'vetari' ? 'fwd' : 'rwd')) === 'fwd';
+  const nu = UPG.filter(u => cs.upg[u.id]).length, REG = Object.values(ENGINES).filter(e => e.reg).length, fwd = s.drv === 'fwd';
   return `<section class="panel mk-top"><span class="kick">MARKNAD</span><h1>Marknad</h1><p class="dim">Allt som går att köpa: bilar, motorer, växellådor och trimdelar. Fäll ut en rubrik för att se utbudet. Motorer, lådor och trimdelar monteras i bilen du har valt.</p>
       <div class="row wrap"><span class="lbl">Monteras i</span>${ids.map(id => `<button class="chip s ${id === S.active ? 'on' : ''}" data-act="car-pick" data-arg="${id}">${esc(carById(id).name)}</button>`).join('')}</div></section>`
     + usedPanel(true) + carsPanel(false)
@@ -438,6 +447,8 @@ export const ACT_GARAGE = {
     if (!amt) { toast('Ogiltig kod.'); render(); return; }
     S.redeemed = S.redeemed || []; if (S.redeemed.includes(h)) { toast('Koden är redan inlöst.'); render(); return; }
     S.redeemed.push(h); S.money += amt; save(); toast(`+${eur(amt)} insatt!`); render(); },
+  'drv-conv'(a) { const cs = activeCar(), s = buildSpec(S.active, cs, cs.tune), cv = DRV_CONV[a]; if (!cv || (cs.drv || s.baseDrv) === a || S.money < cv.price) return;
+    S.money -= cv.price; if (a === s.baseDrv) delete cs.drv; else cs.drv = a; save(); toast(a === 'fwd' ? '🔧 Ombyggd till framhjulsdrift – bilen tävlar nu i Vetari.' : '🔧 Ombyggd till bakhjulsdrift med kardanaxel – bilen tävlar nu i Kardaani.'); },
   'car-pick'(a) { if (S.cars[a]) { S.active = a; U.preview = null; save(); window.scrollTo(0, 0); } },
   'eng-pick'(a) {
     const cs = activeCar();

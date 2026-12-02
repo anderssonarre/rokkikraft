@@ -8,6 +8,8 @@ export const fuelById = id => FUELS.find(f => f.id === id) || FUELS[0];
 export const SETUP_DEF = { awdSplit: 45, spring: 5, damper: 5, camber: -1.5, toeF: 0, toeR: 0.1, rideF: 14, rideR: 14, rake: 0, gearSpread: 1, brakeF: 1, rim: 38, width: 20, press: 2.0, tyre: 'std' };
 export function defaultTune() { return { lambda: 0.95, ign: 0, fuel: 'b95', finalScale: 1, bias: 0.70, ...SETUP_DEF }; }
 const hpCache = {};
+// Ombyggnad av drivlinan i garaget: pris, viktändring och ändrad viktfördelning (andel på framaxeln)
+export const DRV_CONV = { rwd: { price: 890, kg: 55, front: -0.04 }, fwd: { price: 690, kg: -35, front: 0.04 } };
 
 // Slår ihop grundbil + motorval/motorbyte + bygge + uppgraderingar + trimning till en färdig specifikation.
 export function buildSpec(carId, cs, tune) {
@@ -15,9 +17,10 @@ export function buildSpec(carId, cs, tune) {
   cs = cs || { build: {}, upg: {} };
   tune = { ...defaultTune(), ...(tune || {}) };
   const eng = engById(cs.eng || c.defaultEng);
-  const drv = c.drv || (c.cls === 'vetari' ? 'fwd' : 'rwd');
+  // drivlinan kan byggas om i garaget: framhjulsdrift (etuveto → Vetari) eller bakhjulsdrift (takaveto/kardaani → Kardaani)
+  const baseDrv = c.drv || (c.cls === 'vetari' ? 'fwd' : 'rwd'), drv = cs.drv === 'fwd' || cs.drv === 'rwd' ? cs.drv : baseDrv, conv = drv !== baseDrv ? drv : '';
   const s = {
-    id: c.id, name: c.name, cls: c.cls, drv, body: c.body,
+    id: c.id, name: c.name, cls: conv && (c.cls === 'vetari' || c.cls === 'kardaani') ? (drv === 'fwd' ? 'vetari' : 'kardaani') : c.cls, drv, baseDrv, conv, body: c.body,
     engId: eng ? eng.id : (c.defaultEng || ''),
     engName: eng ? eng.name : `${c.Vd} L R${c.cyl}`,
     Vd: eng ? eng.Vd : c.Vd,
@@ -27,7 +30,7 @@ export function buildSpec(carId, cs, tune) {
     etaPeak: eng ? eng.etaPeak : c.etaPeak,
     peakRpm: eng ? eng.peakRpm : c.peakRpm,
     low: 0,
-    mass: c.mass + 75 + (eng ? (eng.w != null ? eng.w - (engById(c.defaultEng)?.w ?? 140) : (eng.kg || 0)) : 0), regMass: c.regMass || (c.mass + 90),
+    mass: c.mass + 75 + (eng ? (eng.w != null ? eng.w - (engById(c.defaultEng)?.w ?? 140) : (eng.kg || 0)) : 0) + (DRV_CONV[conv]?.kg || 0), regMass: c.regMass || (c.mass + 90),
     wb: c.wb, front: c.front, final: c.final, gears: c.gears,
     CdA: c.CdA, cool: c.cool, boost: eng ? (eng.boost || 0) : (c.boost || 0),
     bs: eng?.bs || c.boostStart || 2500, bf: eng?.bf || c.boostFull || 3800, ic: eng?.ic ?? c.ic ?? 0, pmepF: 1, vtec: eng?.vtec || 0,
@@ -80,6 +83,7 @@ export function buildSpec(carId, cs, tune) {
   // tyngre/lättare motor flyttar vikt fram/bak (motorn sitter fram): mer grepp på framaxeln men mer understyrning
   if (eng && eng.w != null) { const dw = eng.w - (engById(c.defaultEng)?.w ?? 140); s.front = Math.min(0.72, Math.max(0.45, (s.front * (s.mass - dw) + dw * 0.95) / s.mass)); }
   if (eng?.long) s.front = Math.min(0.72, s.front + 0.015); // lång motor (rak sexa/femma): tyngdpunkten hamnar längre fram
+  if (conv) s.front = Math.min(0.72, Math.max(0.45, s.front + DRV_CONV[conv].front)); // ombyggd drivlina: kardanaxel och bakaxel flyttar vikt bakåt, transaxel framåt
   // 2½-växel: femmans plats får ett drev mellan tvåan och trean (växlas 2 → 5 → 3 i utväxlingsordning)
   if (s.halfGear && s.gears.length >= 5) {
     const g = s.gears, half = Math.sqrt(g[1] * g[2]), rest = g.filter((_, i) => i !== 4);
