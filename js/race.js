@@ -728,7 +728,7 @@ export class Race {
             </div>
           </div>
 
-          <div class="hud-keys-bar" id="hKeys">W/↑ gas · S/↓ broms/back · A/D styr · Mellanslag handbroms · E/Q växla · C kamera (Förstaperson / Kupé / Huv / Bakom) · R återställ · P paus</div>
+          <div class="hud-keys-bar" id="hKeys">W/↑ gas · S/↓ broms/back · A/D styr · Mellanslag handbroms · E/Q växla · C kamera (Förstaperson / Kupé / Huv / Bakom) · Högerklick + dra: se runt bilen · R återställ · P paus</div>
         </div>
 
         <div class="touch" id="hTouch"><div class="t-l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
@@ -841,7 +841,7 @@ export class Race {
     this.$('hPause').onclick = () => this.togglePause();
     this.$('hResume').onclick = () => this.togglePause();
     this.$('hWPrev').onclick = () => this.shift(-1); this.$('hWNext').onclick = () => this.shift(1);
-    this.bindPhoto();
+    this.bindPhoto(); this.bindOrbit();
     this.$('hQuit').onclick = () => {
       if (this.replay) { this.done = true; this.destroy(); return this.cfg.onDone(null); } // repris: bara tillbaka
       this.player.retired = true; this.player.flag = 'K';
@@ -862,6 +862,20 @@ export class Race {
     el.hidden = !S; if (!S) return; const touch = matchMedia('(pointer: coarse)').matches;
     if (this.state === 'grid') { el.innerHTML = `<span>INTRODUKTION</span><b>Vänta på startljusen</b><p>När de röda lamporna slocknar är det din tur. I introduktionen får du ingen tjuvstart.</p><i style="width:0"></i>`; return; }
     el.innerHTML = `<span>INTRODUKTION · STEG ${I.i + 1}/${INTRO.length}</span><b>${S.t}</b><p>${touch ? S.m : S.k}</p><i style="width:${I.i / INTRO.length * 100}%"></i>`;
+  }
+  // ---------- frikamera: håll inne höger musknapp och dra för att se bilen från alla håll (hjulet zoomar) ----------
+  bindOrbit() {
+    const cv = this.cv; if (!cv) return; const O = this.orbit = { on: false, k: 0, yaw: Math.PI, pitch: 0.3, dist: 6.5 }; let last = null;
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('pointerdown', e => { if (e.button !== 2 || e.pointerType !== 'mouse' || this.photo) return; e.preventDefault();
+      if (O.k < 0.05) { const p = this.watched() || this.player, E = this.camEye; // börja där kameran redan står (bakom bilen från förarplatsen)
+        O.yaw = E && Math.hypot(E[0] - p.x, E[2] - p.z) > 2.5 ? wrapA(Math.atan2(E[2] - p.z, E[0] - p.x) - p.h) : Math.PI; O.pitch = 0.3; O.dist = 6.5; }
+      O.on = true; last = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+    cv.addEventListener('pointermove', e => { if (!O.on || !last) return; if (!(e.buttons & 2)) { O.on = false; last = null; return; }
+      O.yaw += (e.clientX - last[0]) * 0.008; O.pitch = clamp(O.pitch + (e.clientY - last[1]) * 0.006, -0.05, 1.4); last = [e.clientX, e.clientY]; });
+    const up = e => { if (e.type === 'pointerup' && e.button !== 2) return; O.on = false; last = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', () => { O.on = false; last = null; });
+    cv.addEventListener('wheel', e => { if (!O.on || this.photo) return; e.preventDefault(); O.dist = clamp(O.dist * Math.exp(e.deltaY * 0.0012), 2.6, 25); }, { passive: false });
   }
   // ---------- fotoläge (i repriset): frys bilden, kretsa fritt runt bilen och spara en bild ----------
   bindPhoto() {
@@ -1250,7 +1264,7 @@ export class Race {
     this.state = 'form'; this.formT = 0; this.formDur = 7.5; this.cardT = 0;
     for (const c of this.cars) { const D = (20 + c.slot * 5 + Math.random() * 3) / trk.ds; c.fg = { x: c.x, z: c.z, h: c.h, i: c.i, pf: c.pf, prog: c.prog, f: c.pf, D, dur: 5.2 + c.slot * 0.25 }; }
     this.$('hForm').hidden = false; this.formStep(0);
-    this.kForm = e => { if (this.state === 'form' && !this.paused) { if (e.preventDefault && e.type === 'keydown') e.preventDefault(); this.formEnd(); } };
+    this.kForm = e => { if (e.button === 2) return; if (this.state === 'form' && !this.paused) { if (e.preventDefault && e.type === 'keydown') e.preventDefault(); this.formEnd(); } };
     window.addEventListener('keydown', this.kForm); this.host.addEventListener('pointerdown', this.kForm);
   }
   formStep(dt) {
@@ -1813,11 +1827,12 @@ export class Race {
       at = [p.x + ch * 6, pY + 0.6, p.z + sh * 6];
     }
 
+    const O = this.orbit, orbK = O && !this.photo ? ((O.k = O.on ? Math.min(1, O.k + dt / 0.18) : Math.max(0, O.k - dt / 0.3)), O.k * O.k * (3 - 2 * O.k)) : 0;
     if (this.ruts) this.view.updateRuts();
     for (const c of this.cars) if (c.obj) { if (c.sb) { if (c.sb.ver) this.view.softDeform(c.obj, c.sb, c.dmg || 0); } else if ((c.dmg || 0) > 4 || c.dentV) this.view.damageCar(c.obj, c.dmg || 0, c.dents, c.dentV || 0); }
     if (this.cfg.mode === 'time') this.ghostPose();
     if (this.view.setMud && (this.mudT = (this.mudT || 0) + 1) % 6 === 0) for (const c of this.cars) if (c.obj) this.view.setMud(c.obj, Math.min(1, (c.mud || 0) * 1.1));
-    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, !(c === p && !this.photo && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
+    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, !(c === p && !this.photo && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
       cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
@@ -1834,6 +1849,12 @@ export class Race {
       else { const k = (u - 0.55) / 0.45, e2 = k * k * (3 - 2 * k), a = p.h + 1.0 + (Math.PI - 1.0) * e2, d = 7.5 - 1.0 * e2;
         eye = [p.x + Math.cos(a) * d, 0, p.z + Math.sin(a) * d]; eye[1] = Math.max(pY + 2.0 + e2 * 0.6, this.trk.heightAt(eye[0], eye[2]) + 1.2); at = [p.x + Math.cos(p.h) * 1.5, pY + 0.75, p.z + Math.sin(p.h) * 1.5]; fov = 0.95; }
       up = [0, 1, 0]; cockpit = null;
+    }
+    this.camEye = eye;
+    if (orbK > 0) { // FRIKAMERA (höger musknapp): kretsar runt bilen relativt dess riktning och glider mjukt tillbaka när knappen släpps
+      const a = p.h + O.yaw, cp = Math.cos(O.pitch), ty = pY + 0.7, oe = [p.x + Math.cos(a) * cp * O.dist, pY + 0.7 + Math.sin(O.pitch) * O.dist, p.z + Math.sin(a) * cp * O.dist];
+      oe[1] = Math.max(oe[1], this.trk.heightAt(oe[0], oe[2]) + 0.3); const mix = (u, v) => u.map((x, i) => x + (v[i] - x) * orbK);
+      eye = mix(eye, oe); at = mix(at, [p.x, ty, p.z]); up = mix(up, [0, 1, 0]); fov += (0.92 - fov) * orbK; if (orbK >= 0.5) cockpit = null;
     }
     if (this.photo) { // FOTOLÄGE: fri kamera som kretsar runt bilen
       const P = this.photo, tx = p.x, ty = pY + P.h, tz = p.z, cp = Math.cos(P.pitch);
