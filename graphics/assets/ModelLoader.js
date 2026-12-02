@@ -293,9 +293,16 @@ export async function applyVehicleModel(G, modelId, paint) {
   root.traverse(m => { if (!m.isMesh || !m.userData.glass) return; const f = m.userData.glass === 'front'; m.material = f ? gm.front : gm.rear; m.castShadow = !f; m.renderOrder = f ? 2 : 0; });
   if (F.cabin) { // innertakets höjd hittas med en stråle uppåt genom modellen, så att buren aldrig sticker ut genom taket
     holder.updateMatrixWorld(true); const rc = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), hits = []; root.traverse(m => { if (m.isMesh && m.visible) hits.push(m); });
-    const ceil = (x, y, z) => { rc.set(new THREE.Vector3(x, y, z), up); rc.far = 2; const h = rc.intersectObjects(hits, false)[0]; return h ? h.point.y : null; };
+    const ray = (x, y, z, d, far) => { rc.set(new THREE.Vector3(x, y, z), d); rc.far = far; return rc.intersectObjects(hits, false)[0] || null; };
+    const ceil = (x, y, z) => { const h = ray(x, y, z, up, 2); return h ? h.point.y : null; };
+    // golvet under förarens fötter: tröskelns underkant (lägsta höjd där karossens sida skymmer kupén) och golvplåten om modellen har en
+    const fw = F.wheels?.filter(w => w.front), xArch = fw?.length ? Math.min(...fw.map(w => (w.x - F.cx - w.r * 1.2) * s)) : 9, side = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0);
+    const floor = (xf, zf, yTop) => { const y0 = ground + (o.lift || 0), xs = [Math.min(xf + 0.15, xArch - 0.06), Math.min(xf, xArch - 0.06) - 0.12]; let sill = y0;
+      for (const sd of [-1, 1]) for (const x of xs) { side.set(0, 0, -sd); let y = y0 + 0.02; for (; y < yTop; y += 0.025) if (ray(x, y, sd * 2.5, side, 2.25 - sd * zf)) break; sill = Math.max(sill, Math.min(y, yTop)); }
+      let flo = sill; for (const dz of [-0.1, 0.1]) { const h = ray(xs[0], yTop, zf + dz, dn, yTop - y0 + 0.1); if (h && h.point.y < yTop - 0.12) flo = Math.max(flo, h.point.y); }
+      return { y: Math.max(sill + 0.03, flo + 0.01), xArch }; };
     const drv = await driverScene(); if (G.userData.disposed) return false;
-    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv); if (kit) holder.add(kit); }
+    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv, floor); if (kit) holder.add(kit); }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
   for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
   if (F.wheels && U.liftG) {
@@ -314,9 +321,20 @@ let GM = null, KM = null;
 function glassMats() { const THREE = T(); return GM ||= {
   front: new THREE.MeshStandardMaterial({ color: 0xa9c2cf, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
   rear: new THREE.MeshStandardMaterial({ color: 0x10171c, roughness: 0.12, metalness: 0.35 }) }; }
+// Förarens ben i låga bilar: underbenen fälls framåt runt knät (som en rallyförare som sitter lågt med raka ben) så att fötterna
+// hamnar på golvet i stället för att sticka ut under bilen. Räcker inte det trycks det som fortfarande är under golvet upp till golvet.
+const LEG = { foot: -0.413, kx: 0.30, ky: -0.04, shin: 0.39 }, BENT = new Map();
+function bentLegs(geo, lift, floorY, fwd = 9) { // fwd: hur långt fram fötterna får flytta innan de når framhjulshuset
+  const th = Math.min(Math.acos(Math.max(Math.cos(1.35), 1 - lift / LEG.shin)), Math.asin(Math.min(1, fwd / LEG.shin))), key = geo.uuid + '|' + th.toFixed(2) + '|' + floorY.toFixed(2); if (BENT.has(key)) return BENT.get(key);
+  const g = geo.clone(), P = g.attributes.position, Nn = g.attributes.normal, ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i); const w = ss(-0.04, -0.14, y) * ss(0.12, 0.2, x); if (w <= 0) continue;
+    const a = th * w, c = Math.cos(a), sn = Math.sin(a), dx = x - LEG.kx, dy = y - LEG.ky; x = LEG.kx + dx * c - dy * sn; y = LEG.ky + dx * sn + dy * c; P.setXY(i, x, Math.max(y, floorY));
+    if (Nn) { const nx = Nn.getX(i), ny = Nn.getY(i); Nn.setXY(i, nx * c - ny * sn, nx * sn + ny * c); } }
+  P.needsUpdate = true; if (Nn) Nn.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); if (BENT.size > 60) BENT.delete(BENT.keys().next().value); BENT.set(key, g); return g;
+}
 // Inredning som syns genom de genomskinliga rutorna: förare med hjälm, ratt, skyddsbur – och instrumentbräda, stolar och golv
 // om modellen saknar egen inredning. Allt placeras efter kupéns mått som prepModel mätte upp ur rutorna.
-function interiorKit(F, s, ground, ceil = () => null, drv = null) {
+function interiorKit(F, s, ground, ceil = () => null, drv = null, floor = null) {
   const THREE = T(), C = F.cabin, xA = s * (C.xA - F.cx), xB = s * (C.xB - F.cx), belt = ground + s * (C.belt - F.minY), roof = ground + s * (C.roof - F.minY), zh = s * C.zh;
   if (!(roof - belt > 0.25 && roof - belt < 0.85 && xA - xB > 0.5 && zh > 0.45 && zh < 1.0)) return null;
   KM ||= { suit: new THREE.MeshStandardMaterial({ color: 0x1d3f8f, roughness: 0.8 }), helm: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.35, metalness: 0.1 }),
@@ -331,6 +349,8 @@ function interiorKit(F, s, ground, ceil = () => null, drv = null) {
   if (drv) {
     const k = 0.9, d = makeDriver(drv); // 0,9 × filens 1,8 m ≈ en förare på 1,65 m i sittande ställning
     d.g.scale.setScalar(k); d.g.position.set(xs - 0.02 - DRIVER_HEAD.x * k, Math.min(hy, roof - 0.21 * k) - DRIVER_HEAD.y * k, zd); g.add(d.g); // hjälmen strax under innertaket
+    if (floor) { const P = d.g.position, xf = P.x + 0.4 * k, fl = floor(xf, zd, P.y - 0.1 * k), lift = (fl.y - (P.y + LEG.foot * k)) / k; // hur mycket fötterna måste upp (i förarfilens mått)
+      if (lift > 0.005) for (const m of d.body.children) m.geometry = bentLegs(m.geometry, lift, (fl.y - P.y) / k, Math.max(0, (fl.xArch - 0.1 - xf) / k)); }
   } else {
     add(new THREE.CylinderGeometry(0.16, 0.19, 0.55, 10), KM.suit, xs + 0.04, belt + 0.02, zd, 0, 0, 0.22);
     add(new THREE.SphereGeometry(0.135, 14, 10), KM.helm, xs - 0.02, hy, zd);

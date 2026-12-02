@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#111;color:#eee;font:13px system-ui}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px;padding:6px}
 .c{background:#1b1f24;border-radius:8px;overflow:hidden}.c div.v{height:190px}.c b{display:block;padding:4px 8px}</style>
 <script src="../js/vendor/three.min.js"></script></head><body>
-<p style="padding:6px 10px">Utvecklarvy: alla GLB-bilar i manifestet, sedda från sidan (fronten ska peka åt <b>höger</b>). Lägg till <code>?ang=0.6</code> för snedvy.</p>
+<p style="padding:6px 10px">Utvecklarvy: alla GLB-bilar i manifestet, sedda från sidan (fronten ska peka åt <b>höger</b>). Lägg till <code>?ang=0.6</code> för snedvy, <code>&amp;h=0.12&amp;bare=1</code> för att se under bilen.</p>
 <div class="g" id="g"></div>
 <script type="module">
 import { Showroom } from '../js/view3.js';
@@ -12,6 +12,7 @@ const Q = new URLSearchParams(location.search), ang = +(Q.get('ang') || 0), only
 Showroom.prototype.loop = function () {
   if (!this.canvas.isConnected) return; const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
   if (w && h && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  if (Q.get('bare') && this.stage) this.stage.visible = false; // utan plattformen: se under bilen
   this.turn.rotation.y = ang; this.cam.position.set(0, +(Q.get('h') || 0.9), dist); this.cam.lookAt(0, 0.55, 0); this.r.render(this.scene, this.cam); requestAnimationFrame(this.loop);
 };
 const man = await (await fetch('../assets/models/manifest.json', { cache: 'no-cache' })).json();
