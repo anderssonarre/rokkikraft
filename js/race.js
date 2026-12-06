@@ -1751,7 +1751,7 @@ export class Race {
     const res = { ghost: this.newGhost || null, mud: this.player.mud || 0,
       order: rows.map((r, i) => { const c = r.c, prev = i > 0 ? rows[i - 1].c : null;
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
-        return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
+        return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, est: !c.retired && isFinite(r.t) ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
       pos: rows.findIndex(r => r.isPlayer) + 1,
       xpFaults: p.X ? { koppling: p.X.clWear > 0.45, turbo: p.X.turboDmg > 0.3, fjadring: Math.max(...p.X.dmg) > 0.35 ? p.X.dmg.indexOf(Math.max(...p.X.dmg)) + 1 : 0 } : null,
       bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: p.kaato,

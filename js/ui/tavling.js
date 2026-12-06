@@ -110,7 +110,7 @@ export function evRun(heatId, watch) {
   const defs = h.ids.filter(id => id !== 'me' || watch).map(id => id === 'me' ? null : ev.O[id]).filter(Boolean);
   const title = `${ev.rules.name} – ${heatName(h)}`;
   const done = res => {
-    const rows = sortRows(res.order.map(o => ({ id: o.isPlayer ? 'me' : o.id, name: o.name, time: o.time, best: o.best, jokerLap: o.jokerLap, flag: o.flag, dist: o.dist })));
+    const rows = sortRows(res.order.map(o => ({ id: o.isPlayer ? 'me' : o.id, name: o.name, time: o.time, est: o.est, best: o.best, jokerLap: o.jokerLap, flag: o.flag, dist: o.dist })));
     setResult(ch, h, rows);
     if (!watch) { evAfter(res, h); for (const x of ch.heats) if (!x.res) setResult(ch, x, simHeat(ch, x)); } // övriga heat kördes samtidigt
     ev.lastHeat = h; U.view = 'event'; render();
@@ -130,7 +130,9 @@ export function evAfter(res, h) {
   ev.hist.push({ stage: heatName(h), pos: res.pos, flag: res.flag });
   if (isFinite(res.bestLap)) record(ev.e.track, res.bestLap);
   if (h.round === 'semi' && ev.rules.saleFrom === 'semi') ev.saleEligible = true;
-  if (res.sanction) { ev.cleanDay = false; S.warnings = (S.warnings || 0) + 1; if (S.warnings >= 3) { S.lippumies = 1; S.warnings = 0; toast('3 varningar → hylkäys + lippumiespesti.'); } save(); }
+  ev.lastSanction = null;
+  if (res.sanction) { ev.sanctions = (ev.sanctions || 0) + 1; ev.cleanDay = false; S.warnings = (S.warnings || 0) + 1; const tripped = S.warnings >= 3; ev.lastSanction = { codes: res.sanction, tripped, heat: h.id };
+    if (tripped) { S.lippumies = 1; S.warnings = 0; toast('3 varningar → hylkäys + lippumiespesti.'); } save(); }
 }
 // ---------- servicepaus mellan heaten ----------
 // Efter varje heat öppnar depån: 30 serviceminuter (speltid) och ca 2 minuter verklig tid tills startkallelsen.
@@ -178,11 +180,29 @@ export function servicePanel(ev) {
     ${sv.log.length ? `<p class="dim">Gjort: ${sv.log.join(' · ')}</p>` : ''}
     <p class="dim">Du har ${SV_MIN} min i depån och ungefär ${SV_REAL / 60} minuter innan startkallelsen. Kaross lagas 30 % åt gången. Hinner du inte allt – välj det som kostar mest tid på banan.</p></section>`;
 }
+// Godkänd protest: straffet raderas helt. Straffkoderna tas bort ur resultatraden, heatet sorteras om (en bil som fick
+// svart flagg får sin beräknade tid, liksom de som inte hann i mål då heatet bröts), varningen och ev. lippumiespesti
+// som straffet gav tas tillbaka och dagen räknas som ren igen om det var det enda straffet. Returnerar nya placeringen.
+export function protestUpheld(ev) {
+  const L = ev.lastSanction, h = ev.lastHeat, codes = String(L?.codes || ev.last?.sanction || '').split(' ').filter(Boolean);
+  const strip = f => { let o = ' ' + String(f || '') + ' '; for (const c of codes) o = o.replace(' ' + c + ' ', ' '); return o.replace(/\s+/g, ' ').trim(); };
+  let pos = ev.last?.pos;
+  if (h?.res) { const me = h.res.find(r => r.id === 'me');
+    if (me) { me.flag = strip(me.flag);
+      const out = r => /(^| )(K|KA)( |$)/.test(r.flag || '');
+      if (me.time == null && !out(me) && me.est != null) { me.time = me.est; for (const r of h.res) if (r !== me && r.time == null && !out(r) && r.est != null) r.time = r.est; }
+      for (const r of h.res) r.dist = null; sortRows(h.res); pos = h.res.indexOf(me) + 1;
+      if (ev.last) { if (pos === 1 && ev.last.pos !== 1 && me.time != null) ev.heatWins = (ev.heatWins || 0) + 1; ev.last.pos = pos; ev.last.flag = me.flag; ev.last.sanction = ''; }
+      const hs = ev.hist[ev.hist.length - 1]; if (hs) { hs.pos = pos; hs.flag = me.flag; } } }
+  if (L?.tripped) { S.lippumies = 0; S.warnings = 2; } else S.warnings = Math.max(0, (S.warnings || 0) - 1);
+  ev.sanctions = Math.max(0, (ev.sanctions || 1) - 1); if (!ev.sanctions) ev.cleanDay = true;
+  ev.lastSanction = null; return pos;
+}
 // Simulera resten av omgången (när man själv inte kör i den) och gå vidare
 export function evNext() {
   const ev = U.ev, ch = ev.ch;
   for (const x of ch.heats) if (!x.res) setResult(ch, x, simHeat(ch, x));
-  advance(ch); ev.lastHeat = null; ev.last = null;
+  advance(ch); ev.lastHeat = null; ev.last = null; ev.protestable = false;
   if (ch.done) evEnd();
 }
 export function evEnd() {
@@ -380,8 +400,8 @@ export const ACT_TAVLING = {
     // Domarjuryn + kilpailunjohtaja prövar protesten (med kuljettajan edustaja närvarande)
     if (Math.random() < 0.45) {
       S.money += 50;
-      S.warnings = Math.max(0, S.warnings - 1);
-      toast('✓ Protesten godkändes av domarjuryn! 50 € återbetalas och varningen ströks.');
+      const pos = protestUpheld(ev);
+      toast(`✓ Protesten godkändes av domarjuryn! Straffet är struket helt – du placeras som om du aldrig fått det (${pos}:a). 50 € återbetalas.`);
     } else {
       toast('✗ Protesten avslogs av domarjuryn. Avgiften på 50 € återbetalas ej.');
     }

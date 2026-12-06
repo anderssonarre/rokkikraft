@@ -17,6 +17,25 @@ function spline(V, step = EXIT.step) {
     for (let q = 0; q < m; q++) { const t = q / m; out.push({ x: cr(E[k - 1].x, a.x, b.x, E[k + 2].x, t), z: cr(E[k - 1].z, a.z, b.z, E[k + 2].z, t) }); } }
   out.push({ x: V[V.length - 1].x, z: V[V.length - 1].z }); return out;
 }
+// jämnar ut en tät väg (0,5 m mellan punkterna): öglor och bakåtsteg tas bort, sedan mjukas riktningen upp (ändpunkterna ligger kvar)
+function smoothPath(P, it = 40) {
+  let Q = [P[0]]; for (let k = 1; k < P.length; k++) { const a = Q[Q.length - 1], b = P[k], d = Math.hypot(b.x - a.x, b.z - a.z); if (d < 0.2) continue;
+    if (Q.length > 1) { const z = Q[Q.length - 2], dot = (a.x - z.x) * (b.x - a.x) + (a.z - z.z) * (b.z - a.z); if (dot < 0) { Q.pop(); k--; continue; } } Q.push({ x: b.x, z: b.z }); }
+  for (let r = 0; r < it; r++) { const N = Q.map(p => ({ x: p.x, z: p.z })); for (let k = 1; k < Q.length - 1; k++) { N[k].x = 0.5 * Q[k].x + 0.25 * (Q[k - 1].x + Q[k + 1].x); N[k].z = 0.5 * Q[k].z + 0.25 * (Q[k - 1].z + Q[k + 1].z); } Q = N; }
+  // jämnt avstånd igen
+  const rs = Q => { const c = cumOf(Q), L = c[c.length - 1], n = Math.max(2, Math.round(L / EXIT.step)), out = [];
+    for (let k = 0; k <= n; k++) { const [x, z] = along(Q, c, L * k / n); out.push({ x, z }); } return out; };
+  Q = rs(Q);
+  // ingen sväng snävare än Rmin: där kurvan är för skarp jämnas den ut lokalt (ändarna ligger kvar)
+  const Rmin = 6.5, h = 4;
+  for (let r = 0; r < 600; r++) { const bad = new Uint8Array(Q.length); let any = false;
+    for (let k = 1; k < Q.length - 1; k++) { const i0 = Math.max(0, k - h), i2 = Math.min(Q.length - 1, k + h), a = Q[i0], b = Q[k], c = Q[i2], d1 = Math.atan2(b.z - a.z, b.x - a.x), d2 = Math.atan2(c.z - b.z, c.x - b.x);
+      if (Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))) > (i2 - i0) / 2 * EXIT.step / Rmin) { any = true; for (let j = Math.max(1, k - 8); j <= Math.min(Q.length - 2, k + 8); j++) bad[j] = 1; } }
+    if (!any) break; const N = Q.map(p => ({ x: p.x, z: p.z }));
+    for (let k = 1; k < Q.length - 1; k++) if (bad[k]) { N[k].x = 0.5 * Q[k].x + 0.25 * (Q[k - 1].x + Q[k + 1].x); N[k].z = 0.5 * Q[k].z + 0.25 * (Q[k - 1].z + Q[k + 1].z); }
+    Q = N; if (r % 40 === 39) Q = rs(Q); }
+  return rs(Q);
+}
 const cumOf = P => { const c = [0]; for (let k = 1; k < P.length; k++) c.push(c[k - 1] + Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z)); return c; };
 function along(P, cum, u) {
   const n = P.length; if (n < 2) return [P[0].x, P[0].z, 0];
@@ -91,9 +110,11 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
 }
 
 function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
-  const Q = hint.exit.map(([x, z]) => ({ x, z })), l0 = trk.locateFull(Q[0].x, Q[0].z), side = Math.sign(l0.lat) || 1;
-  const e = l0.i + l0.f, a = Math.min(Math.abs(l0.lat), trk.hwAt(l0.i) - 1.3), [sx0, sz0] = trk.point(e, side * a);
-  const P = spline([{ x: sx0, z: sz0 }, ...Q]);
+  const Q0 = hint.exit.map(([x, z]) => ({ x, z })), l0 = trk.locateFull(Q0[0].x, Q0[0].z), side = Math.sign(l0.lat) || 1;
+  // bilen svänger av i färdriktningen: vägen börjar 8 m före den första ritade punkten, med två punkter längs banan
+  const e = l0.i + l0.f - 8 / trk.ds, a = Math.min(Math.abs(l0.lat), trk.hwAt(l0.i) - 1.3), [sx0, sz0] = trk.point(e, side * a), [sx1, sz1] = trk.point(e + 4 / trk.ds, side * Math.max(a, Math.min(Math.abs(l0.lat), a + 1.5)));
+  const etx = trk.TX[trk.w(e)], etz = trk.TZ[trk.w(e)], Q = Q0.filter(q => (q.x - sx1) * etx + (q.z - sz1) * etz > 3 || Math.hypot(q.x - sx1, q.z - sz1) > 9);
+  const P = smoothPath(spline([{ x: sx0, z: sz0 }, { x: sx1, z: sz1 }, ...Q]), 60);
   // U-svängen är klar när vägen pekar bakåt längs banan
   const te = { x: trk.TX[trk.w(e)], z: trk.TZ[trk.w(e)] }; let iTurn = Math.round(P.length / 4);
   for (let k = 1; k < P.length; k++) { const dx = P[k].x - P[k - 1].x, dz = P[k].z - P[k - 1].z, L = Math.hypot(dx, dz) || 1; if ((dx * te.x + dz * te.z) / L < -0.5) { iTurn = k; break; } }
@@ -115,13 +136,25 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
 
 function finish(trk, rb, F, rt, yAt) {
   const P = [...rb.P, ...rt.pts], cum = cumOf(P);
-  for (const p of P) p.y = yAt(p.x, p.z);
+  // vägens höjd: banans höjd vid närmaste punkt, utjämnad längs vägen (σ 7 m) så att bilen inte hoppar i trappsteg;
+  // första biten är exakt banans höjd (där bilen svänger av) och sista biten tonas in mot depåplanens höjd
+  { const offT = [], raw = P.map(p => { const l = trk.locateFull(p.x, p.z); offT.push(Math.abs(l.lat) - trk.hwAt(l.i)); return trk.yAt ? trk.yAt(l.i + l.f) : 0; }), n = P.length, sg = 7;
+    const fy = F ? yAt(F.x, F.z) : null, Lp = cum[n - 1], Lb = fy == null ? 25 : Math.min(Lp * 0.6, Math.max(25, Math.abs(fy - raw[n - 1]) * 12)); // högst ca 8 % lutning upp till planen
+    for (let k = 0; k < n; k++) { let sw = 0, sy = 0; for (let j = k; j >= 0 && cum[k] - cum[j] < 3 * sg; j--) { const w = Math.exp(-0.5 * ((cum[k] - cum[j]) / sg) ** 2); sw += w; sy += w * raw[j]; }
+      for (let j = k + 1; j < n && cum[j] - cum[k] < 3 * sg; j++) { const w = Math.exp(-0.5 * ((cum[j] - cum[k]) / sg) ** 2); sw += w; sy += w * raw[j]; }
+      // på och nära banan: exakt banans höjd (annars blir det ett trappsteg vid vägkanten)
+      let y = sy / sw; const t0 = Math.max(ss(1 - cum[k] / 10), ss(1 - offT[k] / 10)); y += (raw[k] - y) * t0;
+      if (fy != null) { const t1 = ss(1 - (Lp - cum[k]) / Lb); y += (fy - y) * t1; } P[k].y = y; } }
   const ex = { side: rb.side, D: rb.D, e: rb.e, a: rb.a, R: rb.R, exitM: rb.exitM, pts: P, cum, L: cum[cum.length - 1], gTurn: cum[rb.iTurn], gOff: cum[rb.iOff] - 0.4, gEnd: cum[cum.length - 1],
     off: { ...rb.off, y: yAt(rb.off.x, rb.off.z) }, stop: { ...rb.stop, y: yAt(rb.stop.x, rb.stop.z) }, field: null, slots: [] };
   if (F) { F.y = yAt(F.x, F.z); F.es = rt.es; F.E = rt.E; ex.field = F; ex.slots = makeSlots(F); }
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const grow = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
   for (const p of P) grow(p.x, p.z); if (F) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) grow(F.x + F.ux * u * F.L / 2 + F.vx * v * F.W / 2, F.z + F.uz * u * F.L / 2 + F.vz * v * F.W / 2);
   ex.box = [x0 - 9, x1 + 9, z0 - 9, z1 + 9];
+  const G = ex.grid = new Map(), C = ex.cell = 8, M = 10;
+  for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k];
+    for (let gx = Math.floor((Math.min(a.x, b.x) - M) / C); gx <= Math.floor((Math.max(a.x, b.x) + M) / C); gx++) for (let gz = Math.floor((Math.min(a.z, b.z) - M) / C); gz <= Math.floor((Math.max(a.z, b.z) + M) / C); gz++) {
+      const key = gx + ',' + gz; let L = G.get(key); if (!L) G.set(key, L = []); if (L[L.length - 1] !== k) L.push(k); } }
   return ex;
 }
 
@@ -145,7 +178,8 @@ function makeSlots(F) {
 export function exitNear(ex, x, z) {
   if (!ex || x < ex.box[0] || x > ex.box[1] || z < ex.box[2] || z > ex.box[3]) return null;
   const P = ex.pts; let bd = 1e9, by = 0;
-  for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-9;
+  const seg = ex.grid ? ex.grid.get(Math.floor(x / ex.cell) + ',' + Math.floor(z / ex.cell)) || [] : null, cnt = seg ? seg.length : P.length - 1;
+  for (let q = 0; q < cnt; q++) { const k = seg ? seg[q] : q + 1, a = P[k - 1], b = P[k], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-9;
     const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz);
     if (d < bd) { bd = d; by = a.y + (b.y - a.y) * t; } }
   const F = ex.field;
@@ -155,17 +189,23 @@ export function exitNear(ex, x, z) {
 }
 
 // fartgräns längs en väg: krökning + angivna gränser, bakåt så att bilen hinner bromsa (slutet = stopp)
-function speedProfile(P, cum, vmax) {
+function speedProfile(P, cum, vmax, kPre = 0) {
   const n = P.length, Vb = new Float32Array(n);
   for (let k = 0; k < n; k++) { const a = P[Math.max(0, k - 4)], b = P[k], c = P[Math.min(n - 1, k + 4)], d1 = Math.atan2(b.z - a.z, b.x - a.x), d2 = Math.atan2(c.z - b.z, c.x - b.x);
     const L = Math.max(0.5, cum[Math.min(n - 1, k + 4)] - cum[Math.max(0, k - 4)]), kap = Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))) / L * 2;
     Vb[k] = Math.min(vmax[k], Math.sqrt(EXIT.aLat / Math.max(kap, 1e-4))); }
   Vb[n - 1] = 0;
-  for (let k = n - 2; k >= 0; k--) Vb[k] = Math.min(Vb[k], Math.sqrt(Vb[k + 1] ** 2 + 2 * EXIT.aStop * (cum[k + 1] - cum[k])));
+  for (let k = n - 2; k >= 0; k--) Vb[k] = Math.min(Vb[k], Math.sqrt(Vb[k + 1] ** 2 + 2 * (k < kPre ? EXIT.aBrake * 0.8 : EXIT.aStop) * (cum[k + 1] - cum[k])));
   return Vb;
 }
+// jämnar ut en sammansatt väg från index i0 och framåt (fartgränserna följer med efter sträckan)
+function smoothFrom(P, vmax, i0, it = 40) {
+  if (P.length - i0 < 8) return [P, vmax]; const A = P.slice(i0), cA = cumOf(A), S = smoothPath(A, it), cS = cumOf(S), LA = cA[cA.length - 1] || 1, LS = cS[cS.length - 1] || 1, V = vmax.slice(i0);
+  let j = 0; const vS = S.map((p, k) => { const u = cS[k] / LS * LA; while (j < cA.length - 2 && cA[j + 1] < u) j++; return V[j]; });
+  return [[...P.slice(0, i0), ...S.slice(1)], [...vmax.slice(0, i0), ...vS.slice(1)]];
+}
 function mkPath(c, P, vmax, extra) {
-  const cum = cumOf(P), Vb = speedProfile(P, cum, vmax), h0 = along(P, cum, 0)[2];
+  const cum = cumOf(P), Vb = speedProfile(P, cum, vmax, extra.kPre || 0), h0 = along(P, cum, 0)[2];
   c.exit = { P, cum, Vb, u: 0, v: Math.max(0, Math.hypot(c.vx || 0, c.vy || 0)), phase: 'drive', hOff: Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0)), t: 0, ...extra };
   return true;
 }
@@ -180,7 +220,9 @@ export function startExit(c, trk, ex, order, slot = null) {
   ex.pts.forEach((p, q) => { P.push({ x: p.x, z: p.z }); vmax.push(ex.cum[q] < ex.gTurn ? EXIT.vTurn : EXIT.vRoad); });
   const S = slot != null && ex.slots[slot]; if (S) for (const p of S.path.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
   for (let q = Math.max(0, P.length - 14); q < P.length; q++) vmax[q] = Math.min(vmax[q], EXIT.vSlot + 1);
-  mkPath(c, P, vmax, { order, kind: 'exit', slot });
+  // efter funktionären: vägen in på planen och till platsen jämnas ut (ingen knyck vid infarten)
+  const cut = pre + Math.min(ex.pts.length - 1, Math.ceil(ex.gOff / EXIT.step) + 8), [P2, v2] = S ? smoothFrom(P, vmax, cut, 40) : [P, vmax];
+  mkPath(c, P2, v2, { order, kind: 'exit', slot, kPre: pre });
   const E = c.exit; E.pre = E.cum[pre]; E.uOff = E.pre + ex.gOff;
   return true;
 }
@@ -201,7 +243,8 @@ export function startForm(c, trk, ex, order, slot, grid) {
   const tail = spline([P[P.length - 1], ...Vv, { x: ax, z: az }, { x: bx, z: bz }, { x: gx, z: gz }]);
   for (const p of tail.slice(1)) { P.push(p); vmax.push(EXIT.vForm); }
   for (let q = Math.max(0, P.length - 10); q < P.length; q++) vmax[q] = 3;
-  return mkPath(c, P, vmax, { order, kind: 'form', slot, v: 0 });
+  const [P2, v2] = smoothFrom(P, vmax, 0, 40);
+  return mkPath(c, P2, v2, { order, kind: 'form', slot, v: 0 });
 }
 
 // Ett steg för alla bilar som kör efter en förberäknad väg: fart, kö (avstånd i världen), stopp hos funktionären.
@@ -210,22 +253,24 @@ export function stepExit(cars, ex, dt) {
   for (let k = 0; k < list.length; k++) {
     const c = list[k], E = c.exit; E.t += dt; E.v0 = E.v;
     if (E.phase === 'wait') { if (E.t < E.wait) { E.v = 0; continue; } E.phase = 'drive'; } // formationen: bilarna lämnar depån en och en
-    if (E.phase === 'stop') { E.v = 0; if (E.t - E.stopT >= (E.dwell ?? EXIT.dwellClean)) { E.phase = 'go'; ev.push({ c, type: 'go' }); } }
+    if (E.phase === 'stop') { E.v = 0; E.a = 0; if (E.t - E.stopT >= (E.dwell ?? EXIT.dwellClean)) { E.phase = 'go'; ev.push({ c, type: 'go' }); } }
     else {
       let lo = 0, hi = E.cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (E.cum[m] <= E.u) lo = m; else hi = m; }
       let vA = E.Vb[lo] + (E.Vb[hi] - E.Vb[lo]) * Math.min(1, (E.u - E.cum[lo]) / ((E.cum[hi] - E.cum[lo]) || 1)) + 0.25;
-      if (E.phase === 'drive' && E.uOff != null) vA = Math.min(vA, Math.sqrt(2 * EXIT.aStop * Math.max(0, E.uOff - E.u)) + (E.u < E.uOff - 0.15 ? 0.35 : 0));
+      if (E.phase === 'drive' && E.uOff != null) vA = Math.min(vA, Math.sqrt(2 * EXIT.aStop * 0.8 * Math.max(0, E.uOff - E.u - 0.25)) + (E.u < E.uOff - 0.4 ? 0.3 : 0));
       // kön: håll avstånd till bilar framför (de som körde iväg tidigare)
       const hx = Math.cos(c.h), hz = Math.sin(c.h);
       for (let j = 0; j < list.length; j++) { const o = list[j]; if (o === c || o.exit.order > E.order || o.exit.phase === 'wait') continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d > 16 || (dx * hx + dz * hz) < d * 0.35) continue; vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, d - EXIT.gap))); }
       for (const o of cars) if (o !== c && o.exit?.phase === 'parked') { const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d < 9 && (dx * hx + dz * hz) > d * 0.6 && E.cum[E.cum.length - 1] - E.u > 12) vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, d - 6))); }
-      E.v += Math.max(-(vA < E.v - 1.5 ? EXIT.aHard : EXIT.aBrake) * dt, Math.min(EXIT.aGo * dt, vA - E.v)); if (E.v < 0) E.v = 0;
+      // mjuk fart: önskad acceleration mot målfarten, och accelerationen ändras gradvis (ingen ryckig gas/broms)
+      const want = Math.max(-(vA < E.v - 2.5 ? EXIT.aHard : EXIT.aBrake), Math.min(EXIT.aGo, (vA - E.v) * 2.4)), jerk = (want < (E.a || 0) && vA < E.v - 1) ? 28 : 9;
+      E.a = (E.a || 0) + Math.max(-jerk * dt, Math.min(jerk * dt, want - (E.a || 0))); E.v += E.a * dt; if (E.v < 0) { E.v = 0; E.a = Math.max(0, E.a); }
       E.u += E.v * dt;
       // bilen stannar ALLTID hos funktionären: rullar den fram till honom stannar den där, oavsett fart
       if (E.phase === 'drive' && E.uOff != null && E.u >= E.uOff - 0.15 && (E.v < 0.4 || E.u >= E.uOff)) { E.u = Math.min(E.u, E.uOff); E.phase = 'stop'; E.stopT = E.t; E.v = 0; ev.push({ c, type: 'stop' }); }
       const L = E.cum[E.cum.length - 1]; if (E.u >= L - 0.08 && E.phase !== 'stop') { E.u = L; E.v = 0; E.phase = 'parked'; ev.push({ c, type: 'parked' }); }
     }
-    const [x, z, hp] = along(E.P, E.cum, E.u), [, , hp2] = along(E.P, E.cum, E.u + 1.5);
+    const [x, z] = along(E.P, E.cum, E.u), hd = u => { const a = along(E.P, E.cum, u - 1.2), b = along(E.P, E.cum, u + 1.2); return Math.atan2(b[1] - a[1], b[0] - a[0]); }, hp = hd(E.u), hp2 = hd(E.u + 2.5);
     E.hOff *= Math.exp(-3.2 * dt); const hPrev = c.h; c.x = x; c.z = z; c.h = hp + E.hOff;
     const dh = Math.atan2(Math.sin(hp2 - hp), Math.cos(hp2 - hp)); c.steer += (Math.max(-1, Math.min(1, dh * 2.2)) - c.steer) * Math.min(1, 6 * dt);
     c.vx = E.v; c.vy = 0; c.r = Math.atan2(Math.sin(c.h - hPrev), Math.cos(c.h - hPrev)) / Math.max(dt, 1e-4);
