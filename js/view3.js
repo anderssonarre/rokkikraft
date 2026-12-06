@@ -1367,6 +1367,9 @@ export class View3 {
     pa.position.needsUpdate = pa.col.needsUpdate = pa.sz.needsUpdate = pa.rot.needsUpdate = true; this.pGeo.setDrawRange(0, N); this.pMat.uniforms.sc.value = scVal;
     const inCock = !!(o.cockpit && (o.cockpit[0] || o.cockpit[3]));
     if (this.wsfx && o.ws) this.wsfx.update({ dt, ...o.ws });
+    // smutsen på rutan lyser bara upp när solen står framför; vänd bort från solen syns den som en svag mörk hinna
+    if (this.cockWs) { const fw = cam.getWorldDirection(this._fw || (this._fw = new THREE.Vector3())), c = fw.dot(this.sunDir), t = Math.min(1, Math.max(0, (c - 0.2) / 0.75));
+      this.cockWs.material.color.setScalar(this.weather === 'sol' ? 0.4 + 0.6 * t * t * (3 - 2 * t) : 0.55); }
     if (this.glare) { const gk = this.glare.update(cam, this.sunDir, dt, inCock && this.wsfx ? this.wsfx.dirt : 0, inCock); R.toneMappingExposure = this.exp0 * (1 - 0.2 * gk); } // ögat/kameran bländas: bilden mörknar lite
     if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
     if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }

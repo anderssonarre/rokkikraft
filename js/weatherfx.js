@@ -61,12 +61,12 @@ export class Glare {
     this.vis += ((this.target ?? 1) - this.vis) * Math.min(1, dt * 7);
     const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd); const cosA = fwd.dot(sunDir);
     const sp = new THREE.Vector3().copy(p).addScaledVector(sunDir, 900).project(cam), on = sp.z < 1 && cosA > 0;
-    const face = ss(0.55, 0.995, cosA), k = this.k = this.vis * face, asp = (V.pxW || 1) / (V.pxH || 1);
+    const face = ss(0.62, 0.995, cosA), k = this.k = this.vis * face, asp = (V.pxW || 1) / (V.pxH || 1);
     const scatter = 1 + (cockpit ? dirt * 2.2 : 0);
     this.veil.material.opacity = clamp(0.2 * k * k * scatter, 0, 0.5);
     const vis = on ? this.vis : 0;
     for (const [o, s, a] of [[this.halo, 1.1, 0.55], [this.core, 0.09, 1.0], [this.rays, 0.9 * (cockpit ? 1 + dirt : 0.6), 0.32 * scatter]]) {
-      o.position.set(sp.x, sp.y, 0); o.scale.set(s / asp, s, 1); o.material.opacity = clamp(a * vis * (0.35 + 0.65 * face), 0, 1); }
+      o.position.set(sp.x, sp.y, 0); o.scale.set(s / asp, s, 1); o.material.opacity = clamp(a * vis * face, 0, 1); }
     this.rays.rotation.z = cosA * 2.0;
     for (const G of this.ghosts) { G.o.position.set(sp.x * (1 - 2 * G.t), sp.y * (1 - 2 * G.t), 0); // längs linjen sol → bildens mitt → spegelpunkten
       G.o.scale.set(G.s / asp, G.s, 1); G.o.material.opacity = cockpit ? 0 : clamp(0.22 * vis * face * face, 0, 0.3); }
@@ -82,18 +82,27 @@ export class Windshield {
   constructor(base) {
     const mk = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 256; return c; };
     this.cv = mk(); this.g = this.cv.getContext('2d'); this.base = base; // statisk tunn smuts/stenskott (ritad i view3)
-    this.mud = mk(); this.mg = this.mud.getContext('2d'); this.film = mk(); this.fg = this.film.getContext('2d');
+    this.mud = mk(); this.mg = this.mud.getContext('2d'); this.film = mk(); this.fg = this.film.getContext('2d'); this.dustC = mk(); this.dg = this.dustC.getContext('2d');
+    this.dustAmt = 0; this.filmAmt = 0; this.dustPend = 0; this.washT = 0;
+    // dammönster: fläckigt (tätare nertill och i kanterna), aldrig en jämn slöja
+    { const c = this.pat = mk(), g = c.getContext('2d'), r = Math.random;
+      for (let k = 0; k < 2600; k++) { const x = r() * 512, y = r() * 256, ed = 0.35 + 0.65 * Math.min(1, Math.abs(x - 256) / 256 + (y / 256) * 0.5);
+        g.fillStyle = `rgba(${120 + r() * 30 | 0},${104 + r() * 24 | 0},${78 + r() * 18 | 0},${(0.15 + 0.5 * r()) * ed})`; g.beginPath(); g.arc(x, y, 0.6 + r() * 2.6, 0, 6.3); g.fill(); } }
     this.drops = []; this.mode = 0; this.ang = 0; this.dir = 0; this.pause = 0; this.dirt = 0; this.wet = 0; this.t = 0; this.dirty = true; this.rnd = Math.random;
     this.piv = [[150, 262], [360, 262]]; this.a0 = Math.PI * 1.03; this.a1 = Math.PI * 1.87; this.r0 = 34; this.r1 = 214;
   }
-  setMode(m) { this.mode = ((m % 4) + 4) % 4; if (this.mode && !this.dir) this.dir = 1; }
+  // slås torkarna på med smutsig ruta sprutas spolarvätska först (lera och damm går då bort i stället för att smetas ut)
+  setMode(m) { const was = this.mode; this.mode = ((m % 4) + 4) % 4; if (this.mode && !this.dir) this.dir = 1; if (!was && this.mode && this.dirt > 0.04) { this.washT = 1.8; this.spray(); } }
+  spray() { const r = this.rnd; for (let i = 0; i < 70; i++) this.drops.push({ x: 120 + r() * 280, y: 120 + r() * 130, s: 2 + r() * 3.5, sn: false }); this.dirty = true; }
   splat(n, k, col) { const g = this.mg, r = this.rnd;
     for (let i = 0; i < n; i++) { const x = r() * 512, y = 30 + r() * 226, s = (1.2 + r() * 4.5) * k, a = 0.18 + r() * 0.4;
       g.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${a})`; g.beginPath(); g.ellipse(x, y, s * (1 + r()), s, r() * 3, 0, 6.3); g.fill();
       for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(x + (r() - 0.5) * s * 5, y + (r() - 0.5) * s * 4, s * 0.3 * r(), 0, 6.3); g.fill(); } } this.dirty = true; }
   // ett torkarsvep från vinkel a till b: drops och hinna bort, leran smetas och tunnas ut (mer med vatten på rutan)
   sweep(a, b) { if (Math.abs(b - a) < 1e-4) return; const lo = Math.min(a, b) - 0.02, hi = Math.max(a, b) + 0.02, r0 = this.r0, r1 = this.r1;
-    for (const [px, py] of this.piv) for (const [g, al] of [[this.fg, 1], [this.mg, 0.12 + 0.5 * this.wet]]) { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${al})`;
+    const wet = Math.max(this.wet, this.washT > 0 ? 1 : 0), f = (hi - lo) / (this.a1 - this.a0) * 0.6;
+    this.dustAmt *= 1 - 0.85 * f; this.filmAmt *= 1 - f;
+    for (const [px, py] of this.piv) for (const [g, al] of [[this.fg, 1], [this.dg, 0.85], [this.mg, 0.12 + 0.75 * wet]]) { g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${al})`;
       g.beginPath(); g.arc(px, py, r1, lo, hi); g.arc(px, py, r0, hi, lo, true); g.closePath(); g.fill(); g.restore(); }
     this.drops = this.drops.filter(d => !this.piv.some(([px, py]) => { const dx = d.x - px, dy = d.y - py, r = Math.hypot(dx, dy); let an = Math.atan2(dy, dx); if (an < 0) an += Math.PI * 2; return r > r0 && r < r1 && an >= lo && an <= hi; }));
     this.dirty = true; }
@@ -101,23 +110,26 @@ export class Windshield {
   update(e) { const dt = Math.min(0.05, e.dt || 0); this.t += dt; this.wet = Math.max(e.rain, this.wet * Math.exp(-dt / 25)); const kmh = e.v * 3.6, r = this.rnd;
     // regn på rutan: fler droppar i fart, i hög fart pressar fartvinden dropparna uppåt
     if (e.rain > 0) { const rate = e.rain * (18 + kmh * 0.5); let n = rate * dt; while (n > 0) { if (n >= 1 || r() < n) { this.drops.push({ x: r() * 512, y: r() * 256, s: 1.8 + r() * 3.6 * (e.snow ? 1.4 : 1), sn: !!e.snow }); if (this.drops.length > 420) this.drops.shift(); } n -= 1; }
-      this.fg.fillStyle = `rgba(150,165,180,${Math.min(0.03, e.rain * dt * 0.05)})`; this.fg.fillRect(0, 0, 512, 256); this.dirty = true; }
+      if (this.filmAmt < 0.16) { const a = Math.min(0.03, e.rain * dt * 0.05); this.fg.fillStyle = `rgba(150,165,180,${a})`; this.fg.fillRect(0, 0, 512, 256); this.filmAmt += a * (1 - this.filmAmt); this.dirty = true; } }
     if (kmh > 35 && this.drops.length) { const vy = (kmh - 35) * 1.6 * dt; for (const d of this.drops) { d.y -= vy * (0.4 + d.s * 0.25); d.x += (d.x - 256) * 0.002 * vy; } this.drops = this.drops.filter(d => d.y > -4); this.dirty = true; }
     // lera från vägen (vått) och damm (torrt): mest när man ligger tätt bakom någon
     if (kmh > 15) { const mud = e.wet * (0.3 + kmh / 60) * (0.25 + 2.6 * e.ahead) * dt, dust = e.dust * (0.15 + 2.2 * e.ahead) * (kmh / 80) * dt;
       if (r() < mud * 3) this.splat(1 + (r() * 3 | 0), 0.9 + e.ahead, e.snow ? [215, 222, 230] : [92, 70, 44]);
-      if (r() < dust * 1.6) { this.mg.fillStyle = `rgba(172,152,118,${0.02 + 0.03 * e.ahead})`; this.mg.fillRect(0, 0, 512, 256); this.dirty = true; } }
+      // damm: fastnar sakta och bara upp till en gräns (mer bakom en annan bil); läggs på i små portioner
+      if (this.dustAmt < 0.12 + 0.12 * e.ahead) { this.dustPend += e.dust * (0.03 + 0.5 * e.ahead) * (kmh / 80) * dt;
+        if (this.dustPend > 0.006) { const a = Math.min(0.03, this.dustPend); this.dustPend = 0; this.dg.globalAlpha = a * 2; this.dg.drawImage(this.pat, 0, 0); this.dg.globalAlpha = 1; this.dustAmt += a * (1 - this.dustAmt); this.dirty = true; } } }
+    if (this.washT > 0) this.washT -= dt;
     // torkarna: fram och tillbaka mellan viloläget och toppen; intervall väntar mellan svepen
     const per = [0, 1.3, 1.25, 0.8][this.mode], sp = (this.a1 - this.a0) / (per * 0.5 || 1);
     if (this.dir) { if (this.pause > 0) this.pause -= dt; else { const a = this.ang, nb = clamp(a + this.dir * sp * dt / (this.a1 - this.a0), 0, 1);
         this.sweep(this.a0 + a * (this.a1 - this.a0), this.a0 + nb * (this.a1 - this.a0)); this.ang = nb;
         if (nb >= 1) this.dir = -1; else if (nb <= 0) { if (!this.mode) this.dir = 0; else { this.dir = 1; if (this.mode === 1) this.pause = 3.5; } } } }
     // smutsmått (för bländningen): uppskattas glest
-    if ((this.n = (this.n || 0) + 1) % 20 === 0) { const s = this._s || (this._s = Object.assign(document.createElement('canvas'), { width: 32, height: 16 })), sg = s.getContext('2d'); sg.clearRect(0, 0, 32, 16); sg.drawImage(this.mud, 0, 0, 32, 16); sg.drawImage(this.film, 0, 0, 32, 16);
+    if ((this.n = (this.n || 0) + 1) % 20 === 0) { const s = this._s || (this._s = Object.assign(document.createElement('canvas'), { width: 32, height: 16 })), sg = s.getContext('2d'); sg.clearRect(0, 0, 32, 16); sg.drawImage(this.mud, 0, 0, 32, 16); sg.drawImage(this.dustC, 0, 0, 32, 16); sg.drawImage(this.film, 0, 0, 32, 16);
       const D = sg.getImageData(0, 0, 32, 16).data; let a = 0; for (let i = 3; i < D.length; i += 4) a += D[i]; this.dirt = clamp(a / (512 * 255) * 2.2 + this.drops.length / 900, 0, 1); }
     if (this.dirty && (this.n % 2 === 0)) this.draw();
   }
-  draw() { const g = this.g; g.clearRect(0, 0, 512, 256); if (this.base) g.drawImage(this.base, 0, 0); g.drawImage(this.mud, 0, 0); g.drawImage(this.film, 0, 0);
+  draw() { const g = this.g; g.clearRect(0, 0, 512, 256); if (this.base) g.drawImage(this.base, 0, 0); g.drawImage(this.dustC, 0, 0); g.drawImage(this.mud, 0, 0); g.drawImage(this.film, 0, 0);
     for (const d of this.drops) { const s = d.s; if (d.sn) { g.fillStyle = 'rgba(240,246,252,0.75)'; g.beginPath(); g.arc(d.x, d.y, s * 0.8, 0, 6.3); g.fill(); continue; }
       g.fillStyle = 'rgba(40,52,64,0.36)'; g.beginPath(); g.ellipse(d.x, d.y + s * 0.15, s, s * 1.15, 0, 0, 6.3); g.fill();
       g.fillStyle = 'rgba(232,240,248,0.55)'; g.beginPath(); g.arc(d.x - s * 0.3, d.y - s * 0.35, s * 0.38, 0, 6.3); g.fill(); }
