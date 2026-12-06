@@ -5,7 +5,7 @@
 // startsträckan till startrutorna (formationen). Banor kan ange var depån ligger (data.js: paddock), annars letar koden
 // upp en ledig plats bakom startområdet på banans utsida. Allt kontrolleras mot andra banpartier, byggnader och flaggposter.
 
-export const EXIT = { hw: 2.6, step: 0.5, vTurn: 6.2, vRoad: 8.5, vField: 5, vSlot: 2.2, vForm: 9, aBrake: 6.5, aHard: 11, aStop: 2.8, aGo: 2.4, aLat: 3.2, gap: 7.5, dwell: 2.8, dwellClean: 1.0, slotW: 8, rowOff: 6.5 };
+export const EXIT = { hw: 2.6, step: 0.5, vTurn: 6.2, vRoad: 8.5, vField: 5, vSlot: 2.2, vForm: 9, aBrake: 6.5, aHard: 11, aStop: 2.8, aGo: 2.4, aLat: 3.2, gap: 7.5, dwell: 2.8, dwellClean: 1.0, slotW: 14, rowOff: 6.5 };
 
 const ss = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
@@ -74,7 +74,7 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
   if (hint.exit && hint.field) { const ex = fromHint(trk, hint, { f0, i0, T0, N0, O, out, H, V, yAt }); if (ex) return ex; }
   const tries = [];
   if (hint.back != null) tries.push({ back: hint.back, lat: hint.lat, ang: hint.ang || 0, L: hint.L || 70, W: hint.W || 40, vias: (hint.via || []).map(([b, l]) => frame(b, l)) });
-  for (const [L, W] of [[70, 56], [64, 34], [50, 34], [42, 30]]) for (const back of [85, 110, 65, 140, 50, 170, 30, 200]) for (const lat of [34, 46, 60, 78, 100]) for (const ang of [0, Math.PI / 2]) tries.push({ back, lat, ang, L, W, vias: [] });
+  for (const [L, W] of [[70, 56], [64, 46], [58, 44]]) for (const back of [85, 110, 65, 140, 50, 170, 30, 200]) for (const lat of [34, 46, 60, 78, 100]) for (const ang of [0, Math.PI / 2]) tries.push({ back, lat, ang, L, W, vias: [] });
   for (const exitM of exits) for (const side of [out, -out]) for (const extra of [12, 9, 15, 18]) {
     const rb = roadBack(side, extra, exitM); if (!rb) continue;
     for (const t of tries) {
@@ -126,15 +126,16 @@ function finish(trk, rb, F, rt, yAt) {
 }
 
 // depåplatser: körgångar längs planens långsida (1 eller 2), platser på båda sidor om gången var 8:e meter; närmast infarten först
+// Varje teamplats (14 m bred längs gången): rallybilen närmast gången, tälten bakom den och husbilen/bussen längst bak.
 function makeSlots(F) {
-  const lanes = F.W >= 52 ? [-F.W / 4, F.W / 4] : [0], nk = Math.max(1, Math.floor((F.L - 18) / EXIT.slotW) + 1), S = [];
+  const lanes = F.W >= 92 ? [-F.W / 4, F.W / 4] : [0], nk = Math.max(1, Math.floor((F.L - 16) / EXIT.slotW) + 1), S = [];
   const P = (u, v) => ({ x: F.x + F.ux * u + F.vx * v, z: F.z + F.uz * u + F.vz * v });
   for (let li = 0; li < lanes.length; li++) for (let k = 0; k < nk; k++) for (const sg of [-1, 1]) {
     const lv = lanes[li], u = F.es * (F.L / 2 - 9 - k * EXIT.slotW), pose = P(u, lv + sg * EXIT.rowOff);
     // väg från infarten: in i gången, längs den, och snett in på platsen (nosen mot tältet)
     const V = [F.E, P(F.es * (F.L / 2 - 1), lanes.length > 1 ? lv * 0.35 : 0), P(F.es * (F.L / 2 - 6), lv), P(u + F.es * 6.5, lv), P(u + F.es * 2.6, lv + sg * 2.4), pose];
     const path = spline(V), a = path[path.length - 2], b = path[path.length - 1];
-    S.push({ x: pose.x, z: pose.z, h: Math.atan2(b.z - a.z, b.x - a.x), u, v: lv + sg * EXIT.rowOff, sg, lane: li, k, path, tent: P(u, lv + sg * (EXIT.rowOff + 5.2)) });
+    S.push({ x: pose.x, z: pose.z, h: Math.atan2(b.z - a.z, b.x - a.x), u, v: lv + sg * EXIT.rowOff, sg, lane: li, k, path, tent: P(u, lv + sg * (EXIT.rowOff + 5.6)), veh: P(u, lv + sg * (EXIT.rowOff + 11.4)), laneH: Math.atan2(F.uz, F.ux) });
   }
   S.sort((a, b) => a.k - b.k || a.lane - b.lane || a.sg - b.sg);
   return S;

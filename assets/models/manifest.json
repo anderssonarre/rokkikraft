@@ -288,7 +288,7 @@
   "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
  },
  "pitProps": {
-  "_info": "Depåplanens rekvisita (js/view3.js buildPits). scale = skala till riktig storlek, kind: vehicle (parkeras i rad längs planens kant) eller tent (ställs mellan dem), van: används som teamens servicebil vid depåplatserna, sink = hur djupt den sjunker ner (döljer markbit i skannade modeller). Optimerade med samma verktyg som bilarna.",
+  "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får en husbil eller buss längst bak och ett eller två tält. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner (döljer markbit i skannade modeller). Optimerade med samma verktyg som bilarna.",
   "bus_city": {
    "file": "pit/bus_city.glb",
    "kind": "vehicle",
@@ -314,7 +314,6 @@
   "camper_van": {
    "file": "pit/camper_van.glb",
    "kind": "vehicle",
-   "van": true,
    "scale": 3.2,
    "name": "Mercedes Benz Camper Van",
    "source": "Uppladdad av spelaren (Sketchfab: maregajavier, CC-BY-4.0)"

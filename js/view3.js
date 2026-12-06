@@ -740,26 +740,18 @@ export class View3 {
   // bil i heatet en parkerad tävlingsbil. info[i] = { color: [r,g,b], car: bilen i heatet har den här platsen }
   buildPits(info = []) { const ex = this.trk.exit; if (!ex?.field || this.pitsBuilt) return; this.pitsBuilt = true; const THREE = T(), S = this.scene, F = ex.field, SL = ex.slots, N = SL.length;
     const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; S.add(m); return m; };
-    const roof = mk(new THREE.BoxGeometry(4.2, 0.14, 4.2), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), skirt = mk(new THREE.BoxGeometry(4.2, 0.45, 0.04), new THREE.MeshLambertMaterial({ color: 0xffffff }), N * 3);
-    const post = mk(new THREE.CylinderGeometry(0.035, 0.035, 2.3, 5), new THREE.MeshLambertMaterial({ color: 0xb8bcc2 }), N * 4), van = mk(new THREE.BoxGeometry(5.2, 2.2, 2.0), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
-    const tire = mk(new THREE.CylinderGeometry(0.33, 0.33, 0.95, 10), new THREE.MeshLambertMaterial({ color: 0x1b1b1d }), N), body = mk(new THREE.BoxGeometry(4.2, 0.75, 1.72), new THREE.MeshLambertMaterial({ color: 0xffffff }), N);
-    const cab = mk(new THREE.BoxGeometry(2.1, 0.62, 1.5), new THREE.MeshLambertMaterial({ color: 0x2a3138 }), N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    // rallybilarna som står kvar på platserna (de som inte kör i heatet); husbilen/bussen och tälten kommer från modellerna (pitProps)
+    const body = mk(new THREE.BoxGeometry(4.2, 0.75, 1.72), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), cab = mk(new THREE.BoxGeometry(2.1, 0.62, 1.5), new THREE.MeshLambertMaterial({ color: 0x2a3138 }), N);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
     const rnd = mulberry(hash(this.trk.id + 'pits')), pal = [[0.85, 0.16, 0.12], [0.1, 0.35, 0.8], [0.95, 0.75, 0.1], [0.1, 0.6, 0.3], [0.9, 0.45, 0.1], [0.55, 0.2, 0.7], [0.15, 0.15, 0.17], [0.92, 0.92, 0.9], [0.2, 0.7, 0.85]];
     const put = (m, i, x, y, z, ry, col) => { Q.setFromAxisAngle(Y, -ry); P.set(x, y, z); M.compose(P, Q, Sc); m.setMatrixAt(i, M); if (col) m.setColorAt(i, C.setRGB(col[0], col[1], col[2])); };
-    let nt = 0, np = 0, ns = 0;
-    SL.forEach((sl, i) => { const it = info[i] || {}, col = it.color || pal[Math.floor(rnd() * pal.length)], fx = Math.cos(sl.h), fz = Math.sin(sl.h), rx = -fz, rz = fx, y = F.y + 0.04, t = sl.tent, ry = sl.h;
-      put(roof, i, t.x, y + 2.35, t.z, ry, col);
-      for (const [a, b] of [[-2, -2], [-2, 2], [2, -2], [2, 2]]) put(post, np++, t.x + fx * a + rx * b, y + 1.15, t.z + fz * a + rz * b, ry);
-      for (const [a, b, r] of [[0, 2.1, 0], [0, -2.1, 0], [2.1, 0, Math.PI / 2]]) put(skirt, ns++, t.x + fx * a + rx * b, y + 2.05, t.z + fz * a + rz * b, ry + r, col);
-      const vs = rnd() < 0.5 ? 1 : -1; put(van, i, t.x + rx * vs * 4.3 + fx * 0.6, y + 1.1, t.z + rz * vs * 4.3 + fz * 0.6, ry, rnd() < 0.7 ? [0.93, 0.93, 0.92] : pal[Math.floor(rnd() * pal.length)]);
-      put(tire, i, t.x - rx * vs * 1.4 + fx * 1.5, y + 0.47, t.z - rz * vs * 1.4 + fz * 1.5, ry);
+    SL.forEach((sl, i) => { const it = info[i] || {}, col = it.color || pal[Math.floor(rnd() * pal.length)], fx = Math.cos(sl.h), fz = Math.sin(sl.h), y = F.y + 0.04, ry = sl.h;
       if (it.car) { put(body, i, 0, -50, 0, 0, col); put(cab, i, 0, -50, 0, 0); } // platsen väntar på bilen från heatet
       else { put(body, i, sl.x, y + 0.62, sl.z, ry, col); put(cab, i, sl.x - fx * 0.3, y + 1.3, sl.z - fz * 0.3, ry); } });
-    for (const m of [roof, skirt, post, van, tire, body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    this.pitVanBoxes = van; this.pitProps(F, ex);
+    for (const m of [body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.pitProps(F, ex);
   }
-  // riktiga modeller i depån (manifest.pitProps): husbil vid varje depåplats i stället för lådan, och bussar, husbilar och tält
-  // parkerade i rader runt planens kant – allt som instanser, en per modelldel
+  // varje teamplats: en husbil eller buss längst bak och ett eller två tält mellan den och rallybilen (manifest.pitProps)
   pitProps(F, ex) { const S0 = this.scene; pitPropScenes().then(P => { if (this.scene !== S0 || !P || !Object.keys(P).length) return; const THREE = T(), S = this.scene, trk = this.trk;
     const prep = k => { const it = P[k]; if (!it) return null; if (it.parts) return it; const sc = it.scene; sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), s = it.def.scale || 1, rot = sz.z > sz.x ? Math.PI / 2 : 0;
       // normalisering: centrera, ställ på marken, längsta axeln längs x, skala till riktig storlek
@@ -767,25 +759,14 @@ export class View3 {
       const parts = []; sc.traverse(m => { if (m.isMesh) parts.push({ geo: m.geometry, mat: m.material, M: N.clone().multiply(m.matrixWorld) }); });
       it.parts = parts; it.len = (rot ? sz.z : sz.x) * s; it.wid = (rot ? sz.x : sz.z) * s; return it; };
     const place = (k, list) => { const it = prep(k); if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1);
-      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true;
+      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
         list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; S.add(im); } };
-    const rnd = mulberry(hash(trk.id + 'pitprops')), o = {}, roadD = (x, z) => { let d = 1e9; for (let q = 0; q < ex.pts.length; q += 3) d = Math.min(d, Math.hypot(ex.pts[q].x - x, ex.pts[q].z - z)); return d; };
-    const free = (x, z, l, w, ry) => { const fx = Math.cos(ry), fz = Math.sin(ry); for (const a of [-0.5, 0, 0.5]) for (const b of [-0.5, 0.5]) { const px = x + fx * a * l - fz * b * w, pz = z + fz * a * l + fx * b * w; trk.heightAt(px, pz, o); if (o.d < 4 || roadD(px, pz) < EXIT.hw + 2.5) return false; } return true; };
-    // 1. servicebil vid varje depåplats (lådan göms)
-    const vanK = Object.keys(P).find(k => P[k].def.van);
-    if (vanK && this.pitVanBoxes) { const vb = this.pitVanBoxes, M = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), L = [];
-      for (let i = 0; i < vb.count; i++) { vb.getMatrixAt(i, M); M.decompose(pos, q, sc); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); L.push({ x: pos.x, y: pos.y - 1.1, z: pos.z, ry: -e.y }); M.makeTranslation(0, -60, 0); vb.setMatrixAt(i, M); }
-      vb.instanceMatrix.needsUpdate = true; place(vanK, L); }
-    // 2. rader av fordon och tält runt planens kant (inte vid infarten)
-    const veh = Object.keys(P).filter(k => P[k].def.kind === 'vehicle' && !P[k].def.van), tents = Object.keys(P).filter(k => P[k].def.kind === 'tent');
-    const seq = []; for (let r = 0; r < 12; r++) { for (const k of veh) seq.push(k); seq.push(tents[r % Math.max(1, tents.length)]); } const L = {}; let si = Math.floor(rnd() * seq.length);
-    const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // (u-sida, v-sida)
-    for (const [eu, ev] of edges) { if (eu === F.es) continue; // infartens kortsida lämnas fri
-      const along = eu ? [F.vx, F.vz] : [F.ux, F.uz], out = eu ? [F.ux * eu, F.uz * eu] : [F.vx * ev, F.vz * ev], half = eu ? F.W / 2 : F.L / 2, d0 = eu ? F.L / 2 : F.W / 2;
-      for (let t = -half + 2; t < half - 2;) { const k = seq[si++ % seq.length]; if (!k) { t += 4; continue; } const it = prep(k); if (!it) { t += 4; continue; }
-        const off = d0 + 1.5 + it.wid / 2, cx = F.x + out[0] * off + along[0] * (t + it.len / 2), cz = F.z + out[1] * off + along[1] * (t + it.len / 2), ry = Math.atan2(along[1], along[0]) + (rnd() < 0.5 ? Math.PI : 0);
-        if (t + it.len > half - 1) break;
-        if (free(cx, cz, it.len, it.wid, ry)) { (L[k] ||= []).push({ x: cx, y: Math.min(this.meshH(cx, cz), F.y + 0.6), z: cz, ry }); t += it.len + 2.5 + rnd() * 2; } else t += 3; } }
+    const has = k => !!P[k], rnd = mulberry(hash(trk.id + 'pitprops')), L = {}, add = (k, x, z, ry) => { if (has(k)) (L[k] ||= []).push({ x, y: F.y + 0.02, z, ry }); };
+    const veh = ['camper_van', 'bus_city', 'camper_cozy', 'bus_nagoya', 'camper_van'].filter(has);
+    const tentSets = [[['tent_display', -2.2], ['tent_beach', 3.6]], [['tents_small', 0]], [['tent_display', 0]], [['tent_beach', -2.4], ['tent_beach', 2.4]], [['tent_display', 1.8]]].map(ts => ts.filter(([k]) => has(k))).filter(ts => ts.length);
+    for (const sl of ex.slots) { const ux = Math.cos(sl.laneH), uz = Math.sin(sl.laneH), fl = rnd() < 0.5 ? Math.PI : 0;
+      if (veh.length) add(veh[Math.floor(rnd() * veh.length)], sl.veh.x, sl.veh.z, sl.laneH + fl);
+      if (tentSets.length) for (const [k, o] of tentSets[Math.floor(rnd() * tentSets.length)]) add(k, sl.tent.x + ux * o, sl.tent.z + uz * o, sl.laneH + (rnd() < 0.5 ? Math.PI : 0)); }
     for (const k in L) place(k, L[k]); }); }
   // funktionären visar straffet: tags = [[kod, namn], …] eller null (inget straff → han säger ingenting, armen nere)
   exitBoard(tags) { const E = this.exitF; if (!E) return; E.tgt = tags && tags.length ? 1 : 0; if (!E.tgt) return;

@@ -6,7 +6,7 @@ CFG = {
  'tammisaari': dict(k='tam', finish=(800, 1430), L=800, asph=0.33, jw=7.5),
  'rantasalmi': dict(k='ran', finish=(600, 1510), L=950, asph=0.16, jw=11),
  'pihtipudas': dict(k='pih', finish=(330, 815), L=920, asph=0.20, legacy=dict(startFrac=0.80, endFrac=0.93, D=18.0, w=8.5)),
- 'pieksamaki': dict(k='pie', finish=(870, 1145), L=994, asph=0.33, jw=9.5),
+ 'pieksamaki': dict(k0=0.034, hs=9, k='pie', finish=(870, 1145), L=994, asph=0.33, jw=9.5),
  'vilppula':   dict(k='vil', finish=(320, 880), s=13.0 / 45.2, asph=0.0, jw=9),
  'joutsa':     dict(k='jou', finish=(515, 1190), L=900, asph=0.60, jw=9, asphOld=True),
  'kouvola':    dict(k='kou', finish=(250, 1250), L=1060, asph=0.58, jw=9),
@@ -81,6 +81,40 @@ def smooth_closed(P, tol):
     Q, _, _ = resample(Q, 1.0, True); return Q
 def smooth_open(P, tol):
     V = simplify(P, tol, False); Q = crom(V, False); Q, _, _ = resample(Q, 1.0, False); return Q
+smooth_heading_k0 = 0.012
+def smooth_heading(P, sig):
+    # jämna ut riktningen (inte punkterna): kurvaturen blir en mjukt varierande funktion – raka raksträckor och jämnt runda kurvor,
+    # inga knyckar. Banan byggs upp igen genom att integrera riktningen, stängs och passas tillbaka på det spårade läget.
+    Q, _, L = resample(P, 1.0, True); n = len(Q); d = np.roll(Q, -1, 0) - Q; th = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    tot = th[-1] + np.angle(np.exp(1j * (np.arctan2(d[0, 1], d[0, 0]) - th[-1]))) - th[0]  # ±2π
+    s = np.arange(n) * (L / n); lin = th[0] + tot * s / L; per = th - lin
+    th2 = lin + gaussian_filter1d(per, sig / (L / n), mode='wrap')
+    ds = L / n
+    # små svängar (|K| under k0) är spårningsbrus: tas bort så att raksträckorna blir raka; riktiga kurvor behålls
+    K = np.diff(np.concatenate([th2, [th2[0] + tot]])) / ds; k0 = smooth_heading.k0
+    a = np.clip((np.abs(K) - 0.45 * k0) / (0.55 * k0), 0, 1); Ks = K * a * a * (3 - 2 * a); Ks = gaussian_filter1d(Ks, 2.5 / ds, mode='wrap')
+    dlt = tot - Ks.sum() * ds; Ks += dlt * np.abs(Ks) / (np.abs(Ks).sum() * ds)  # det som saknas av totalsvängen läggs i kurvorna
+    print('   rest', round(float(dlt), 3), 'maxK före', round(np.abs(K).max(), 3), 'efter', round(np.abs(Ks).max(), 3))
+    th2 = th2[0] + np.concatenate([[0], np.cumsum(Ks * ds)])[:-1]
+    X = np.concatenate([[0], np.cumsum(np.cos(th2) * ds)])[:-1]; Z = np.concatenate([[0], np.cumsum(np.sin(th2) * ds)])[:-1]
+    ex = (X[-1] + np.cos(th2[-1]) * ds) - X[0]; ez = (Z[-1] + np.sin(th2[-1]) * ds) - Z[0]
+    X -= ex * s / L; Z -= ez * s / L; R = np.stack([X, Z], 1)
+    # passa in (rotation + förflyttning) mot det spårade
+    A = R - R.mean(0); B = Q - Q.mean(0); U, S_, Vt = np.linalg.svd(A.T @ B); Rm = (U @ Vt).T
+    if np.linalg.det(Rm) < 0: Vt[-1] *= -1; Rm = (U @ Vt).T
+    R = (A @ Rm.T) + Q.mean(0)
+    # dra tillbaka mot det spårade läget med en mycket mjuk korrektion (långvågig, ger inga nya knyckar)
+    for it in range(3):
+        res = Q - R; R = R + np.stack([gaussian_filter1d(res[:, 0], 30 / (L / n), mode='wrap'), gaussian_filter1d(res[:, 1], 30 / (L / n), mode='wrap')], 1)
+    return R
+def smooth_heading_open(P, sig):
+    Q, _, L = resample(P, 1.0, False); n = len(Q); d = np.diff(Q, axis=0); th = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
+    th2 = gaussian_filter1d(th, sig, mode='nearest'); ds = L / (n - 1)
+    R = np.vstack([[0, 0], np.cumsum(np.stack([np.cos(th2), np.sin(th2)], 1) * ds, 0)])
+    # behåll ändpunkterna: skala/vrid så att start och slut hamnar rätt
+    v0 = R[-1] - R[0]; v1 = Q[-1] - Q[0]; a = np.arctan2(v1[1], v1[0]) - np.arctan2(v0[1], v0[0]); k = np.hypot(*v1) / (np.hypot(*v0) or 1)
+    Rm = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) * k
+    return (R - R[0]) @ Rm.T + Q[0]
 res = {}
 for tid, c in CFG.items():
     r = json.load(open(f"/tmp/trk/{c['k']}_out.json"))
@@ -114,7 +148,7 @@ for tid, c in CFG.items():
     # raka raksträckor och runda kurvor: förenkla till de punkter som behövs (Douglas–Peucker, tol m) och dra en mjuk
     # centripetal Catmull–Rom-kurva genom dem – spårningens små vågor försvinner, formen och kurvorna behålls
     M = np.stack([gaussian_filter1d(M[:, 0], 2.0, mode='wrap'), gaussian_filter1d(M[:, 1], 2.0, mode='wrap')], 1)
-    M0 = M.copy(); M = smooth_closed(M, c.get('tol', 2.2)); M = np.stack([gaussian_filter1d(M[:, 0], 3.0, mode='wrap'), gaussian_filter1d(M[:, 1], 3.0, mode='wrap')], 1)
+    M0 = M.copy(); smooth_heading.k0 = c.get('k0', 0.026); M = smooth_heading(M, c.get('hs', 8.0)); smooth_closed.nk = 0
     dev = np.array([np.min(np.hypot(*(M - p).T)) for p in M0[::5]])
     print(f'   avvikelse från spåret: medel {dev.mean():.2f} m, max {dev.max():.2f} m, punkter {smooth_closed.nk}')
     if 'L' in c:  # utjämningen kortar banan lite: skala tillbaka till den angivna längden
@@ -135,15 +169,15 @@ for tid, c in CFG.items():
     else:
         w_, b_ = fe[:, 0], fe[:, 1]; ok = ~np.isnan(w_)
         sc = np.where(ok, -(np.nan_to_num(b_) - np.nanmedian(b_)) / (np.nanstd(b_) + 1e-6) - (np.nan_to_num(w_) - np.nanmedian(w_)) / (np.nanstd(w_) + 1e-6), -9)
-        sc = median_filter(sc, size=max(3, int(25 / step)), mode='wrap')
+        sc = median_filter(sc, size=max(3, int(40 / step)), mode='wrap')
         thr = np.quantile(sc, 1 - c['asph']); A = sc >= thr
         # minsta sträcka 25 m
-        A = median_filter(A.astype(float), size=max(3, int(25 / step)), mode='wrap') > 0.5
+        A = median_filter(A.astype(float), size=max(3, int(50 / step)), mode='wrap') > 0.5
     wp, sw, L = resample(M, 6.0, True)
     idx = np.clip(np.searchsorted(arclen(M, True)[:-1], sw), 0, n - 1)
     W = wm[idx]; SA = A[idx]
     surf0 = 'asfalt' if c['asph'] >= 0.999 else 'grus'
-    wps = [[round(float(p[0]), 1), round(float(p[1]), 1), round(float(w), 1), 'asfalt' if a else 'grus'] for p, w, a in zip(wp, W, SA)]
+    wps = [[round(float(p[0]), 2), round(float(p[1]), 2), round(float(w), 1), 'asfalt' if a else 'grus'] for p, w, a in zip(wp, W, SA)]
     out = dict(len=L, s=s, cen=cen.tolist(), waypoints=wps, asphFrac=float(SA.mean()))
     if 'legacy' in c: out['customJoker'] = dict(c['legacy'], side=1)
     else:
@@ -151,7 +185,7 @@ for tid, c in CFG.items():
         J = J * s - cen
         J = np.stack([gaussian_filter1d(J[:, 0], 1.2 / s, mode='nearest'), gaussian_filter1d(J[:, 1], 1.2 / s, mode='nearest')], 1)
         if c.get('rev'): J = J[::-1].copy()
-        J, _, _ = resample(J, 1.0, False); J = smooth_open(J, 1.0)
+        J, _, _ = resample(J, 1.0, False); J = smooth_heading_open(J, 4.0)
         def kOpen(Q):
             a = np.vstack([Q[:1].repeat(3, 0), Q[:-3]]); b = np.vstack([Q[3:], Q[-1:].repeat(3, 0)])
             h1 = np.arctan2(Q[:, 1] - a[:, 1], Q[:, 0] - a[:, 0]); h2 = np.arctan2(b[:, 1] - Q[:, 1], b[:, 0] - Q[:, 0])
