@@ -1,4 +1,5 @@
 import { REG_ENGINES, GEARBOXES, COMBOS, BUILDS } from './drivlina.js';
+import { GEO } from './trackgeo.js';
 // Rokkikraft – speldata enligt ROKKIRALLI RY SÄÄNTÖKIRJA (21.04.2026),
 // Säännöt ja luokka esittelyt samt Kaaret-ritningarna (Hitsatut / Taivutetut mutkat & Super-luokan kaaret).
 
@@ -1071,6 +1072,15 @@ export const TRACKS = [
     ],
   },
 ];
+
+// Banornas geometri kommer från flygbilderna (js/trackgeo.js); vinterbanorna kör exakt samma bana på is.
+for (const t of TRACKS) {
+  const g = GEO[t.id.replace(/-is$/, '')]; if (!g) continue;
+  const winter = t.surface === 'is';
+  t.waypoints = winter ? g.waypoints.map(p => [p[0], p[1], p[2]]) : g.waypoints;
+  t.customJoker = g.customJoker; t.elev = g.elev; t.startChute = null;
+  t.posts = g.posts || t.posts; t.buildings = g.buildings || t.buildings; t.paddock = g.paddock || null;
+}
 
 export const SURF = {
   grus: { name: 'Grus (sora)', mu: 1.0, B: 10, C: 1.2, crr: 0.028, col: [0.55, 0.45, 0.33], dust: [0.72, 0.62, 0.48] },

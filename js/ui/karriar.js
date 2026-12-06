@@ -99,9 +99,9 @@ export function drawTrackPreview(cv, trackId) {
   const g = cv.getContext('2d'), t = getTrack(trackId), W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
   let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-  for (let i = 0; i < t.n; i++) {
-    const b = t.bulge(i);
-    for (const [x, z] of [[t.X[i], t.Z[i]], [t.X[i] + t.NX[i] * b, t.Z[i] + t.NZ[i] * b]]) {
+  const pts = []; for (let i = 0; i < t.n; i++) pts.push([t.X[i], t.Z[i]]); for (let k = 0; k < t.joker.JM; k++) pts.push([t.joker.JX[k], t.joker.JZ[k]]);
+  {
+    for (const [x, z] of pts) {
       if (x < minX) minX = x; if (x > maxX) maxX = x;
       if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
     }
@@ -134,12 +134,12 @@ export function drawTrackPreview(cv, trackId) {
   }
   // Sakkolenkki (röd)
   g.beginPath();
-  for (let i = t.joker.i1; i <= t.joker.i2; i++) {
-    const b = t.bulge(i), p = P(t.X[i] + t.NX[i] * b, t.Z[i] + t.NZ[i] * b);
-    i === t.joker.i1 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
+  for (let k = 0; k < t.joker.JM; k++) {
+    const p = P(t.joker.JX[k], t.joker.JZ[k]);
+    k === 0 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
   }
   g.strokeStyle = '#ff3b2f'; g.lineWidth = Math.max(4, t.joker.w * s); g.stroke();
-  const jm = t.joker.mid, pm = P(t.X[jm] + t.NX[jm] * t.bulge(jm), t.Z[jm] + t.NZ[jm] * t.bulge(jm));
+  const jm = Math.round(t.joker.Jmid), pm = P(t.joker.JX[jm], t.joker.JZ[jm]);
   g.fillStyle = '#ff6b60'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center';
   g.fillText('Sakkolenkki', pm[0], pm[1] - 8);
 

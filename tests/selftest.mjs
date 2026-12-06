@@ -25,7 +25,7 @@ console.log('Karosskador som sitter kvar');
 console.log('Hjulspår');
 { const Rt = await import('../js/ruts.js'), trk = T.getTrack('tammisaari'), ru = new Rt.Ruts(trk);
   // fördjupning: en bil som kör 1 s i 20 m/s på grus gör spåret ungefär RUT_PASS djupare per hjul och passage
-  let gi = 0; for (let i = 0; i < trk.n; i++) if (trk.surfTypeAt(i) === 'grus' && trk.surfTypeAt(i + 30) === 'grus') { gi = i; break; }
+  let gi = 20, gk = 1e9; for (let i = 20; i < trk.n - 40; i++) { let ok = true, mk = 0; for (let q = -5; q <= 20; q++) { if (trk.surfTypeAt(i + q) !== 'grus') ok = false; mk = Math.max(mk, Math.abs(trk.K[trk.w(i + q)])); } if (ok && mk < gk) { gk = mk; gi = i; } } // rakaste grussträckan
   const mk = (f, lat) => { const [x, z, h] = trk.point(f, lat); return { x, z, h, i: trk.w(Math.round(f)), vx: 20, vy: 0, slip: 0, onSurf: true, airY: 0, spec: { wb: 2.6, mass: 1150 } }; };
   const ctx = { ruts: ru, trk, rutDep: true, state: 'run', wet: false }, c = mk(gi, 0);
   for (let k = 0; k < 240; k++) { R.Race.prototype.wheelStep.call(ctx, c, 1 / 240); const [x, z] = trk.point(gi + (20 * (k + 1) / 240) / trk.ds, 0); c.x = x; c.z = z; c.i = trk.w(Math.round(gi + (20 * (k + 1) / 240) / trk.ds)); }
@@ -120,6 +120,13 @@ for (const tr of D.TRACKS) {
     else if (c.prog < 2 * k.n) bad(`${tr.id}: AI kom inte runt 2 varv på 240 s (prog ${Math.round(c.prog)}/${2 * k.n})`);
     else if (off > 25) bad(`${tr.id}: AI utanför banan ${off.toFixed(1)} s`);
     else { good(); console.log(`  ✓ ${tr.id.padEnd(13)} 2 varv ${race.t.toFixed(1)} s, utanför ${off.toFixed(1)} s`); }
+    // AI kör lisälenkkin (varv 1) och tar sig hela vägen runt
+    { const c2 = R.makeCar({ name: 'test', spec: sp, skill: 1 }, k, 0, false, 1, 1); c2.diff = 1; R.aiSetup(c2, k); c2.ai.jokerLap = 0;
+      const r2 = { trk: k, cars: [c2], useJoker: true, t: 0, resetCar(c) { const [x, z, h] = k.point(c.i, 0); c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; } };
+      let jOff = 0, resets = 0; const rc = r2.resetCar; r2.resetCar = c => { resets++; rc(c); };
+      while (r2.t < 240 && c2.prog < 2 * k.n) { R.aiDrive(c2, r2, dt); R.phys(c2, dt, k); R.trackStep(c2, k, r2.t, true); if (!c2.onSurf) jOff += dt; r2.t += dt; if (!Number.isFinite(c2.x + c2.z + c2.vx)) break; }
+      if (!c2.jokerDone || c2.prog < 2 * k.n || jOff > 25 || resets) bad(`${tr.id}: AI med lisälenkki: klar ${c2.jokerDone}, prog ${Math.round(c2.prog)}/${2 * k.n}, utanför ${jOff.toFixed(1)} s, återställd ${resets}`);
+      else { good(); console.log(`  ✓ ${tr.id.padEnd(13)} med lisälenkki ${r2.t.toFixed(1)} s (${(r2.t - race.t).toFixed(1)} s), utanför ${jOff.toFixed(1)} s`); } }
   } catch (e) { bad(tr.id + ': ' + e.stack.split('\n').slice(0, 2).join(' ')); }
 }
 // Skydd mot elak data från nätet: allt som kommer via mäklarna tvättas (js/net.js scrub/clean)

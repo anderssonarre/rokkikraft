@@ -45,7 +45,9 @@ export function ensureTerrain(trk) {
 
   // rumsligt index över alla körbara ytor: huvudbanan, lisälenkkin och startfållan
   const grid = new Map(), add = (x, z, hw, y, idx = -1) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(x, z, hw, y, idx); };
-  for (let i = 0; i < n; i++) { add(X[i], Z[i], trk.HW[i], Y[i], i); const b = trk.bulge(i); if (b) add(X[i] + NX[i] * b, Z[i] + NZ[i] * b, trk.joker.w / 2, Y[i], i); }
+  for (let i = 0; i < n; i++) add(X[i], Z[i], trk.HW[i], Y[i], i);
+  // lisälenkkin: egen mittlinje; höjden följer huvudspårets höjd mellan anslutningarna
+  { const J = trk.joker, JY = J.JY = new Float32Array(J.JM); for (let k = 0; k < J.JM; k++) { JY[k] = trk.yAt(J.iOf(k)); if (k > 0 && k < J.JM - 1) add(J.JX[k], J.JZ[k], J.w / 2, JY[k], w(Math.round(J.iOf(k)))); } }
   const ch = trk.startChute;
   if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0), near = trk.locateFull(ch.x1, ch.z1), yj = Y[near.i]; trk.chuteY = yj;
     for (let d = 0; d <= L; d += 2) add(ch.x0 + (ch.x1 - ch.x0) * d / L, ch.z0 + (ch.z1 - ch.z0) * d / L, (ch.w || 14) / 2, yj); }

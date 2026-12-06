@@ -380,13 +380,20 @@ export function trackStep(c, trk, t, useJoker = true) {
   let d = nf - c.pf; if (d < -n / 2) d += n; else if (d > n / 2) d -= n;
   const prevIdx = c.i; c.prog += d; c.pf = nf; c.i = loc.i; c.lat = loc.lat;
   c.onSurf = trk.onSurface(loc.i, loc.lat);
-  const j = trk.joker;
-  c.inJoker = useJoker && loc.i >= j.i1 && loc.i <= j.i2 && Math.abs(loc.lat - trk.bulge(loc.i)) < j.w / 2 + 1.5;
-  if (useJoker && !c.jokerDone && prevIdx < j.mid && loc.i >= j.mid && loc.i - prevIdx < 12 && Math.abs(loc.lat - trk.bulge(j.mid)) < j.w / 2 + 1.4) {
+  const j = trk.joker, jl = trk.jokerLocate ? trk.jokerLocate(c.x, c.z) : null, prevJk = c.jk;
+  // läget på lisälenkkins egen mittlinje (k = punkt längs jokern, d = sidoavstånd från dess mitt)
+  if (jl && jl.dist < j.w / 2 + 14) { c.jk = jl.k; c.jkD = jl.d; } else { c.jk = null; c.jkD = null; }
+  const onJ = c.jk != null && c.jk > 0.3 && c.jk < j.JM - 1.3 && Math.abs(c.jkD) < j.w / 2 + 1.5;
+  c.inJoker = useJoker && onJ;
+  // AI:n som har kört in i lisälenkkin följer den ända till slutet (även efter mitten)
+  if (onJ && c.jk > 3 && c.jk < j.JM - 3 && Math.abs(c.jkD) < j.w / 2 + 0.5 && Math.abs(c.jkD) + 1.5 < Math.abs(loc.lat) && (prevJk == null || c.jk >= prevJk - 0.5)) c.jkFollow = true;
+  if (c.jkFollow && (c.jk == null || c.jk > j.JM - 2.5 || Math.abs(c.jkD) > j.w / 2 + 8)) c.jkFollow = false;
+  const jCross = k => prevJk != null && c.jk != null && prevJk < k && c.jk >= k && c.jk - prevJk < 6;
+  if (useJoker && !c.jokerDone && jCross(j.Jmid) && Math.abs(c.jkD) < j.w / 2 + 1.4) {
     c.jokerDone = true; c.jokerT = t;
   }
   if (useJoker && c.isPlayer && !c.coneDown && j.gates) {
-    const [gIn, gOut] = j.gates, crossed = g => prevIdx < g.i && loc.i >= g.i && loc.i - prevIdx < 12, inside = g => Math.abs(loc.lat - g.b) < j.half - 0.15;
+    const [gIn, gOut] = j.gates, crossed = g => jCross(g.k), inside = g => c.jkD != null && Math.abs(c.jkD) < j.half - 0.15;
     // kört på en av portens koner?
     for (const g of j.gates) for (const [cx, cz] of g.cones) if (Math.hypot(c.x - cx, c.z - cz) < 0.85 && Math.hypot(c.vx, c.vy) > 1.5) { c.coneDown = true; c.coneEvent = 'down'; }
     // ingångsporten: kommer man in i lisälenkkin utan att ha passerat mellan konerna (genvägen över ön eller utanför) = Li
@@ -400,14 +407,20 @@ export function trackStep(c, trk, t, useJoker = true) {
   const [l, r] = trk.limits(loc.i), lo = l - trk.verge + 0.9, hi = r + trk.verge - 0.9, OUT = 9; // OUT m utanför kanten finns en hård gräns
   let hit = 0;
   // Mjuk kant: bilen tar sig över vallen och ut i terrängen (bromsas av gräs/grus) – efter 3 s utanför återställs den till vägens mitt
-  const out = loc.lat > hi ? loc.lat - hi : loc.lat < lo ? lo - loc.lat : 0, sgn0 = loc.lat > hi ? 1 : -1;
+  let out = loc.lat > hi ? loc.lat - hi : loc.lat < lo ? lo - loc.lat : 0, sgn0 = loc.lat > hi ? 1 : -1;
+  let nX = trk.NX[loc.i], nZ = trk.NZ[loc.i];
+  // på (eller nära) lisälenkkin räknas avståndet från den i stället, om det är mindre
+  if (out > 0 && c.jk != null && c.jk > 0 && c.jk < j.JM - 1) {
+    const oJ = Math.abs(c.jkD) - (j.w / 2 + trk.verge - 0.9);
+    if (oJ < out) { out = Math.max(0, oJ); sgn0 = c.jkD > 0 ? 1 : -1; const kk = Math.round(c.jk); nX = j.JNX[kk]; nZ = j.JNZ[kk]; }
+  }
   if (out > 0) {
-    const ch = Math.cos(c.h), sh = Math.sin(c.h), nx = trk.NX[loc.i] * sgn0, nz = trk.NZ[loc.i] * sgn0, vn = (c.vx * ch - c.vy * sh) * nx + (c.vx * sh + c.vy * ch) * nz;
+    const ch = Math.cos(c.h), sh = Math.sin(c.h), nx = nX * sgn0, nz = nZ * sgn0, vn = (c.vx * ch - c.vy * sh) * nx + (c.vx * sh + c.vy * ch) * nz;
     if (!c.offRoad && vn > 4) { hit = vn; c.offHit = true; } else c.offHit = false; // fart in i vallen (används för kaato i över 150 km/h)
     c.offRoad = true; const drag = 1 - Math.min(0.0025, out * 0.0004); c.vx *= drag; c.vy *= drag; // terrängen bromsar
   } else { c.offRoad = false; c.offHit = false; }
   if (out > OUT) {
-    const sgn = sgn0, over = out - OUT, nx = trk.NX[loc.i] * sgn, nz = trk.NZ[loc.i] * sgn;
+    const sgn = sgn0, over = out - OUT, nx = nX * sgn, nz = nZ * sgn;
     c.x -= nx * over; c.z -= nz * over;
     const ch = Math.cos(c.h), sh = Math.sin(c.h); let wx = c.vx * ch - c.vy * sh, wz = c.vx * sh + c.vy * ch; const vn = wx * nx + wz * nz;
     if (vn > 0) { wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; wx *= 0.93; wz *= 0.93; c.vx = wx * ch + wz * sh; c.vy = -wx * sh + wz * ch; c.r *= 0.6; hit = vn; c.offHit = false; }
@@ -467,6 +480,7 @@ export function aiSetup(c, trk) {
   if (e > 0 && trk.raceLine) { c.ai.rl = trk.raceLine(1.3); const pL = trk.profileOn(c.ai.rl, mu * G * 0.95 * k * k * dl, mu * G * 1.0 * k, 90);
     for (let i = 0; i < pL.length; i++) c.ai.prof[i] += (pL[i] - c.ai.prof[i]) * e; }
   if (c.ai.styleK && c.ai.styleK !== 1) for (let i = 0; i < c.ai.prof.length; i++) c.ai.prof[i] *= c.ai.styleK; c.ai.vJ = Math.sqrt(mu * G * 0.85 * k * k * 21); c.ai.aB = mu * G * (0.6 + 0.2 * e) * k;
+  if (trk.jokerProfile) c.ai.jprof = trk.jokerProfile(mu * G * 0.85 * k * k * dl, c.ai.aB, d != null && d < 0.99 ? top : 90, c.ai.prof[trk.joker.i2]);
 }
 
 export function aiDrive(c, race, dt) {
@@ -477,12 +491,19 @@ export function aiDrive(c, race, dt) {
   const hwi = trk.hwAt ? trk.hwAt(idx) : trk.hw;
   const lineAt = q => {
     const qq = trk.w(q);
-    if (wantJ && qq > j.i1 - 2 && qq < j.i2 + 2) return trk.bulge(qq);
-    if (race.useJoker && qq > j.i1 - 12 && qq < j.i2 + 6) {
-      return wantJ ? j.side * (hwi - 2.5) * (qq <= j.i1 ? 1 : 0.4) : trk.line[qq] * 0.4 - j.side * 1.2;
-    }
+    if (race.useJoker && !wantJ && qq > j.i1 - 12 && qq < j.i2 + 6) return trk.line[qq] * 0.4 - j.side * 1.2;
     return ai.rl ? trk.line[qq] + (ai.rl.lat[qq] - trk.line[qq]) * ai.e : trk.line[qq];
   };
+  // lisälenkki: följ jokerns egen mittlinje (den kan vara U-formad och gå långt från huvudspåret)
+  const jM = j.JM - 1, jLook = (4 + v * 0.32) * trk.ds / j.jds;
+  const followJ = race.useJoker && (c.jkFollow || (wantJ && idx >= j.i1 - 14 && idx <= j.i2 + 2 && !(c.jk != null && c.jk > jM - 1)));
+  let jTarget = null;
+  if (followJ) {
+    const onIt = c.jk != null && Math.abs(c.jkD) < j.w / 2 + 6 && (c.jk > 0.5 || idx >= j.i1);
+    const kt = onIt ? c.jk + jLook : idx > j.i1 + 3 ? -1 : la - j.i1; // missad infart: kör vidare på huvudspåret (tar den nästa varv)
+    if (kt >= 0 && kt <= jM) jTarget = trk.jokerPoint(kt);
+    else if (kt > jM) jTarget = trk.point(j.i2 + (kt - jM) * j.jds / trk.ds, trk.line[trk.w(j.i2 + 4)] * 0.5);
+  }
   let target = 0, cap = 1e9;
   for (const o of race.cars) {
     if (o === c || o.exit) continue;
@@ -496,7 +517,7 @@ export function aiDrive(c, race, dt) {
   if (ai.noise) { ai.wob += ((Math.random() - 0.5) * 2 * ai.noise - ai.wob * 0.6) * dt * 3; }
   let off = lineAt(la) + ai.off;
   const lims = trk.limits(trk.w(la)); off = clamp(off, lims[0] + 1.6 - 0.4 * (ai.e || 0), lims[1] - 1.6 + 0.4 * (ai.e || 0));
-  const [tx, tz] = trk.point(la, off);
+  const [tx, tz] = jTarget || trk.point(la, off);
   const err = wrapA(Math.atan2(tz - c.z, tx - c.x) - c.h);
   if (Math.abs(err) > 1.9 && v < 7) ai.back = 1; else if (Math.abs(err) < 0.9) ai.back = 0;
   if (ai.back) { c.rev = true; c.thr = 0; c.brk = 0; c.steer = err > 0 ? -1 : 1; return; }
@@ -506,12 +527,10 @@ export function aiDrive(c, race, dt) {
   const st = (c.airY || 0) > 0.03 ? clamp(err * 0.7, -0.35, 0.35) : stRaw;
   c.steer += clamp(st - c.steer, -7 * dt, 7 * dt);
   let vt = ai.prof[trk.w(idx + 2 + Math.round((ai.e || 0) * v * 0.24))]; // toppnivån: siktar på farten längre fram → bromsar senare och kortare
-  if (wantJ && idx < j.i2 - 4 && idx > j.i1 - 60) {
-    const dist = Math.max(0, (j.i1 + 3 - idx) * trk.ds);
-    const jFactor = j.uShape ? 0.58 : 0.85;
-    vt = Math.min(vt, Math.sqrt((ai.vJ * jFactor) ** 2 + 2 * ai.aB * dist));
+  if (ai.jprof) {
+    if (followJ && c.jk != null && Math.abs(c.jkD) < j.w / 2 + 6 && c.jk > 0.5) vt = Math.min(vt, ai.jprof[Math.min(jM, Math.round(c.jk + 2 * trk.ds / j.jds))]);
+    else if (wantJ && idx < j.i1 + 2 && idx > j.i1 - 60) vt = Math.min(vt, Math.sqrt(ai.jprof[0] ** 2 + 2 * ai.aB * Math.max(0, (j.i1 + 1 - idx) * trk.ds)));
   }
-  if (wantJ && idx >= j.i1 && idx <= j.i2 && j.uShape) vt = Math.min(vt, ai.vJ * 0.62);
   vt = Math.min(vt, cap);
   if (c.yCap != null) vt = Math.min(vt, c.yCap); // gul flagg: max 45 km/h och ingen omkörning
   // starka bilar: AI:n doserar gasen i kurvor och när bilen glider (annars spinner/understyr den av banan)
@@ -971,9 +990,9 @@ export class Race {
 
   buildMap() {
     const t = this.trk; let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (let i = 0; i < t.n; i++) {
-      const b = t.bulge(i);
-      for (const [x, z] of [[t.X[i], t.Z[i]], [t.X[i] + t.NX[i] * b, t.Z[i] + t.NZ[i] * b]]) {
+    const J = t.joker, pts = []; for (let i = 0; i < t.n; i++) pts.push([t.X[i], t.Z[i]]); for (let k = 0; k < J.JM; k++) pts.push([J.JX[k], J.JZ[k]]);
+    {
+      for (const [x, z] of pts) {
         if (x < minX) minX = x; if (x > maxX) maxX = x;
         if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
       }
@@ -999,9 +1018,9 @@ export class Race {
       g.lineWidth = 4.2; g.stroke();
     }
     g.beginPath();
-    for (let i = t.joker.i1; i <= t.joker.i2; i++) {
-      const b = t.bulge(i), p = P(t.X[i] + t.NX[i] * b, t.Z[i] + t.NZ[i] * b);
-      i === t.joker.i1 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
+    for (let k = 0; k < t.joker.JM; k++) {
+      const p = P(t.joker.JX[k], t.joker.JZ[k]);
+      k === 0 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
     }
     g.strokeStyle = this.useJoker ? '#ff3b2f' : 'rgba(255,59,47,.35)'; g.lineWidth = 2.8; g.stroke();
     const fIdx = t.finishIdx || 0, pf = P(t.X[fIdx], t.Z[fIdx]);

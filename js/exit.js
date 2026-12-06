@@ -69,6 +69,9 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
       if (Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))) > 0.5) return null; } // inga tvära knyckar
     return { pts: pts.slice(1), es, E };
   };
+  // Banans egen returväg och depåplan, spårade ur flygbilden: exit = vägen från banan (efter mål) genom U-svängen,
+  // förbi mållinjen och fram till depåplanens kant; field = planen (mitt, vinkel, längd, bredd)
+  if (hint.exit && hint.field) { const ex = fromHint(trk, hint, { f0, i0, T0, N0, O, out, H, V, yAt }); if (ex) return ex; }
   const tries = [];
   if (hint.back != null) tries.push({ back: hint.back, lat: hint.lat, ang: hint.ang || 0, L: hint.L || 70, W: hint.W || 40, vias: (hint.via || []).map(([b, l]) => frame(b, l)) });
   for (const [L, W] of [[70, 56], [64, 34], [50, 34], [42, 30]]) for (const back of [85, 110, 65, 140, 50, 170, 30, 200]) for (const lat of [34, 46, 60, 78, 100]) for (const ang of [0, Math.PI / 2]) tries.push({ back, lat, ang, L, W, vias: [] });
@@ -85,6 +88,29 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
     if (tail.length >= 16) return finish(trk, rb, null, { pts: tail, es: 1, E: tail[tail.length - 1] }, yAt);
   }
   return null;
+}
+
+function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
+  const Q = hint.exit.map(([x, z]) => ({ x, z })), l0 = trk.locateFull(Q[0].x, Q[0].z), side = Math.sign(l0.lat) || 1;
+  const e = l0.i + l0.f, a = Math.min(Math.abs(l0.lat), trk.hwAt(l0.i) - 1.3), [sx0, sz0] = trk.point(e, side * a);
+  const P = spline([{ x: sx0, z: sz0 }, ...Q]);
+  // U-svängen är klar när vägen pekar bakåt längs banan
+  const te = { x: trk.TX[trk.w(e)], z: trk.TZ[trk.w(e)] }; let iTurn = Math.round(P.length / 4);
+  for (let k = 1; k < P.length; k++) { const dx = P[k].x - P[k - 1].x, dz = P[k].z - P[k - 1].z, L = Math.hypot(dx, dz) || 1; if ((dx * te.x + dz * te.z) / L < -0.5) { iTurn = k; break; } }
+  // funktionären: där vägen passerar mållinjen (vid sidan av banan)
+  let iOff = -1, bo = 1e9; const hw0 = trk.hwAt(i0);
+  for (let k = iTurn; k < P.length; k++) { const dx = P[k].x - O.x, dz = P[k].z - O.z, al = Math.abs(dx * T0.x + dz * T0.z), lat = Math.abs(dx * N0.x + dz * N0.z); if (lat > hw0 + 4 && al < bo) { bo = al; iOff = k; } }
+  if (iOff < 0 || bo > 25) iOff = Math.min(P.length - 1, iTurn + 20);
+  const po = P[iOff], pn = P[Math.min(P.length - 1, iOff + 1)], pp = P[Math.max(0, iOff - 1)], tx = pn.x - pp.x, tz = pn.z - pp.z, tl = Math.hypot(tx, tz) || 1;
+  // utåt = bort från banan
+  let nx = -tz / tl, nz = tx / tl; if ((po.x - O.x) * nx + (po.z - O.z) * nz < 0) { nx = -nx; nz = -nz; }
+  const off = { x: po.x + nx * (H + 1), z: po.z + nz * (H + 1), face: Math.atan2(-nx + 0.75 * tx / tl, -nz + 0.75 * tz / tl) };
+  const ps = P[Math.max(0, iOff - 6)], stop = { x: ps.x + nx * (H + 1.4), z: ps.z + nz * (H + 1.4), ry: Math.atan2(tx / tl, tz / tl) };
+  const D = Math.abs((po.x - O.x) * N0.x + (po.z - O.z) * N0.z), exitM = (((e - f0) % trk.n + trk.n) % trk.n) * trk.ds;
+  const f = hint.field, ang = f.ang, F = { x: f.x, z: f.z, ux: Math.cos(ang), uz: Math.sin(ang), vx: -Math.sin(ang), vz: Math.cos(ang), L: f.L, W: f.W };
+  const E = P[P.length - 1], es = ((E.x - F.x) * F.ux + (E.z - F.z) * F.uz) >= 0 ? 1 : -1;
+  const rb = { side, D, e, a, R: 0, exitM, P: P.slice(0, iOff + 1), iTurn, iOff, off, stop };
+  const ex = finish(trk, rb, F, { pts: P.slice(iOff + 1), es, E }, yAt); ex.hinted = true; return ex;
 }
 
 function finish(trk, rb, F, rt, yAt) {
@@ -164,7 +190,10 @@ export function startForm(c, trk, ex, order, slot, grid) {
   const P = [...S.path].reverse().map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vField);
   // depåvägen tillbaka mot mål tills den ligger bredvid startområdet (ca 30 m bakom startlinjen), sedan snett upp på banan
   const sM = grid.f - 30 / trk.ds, [mx, mz] = trk.point(sM, ex.side * ex.D), R = ex.pts; let best = -1, bd = 1e9;
-  for (let k = Math.ceil(ex.gOff / EXIT.step); k < R.length; k++) { const d = Math.hypot(R[k].x - mx, R[k].z - mz); if (d < bd) { bd = d; best = k; } }
+  const kOff = Math.min(R.length - 1, Math.ceil(ex.gOff / EXIT.step));
+  for (let k = kOff; k < R.length; k++) { const d = Math.hypot(R[k].x - mx, R[k].z - mz); if (d < bd) { bd = d; best = k; } }
+  // returvägen följer inte banan på konstant avstånd (spårad väg): ta vägen tillbaka till funktionären och kör upp på banan därifrån
+  if (ex.hinted && best > 0) bd = 0; // spårad väg: kör närmaste vägen därifrån upp på banan, även om den ligger längre ut
   const Vv = [];
   if (best > 0 && bd < 14) for (let k = R.length - 1; k > best; k -= 4) Vv.push({ x: R[k].x, z: R[k].z });
   const [ax, az] = trk.point(sM + 14 / trk.ds, ex.side * Math.max(0, trk.hwAt(Math.round(sM)) - 2.5)), [bx, bz] = trk.point(grid.f - 9 / trk.ds, grid.lat), [gx, gz] = trk.point(grid.f, grid.lat);

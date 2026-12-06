@@ -356,15 +356,12 @@ export class View3 {
         clampCell(trk.X[i] + trk.NX[i] * lat, trk.Z[i] + trk.NZ[i] * lat, yLim);
         if (lat >= hwi) break;
       }
-      const bg = trk.bulge(i);
-      if (bg !== 0) {
-        const jhw = trk.joker.w * 0.5 + 0.8;
-        for (let off = -jhw; off <= jhw + 1e-3; off = Math.min(jhw, off + wStep)) {
-          clampCell(trk.X[i] + trk.NX[i] * (bg + off), trk.Z[i] + trk.NZ[i] * (bg + off), yLim);
-          if (off >= jhw) break;
-        }
-      }
     }
+    { const J = trk.joker, jhw = J.w * 0.5 + 0.8;
+      for (let k = 0; k < J.JM; k++) for (let off = -jhw; off <= jhw + 1e-3; off = Math.min(jhw, off + wStep)) {
+        clampCell(J.JX[k] + J.JNX[k] * off, J.JZ[k] + J.JNZ[k] * off, J.JY[k] - 0.22);
+        if (off >= jhw) break;
+      } }
     if (trk.startChute) {
       const sc = trk.startChute, dx = sc.x1 - sc.x0, dz = sc.z1 - sc.z0, L = Math.hypot(dx, dz) || 1;
       const sx = -dz / L, sz = dx / L, chw = (sc.w || 14) * 0.5 + 0.8, yLim = trk.chuteY - 0.22;
@@ -396,7 +393,9 @@ export class View3 {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); }
 
   // remsa längs banan mellan två sidoavstånd (funktioner av index)
-  strip(i0, i1, la, lb, colf, dy, vScale = 0.12) { const THREE = T(), trk = this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6);
+  // fr: annan mittlinje (lisälenkkin: { X, Z, NX, NZ, Y, w }); standard är huvudspåret
+  jframe() { const J = this.trk.joker; return { X: J.JX, Z: J.JZ, NX: J.JNX, NZ: J.JNZ, Y: J.JY, w: k => Math.min(J.JM - 1, Math.max(0, Math.round(k))) }; }
+  strip(i0, i1, la, lb, colf, dy, vScale = 0.12, fr = null) { const THREE = T(), trk = fr || this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6);
     for (let s = 0; s < cnt; s++) { const i = trk.w(i0 + s), a = la(i0 + s), b = lb(i0 + s), y = trk.Y[i] + dy, c = colf(i0 + s);
       pos.set([trk.X[i] + trk.NX[i] * a, y, trk.Z[i] + trk.NZ[i] * a, trk.X[i] + trk.NX[i] * b, y, trk.Z[i] + trk.NZ[i] * b], s * 6); col.set([c[0], c[1], c[2], c[0], c[1], c[2]], s * 6); uv.set([a * 0.12, s * vScale, b * 0.12, s * vScale], s * 4); nor.set([0, 1, 0, 0, 1, 0], s * 6); }
     const flip = la(i0) > lb(i0), idx = []; for (let s = 0; s < cnt - 1; s++) { const a = s * 2; if (flip) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // alltid uppåtvänd (annars blir vänster vägkant svart)
@@ -418,7 +417,7 @@ export class View3 {
     });
     const add = (g, mat = road) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); return m; };
     add(this.strip(0, n, i => -trk.hwAt(i), i => trk.hwAt(i), cAt, 0.02));
-    const j = trk.joker; add(this.strip(j.i1, j.i2, i => trk.bulge(i) - j.w / 2, i => trk.bulge(i) + j.w / 2, i => cAt(i).map(v => v * 1.05), 0.012));
+    const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => cAt(j.iOf(k)).map(v => v * 1.05), 0.012, 0.12, jf));
     // kantlinjer på asfalt, röd-vita kerbs i asfaltkurvor
     const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, roughness: wet ? 0.42 : 0.92, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
     this.flatMat = flat;
@@ -436,14 +435,14 @@ export class View3 {
     { const ttB = terrainTextures(w, this.aniso);
       const bank = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map, normalMap: ttB.normal, normalScale: new THREE.Vector2(0.85, 0.85), ...(ttB.rough ? { roughnessMap: ttB.rough } : {}), roughness: wet ? 0.72 : 0.95, metalness: 0, envMapIntensity: wet ? 0.4 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map });
       const dirt = w ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29], jj = trk.joker;
-      const slope = (i0, i1, inner, sd, base) => { const cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
-        for (let s2 = 0; s2 < cnt; s2++) { const i = trk.w(i0 + s2), a = inner(i0 + s2), b = a + sd * 3.2, xa = trk.X[i] + trk.NX[i] * a, za = trk.Z[i] + trk.NZ[i] * a, xb = trk.X[i] + trk.NX[i] * b, zb = trk.Z[i] + trk.NZ[i] * b, ya = trk.Y[i] + base, yb = Math.min(this.meshH(xb, zb), ya + 1.5) - 0.04;
+      const slope = (i0, i1, inner, sd, base, fr = trk) => { const cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
+        for (let s2 = 0; s2 < cnt; s2++) { const i = fr.w(i0 + s2), a = inner(i0 + s2), b = a + sd * 3.2, xa = fr.X[i] + fr.NX[i] * a, za = fr.Z[i] + fr.NZ[i] * a, xb = fr.X[i] + fr.NX[i] * b, zb = fr.Z[i] + fr.NZ[i] * b, ya = fr.Y[i] + base, yb = Math.min(this.meshH(xb, zb), ya + 1.5) - 0.04;
           pos.set([xa, ya, za, xb, yb, zb], s2 * 6); col.set([...dirt, ...dirt.map(v => v * 0.92)], s2 * 6); uv.set([0, s2 * 0.25, 0.4, s2 * 0.25], s2 * 4); if (s2 < cnt - 1) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, bank); m.receiveShadow = true; S.add(m); };
-      const inJ = i => { const k = trk.w(i); return k >= jj.i1 - 2 && k <= jj.i2 + 2; }, jSide = Math.sign(trk.bulge(Math.round((jj.i1 + jj.i2) / 2))) || 1;
+      const inJ = i => { const k = trk.w(i); if (k < jj.i1 - 2 || k > jj.i2 + 2) return false; if (!jj.path) return true; const b = trk.bulge(Math.min(jj.i2 - 1, Math.max(jj.i1 + 1, k))); return Math.abs(b) - jj.w / 2 - trk.hwAt(k) < 4.6; }, jSide = jj.side || 1;
       for (const sd of [-1, 1]) { let st = null; for (let i = 0; i <= n; i++) { const skip = i === n || (sd === jSide && inJ(i)); if (!skip && st === null) st = i; if (skip && st !== null) { if (i - 1 > st) slope(st, i - 1, k => sd * (trk.hwAt(k) + 1.1), sd, 0.03); st = null; } } }
       // lisälenkki: bank på båda sidor av jokervägen
-      for (const sd of [-1, 1]) slope(jj.i1, jj.i2, k => trk.bulge(k) + sd * (jj.w / 2), sd, 0.012); }
+      { const jf = this.jframe(); for (const sd of [-1, 1]) slope(0, jj.JM - 1, () => sd * (jj.w / 2), sd, 0.012, jf); } }
     // mållinje
     { const i = trk.finishIdx || 0, hw = trk.hwAt(i), tex = canvasTex(256, 32, (g, W, H) => { for (let a = 0; a < 16; a++) for (let b = 0; b < 2; b++) { g.fillStyle = (a + b) & 1 ? '#f4f4f4' : '#111'; g.fillRect(a * 16, b * 16, 16, 16); } });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 1.6), new THREE.MeshBasicMaterial({ map: tex })); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(trk.TZ[i], trk.TX[i]) + Math.PI / 2; m.position.set(trk.X[i], trk.Y[i] + 0.05, trk.Z[i]); S.add(m); }
@@ -567,7 +566,7 @@ export class View3 {
       const g = new THREE.TorusGeometry(0.25, 0.1, 8, 16).rotateX(Math.PI / 2).scale(1, 1.2, 1), m1 = new THREE.InstancedMesh(g, pbr(0xffffff, 0.90, 0.04), list.length * 3), d = new THREE.Object3D(), col = new THREE.Color();
       list.forEach((p, i) => { for (let s = 0; s < 3; s++) { d.position.set(p[0], p[1] + 0.12 + s * 0.25, p[2]); d.updateMatrix(); m1.setMatrixAt(i * 3 + s, d.matrix); m1.setColorAt(i * 3 + s, col.set(s === 2 && i % 2 ? 0xd8d8d8 : s === 2 ? 0xc2261d : 0x1a1a1d)); } }); m1.castShadow = true; m1.receiveShadow = true; S.add(m1); }
     // koner på ön vid lisälenkkin
-    { const j = trk.joker, list = []; for (let i = j.i1 + 2; i < j.i2 - 1; i += 3) { const b = trk.bulge(i), hw = trk.hwAt(i); if (Math.abs(b) < hw + j.w / 2 + 1.5) continue; const lat = (Math.sign(b) * hw + b - Math.sign(b) * j.w / 2) / 2, ii = trk.w(i), kx = trk.X[ii] + trk.NX[ii] * lat, kz = trk.Z[ii] + trk.NZ[ii] * lat; list.push([kx, this.meshH(kx, kz), kz]); }
+    { const j = trk.joker, list = []; for (let k = 2; k < j.JM - 2; k += 3) { const l = trk.locate(j.JX[k], j.JZ[k], trk.w(j.iOf(k)), 40), hw = trk.hwAt(l.i), gap = Math.abs(l.lat) - hw - j.w / 2; if (gap < 1.5 || gap > 12) continue; const [kx, kz] = trk.point(l.i, Math.sign(l.lat) * (hw + gap / 2)); list.push([kx, this.meshH(kx, kz), kz]); }
       const m = new THREE.InstancedMesh(new THREE.ConeGeometry(0.26, 0.75, 10).translate(0, 0.375, 0), pbr(0xff6a12, 0.38, 0.05), Math.max(1, list.length)), d = new THREE.Object3D(); list.forEach((p, i) => { d.position.set(p[0], p[1], p[2]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.count = list.length; m.castShadow = true; S.add(m); }
     // portkoner i början och slutet av lisälenkkin: två stora koner per port, med vit reflexrand
     if (trk.joker.gates) { const pts = trk.joker.gates.flatMap(g => g.cones), body = new THREE.InstancedMesh(new THREE.ConeGeometry(0.34, 0.95, 14).translate(0, 0.475, 0), pbr(0xff5a0a, 0.35, 0.06), pts.length),
@@ -1351,7 +1350,7 @@ export class View3 {
     const M = 40; x0 -= M; z0 -= M; x1 += M; z1 += M; const N = 512, sx = (x1 - x0) / N, sz = (z1 - z0) / N, F = 24, D = new Float32Array(N * N).fill(F);
     const stamp = (cx, cz, hw) => { const R = hw + F, ia = Math.max(0, Math.floor((cx - R - x0) / sx)), ib = Math.min(N - 1, Math.ceil((cx + R - x0) / sx)), ja = Math.max(0, Math.floor((cz - R - z0) / sz)), jb = Math.min(N - 1, Math.ceil((cz + R - z0) / sz));
       for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const d = Math.hypot(x0 + (i + 0.5) * sx - cx, z0 + (j + 0.5) * sz - cz) - hw, k = j * N + i; if (d < D[k]) D[k] = d; } };
-    for (let i = 0; i < n; i++) { stamp(trk.X[i], trk.Z[i], trk.HW[i] + 1.5); const b = trk.bulge?.(i); if (b && trk.joker) stamp(trk.X[i] + trk.NX[i] * b, trk.Z[i] + trk.NZ[i] * b, trk.joker.w / 2 + 1.5); }
+    for (let i = 0; i < n; i++) stamp(trk.X[i], trk.Z[i], trk.HW[i] + 1.5); { const J = trk.joker; if (J?.JX) for (let k = 0; k < J.JM; k++) stamp(J.JX[k], J.JZ[k], J.w / 2 + 1.5); }
     const ch = trk.startChute; if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0); for (let t = 0; t <= L; t += 2) stamp(ch.x0 + (ch.x1 - ch.x0) * t / L, ch.z0 + (ch.z1 - ch.z0) * t / L, (ch.w || 14) / 2 + 1.5); }
     const px = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) px[k] = Math.max(0, Math.min(255, Math.round(D[k] / F * 255)));
     const tex = new THREE.DataTexture(px, N, N, THREE.LuminanceFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
