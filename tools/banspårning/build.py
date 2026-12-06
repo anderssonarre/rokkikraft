@@ -43,6 +43,44 @@ PAD = {
  'virtasalmi': dict(exit=[[678,963],[698,946],[722,958],[740,990],[753,1025],[768,1070],[790,1110],[806,1150],[800,1185],[790,1216],[815,1245],[851,1273],[862,1300]], field=dict(dir=46, L=90, W=44)),
  'akaa':       dict(exit=[[300,1188],[290,1165],[268,1162],[255,1180],[252,1215],[250,1255],[238,1285],[190,1290],[152,1277],[139,1239],[147,1199],[164,1162]], field=dict(dir=-90, L=70, W=56)),
 }
+def dp_open(P, tol):
+    keep = np.zeros(len(P), bool); keep[0] = keep[-1] = True; st = [(0, len(P) - 1)]
+    while st:
+        a, b = st.pop()
+        if b - a < 2: continue
+        d = P[b] - P[a]; L = np.hypot(*d) or 1e-9; nrm = np.array([-d[1], d[0]]) / L
+        dist = np.abs((P[a + 1:b] - P[a]) @ nrm); k = int(np.argmax(dist))
+        if dist[k] > tol: m = a + 1 + k; keep[m] = True; st += [(a, m), (m, b)]
+    return np.nonzero(keep)[0]
+def crom(V, closed, step=1.0):
+    n = len(V); out = []
+    rng = range(n) if closed else range(n - 1)
+    for i in rng:
+        p0, p1, p2, p3 = V[(i - 1) % n] if closed or i > 0 else V[0], V[i], V[(i + 1) % n], V[(i + 2) % n] if closed or i + 2 < n else V[-1]
+        t0 = 0; t1 = t0 + np.hypot(*(p1 - p0)) ** 0.5 + 1e-6; t2 = t1 + np.hypot(*(p2 - p1)) ** 0.5 + 1e-6; t3 = t2 + np.hypot(*(p3 - p2)) ** 0.5 + 1e-6
+        m = max(2, int(np.hypot(*(p2 - p1)) / step))
+        for t in np.linspace(t1, t2, m, endpoint=False):
+            A1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1; A2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2; A3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3
+            B1 = (t2 - t) / (t2 - t0) * A1 + (t - t0) / (t2 - t0) * A2; B2 = (t3 - t) / (t3 - t1) * A2 + (t - t1) / (t3 - t1) * A3
+            out.append((t2 - t) / (t2 - t1) * B1 + (t - t1) / (t2 - t1) * B2)
+    if not closed: out.append(V[-1])
+    return np.array(out)
+def simplify(P, tol, closed):
+    if closed:
+        j = int(np.argmax(np.hypot(*(P - P[0]).T))); A = dp_open(P[:j + 1], tol); B = dp_open(np.vstack([P[j:], P[:1]]), tol) + j
+        idx = sorted(set(A.tolist()) | set((B % len(P)).tolist()))
+    else: idx = dp_open(P, tol).tolist()
+    # inga punkter tätare än 5 m (annars blir det knyckar i kurvan)
+    out = [idx[0]]
+    for k in idx[1:]:
+        if np.hypot(*(P[k] - P[out[-1]])) >= 5: out.append(k)
+    if not closed and out[-1] != len(P) - 1: out[-1] = len(P) - 1
+    return P[out]
+def smooth_closed(P, tol):
+    V = simplify(P, tol, True); smooth_closed.nk = len(V); Q = crom(V, True)
+    Q, _, _ = resample(Q, 1.0, True); return Q
+def smooth_open(P, tol):
+    V = simplify(P, tol, False); Q = crom(V, False); Q, _, _ = resample(Q, 1.0, False); return Q
 res = {}
 for tid, c in CFG.items():
     r = json.load(open(f"/tmp/trk/{c['k']}_out.json"))
@@ -73,6 +111,12 @@ for tid, c in CFG.items():
         M = np.where(msk[:, None], Ms, M)
     print('   kinks kvar:', int((np.abs(curvK(M)) > 1 / RMIN).sum()), 'efter', it, 'pass')
     step = 1.0
+    # raka raksträckor och runda kurvor: förenkla till de punkter som behövs (Douglas–Peucker, tol m) och dra en mjuk
+    # centripetal Catmull–Rom-kurva genom dem – spårningens små vågor försvinner, formen och kurvorna behålls
+    M = np.stack([gaussian_filter1d(M[:, 0], 2.0, mode='wrap'), gaussian_filter1d(M[:, 1], 2.0, mode='wrap')], 1)
+    M0 = M.copy(); M = smooth_closed(M, c.get('tol', 2.2)); M = np.stack([gaussian_filter1d(M[:, 0], 3.0, mode='wrap'), gaussian_filter1d(M[:, 1], 3.0, mode='wrap')], 1)
+    dev = np.array([np.min(np.hypot(*(M - p).T)) for p in M0[::5]])
+    print(f'   avvikelse från spåret: medel {dev.mean():.2f} m, max {dev.max():.2f} m, punkter {smooth_closed.nk}')
     if 'L' in c:  # utjämningen kortar banan lite: skala tillbaka till den angivna längden
         k = c['L'] / arclen(M, True)[-1]; M = M * k; s = s * k
     cen = M.mean(0); M = M - cen
@@ -82,7 +126,7 @@ for tid, c in CFG.items():
     wm = median_filter(wpx * s, size=max(3, int(20 / step)), mode='wrap')
     lo, hi = WCL.get(tid, (10, 18))
     if np.median(wm) < max(9, lo) or tid in ('akaa', 'virtasalmi', 'karstula'): wm = np.full_like(wm, OLD[tid]['width'])  # vägmasken mäter inte bredden här: banans angivna bredd
-    wm = np.clip(wm, lo, hi)
+    wm = np.clip(gaussian_filter1d(median_filter(wm, size=41, mode='wrap'), 18, mode='wrap'), lo, hi)
     n = len(M)
     if c['asph'] >= 0.999: A = np.ones(n, bool)
     elif c['asph'] <= 0.001: A = np.zeros(n, bool)
@@ -107,7 +151,7 @@ for tid, c in CFG.items():
         J = J * s - cen
         J = np.stack([gaussian_filter1d(J[:, 0], 1.2 / s, mode='nearest'), gaussian_filter1d(J[:, 1], 1.2 / s, mode='nearest')], 1)
         if c.get('rev'): J = J[::-1].copy()
-        J, _, _ = resample(J, 1.0, False)
+        J, _, _ = resample(J, 1.0, False); J = smooth_open(J, 1.0)
         def kOpen(Q):
             a = np.vstack([Q[:1].repeat(3, 0), Q[:-3]]); b = np.vstack([Q[3:], Q[-1:].repeat(3, 0)])
             h1 = np.arctan2(Q[:, 1] - a[:, 1], Q[:, 0] - a[:, 0]); h2 = np.arctan2(b[:, 1] - Q[:, 1], b[:, 0] - Q[:, 0])
