@@ -4,7 +4,7 @@ import { ensureTerrain } from './terrain.js';
 import { exitNear, EXIT } from './exit.js';
 import { hash, mulberry, steerWheelMesh } from './gl.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -741,7 +741,37 @@ export class View3 {
       if (it.car) { put(body, i, 0, -50, 0, 0, col); put(cab, i, 0, -50, 0, 0); } // platsen väntar på bilen från heatet
       else { put(body, i, sl.x, y + 0.62, sl.z, ry, col); put(cab, i, sl.x - fx * 0.3, y + 1.3, sl.z - fz * 0.3, ry); } });
     for (const m of [roof, skirt, post, van, tire, body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.pitVanBoxes = van; this.pitProps(F, ex);
   }
+  // riktiga modeller i depån (manifest.pitProps): husbil vid varje depåplats i stället för lådan, och bussar, husbilar och tält
+  // parkerade i rader runt planens kant – allt som instanser, en per modelldel
+  pitProps(F, ex) { const S0 = this.scene; pitPropScenes().then(P => { if (this.scene !== S0 || !P || !Object.keys(P).length) return; const THREE = T(), S = this.scene, trk = this.trk;
+    const prep = k => { const it = P[k]; if (!it) return null; if (it.parts) return it; const sc = it.scene; sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), s = it.def.scale || 1, rot = sz.z > sz.x ? Math.PI / 2 : 0;
+      // normalisering: centrera, ställ på marken, längsta axeln längs x, skala till riktig storlek
+      const N = new THREE.Matrix4().makeScale(s, s, s).multiply(new THREE.Matrix4().makeRotationY(rot)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -b.min.y - (it.def.sink || 0) / s, -c.z));
+      const parts = []; sc.traverse(m => { if (m.isMesh) parts.push({ geo: m.geometry, mat: m.material, M: N.clone().multiply(m.matrixWorld) }); });
+      it.parts = parts; it.len = (rot ? sz.z : sz.x) * s; it.wid = (rot ? sz.x : sz.z) * s; return it; };
+    const place = (k, list) => { const it = prep(k); if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1);
+      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true;
+        list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; S.add(im); } };
+    const rnd = mulberry(hash(trk.id + 'pitprops')), o = {}, roadD = (x, z) => { let d = 1e9; for (let q = 0; q < ex.pts.length; q += 3) d = Math.min(d, Math.hypot(ex.pts[q].x - x, ex.pts[q].z - z)); return d; };
+    const free = (x, z, l, w, ry) => { const fx = Math.cos(ry), fz = Math.sin(ry); for (const a of [-0.5, 0, 0.5]) for (const b of [-0.5, 0.5]) { const px = x + fx * a * l - fz * b * w, pz = z + fz * a * l + fx * b * w; trk.heightAt(px, pz, o); if (o.d < 4 || roadD(px, pz) < EXIT.hw + 2.5) return false; } return true; };
+    // 1. servicebil vid varje depåplats (lådan göms)
+    const vanK = Object.keys(P).find(k => P[k].def.van);
+    if (vanK && this.pitVanBoxes) { const vb = this.pitVanBoxes, M = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), L = [];
+      for (let i = 0; i < vb.count; i++) { vb.getMatrixAt(i, M); M.decompose(pos, q, sc); const e = new THREE.Euler().setFromQuaternion(q, 'YXZ'); L.push({ x: pos.x, y: pos.y - 1.1, z: pos.z, ry: -e.y }); M.makeTranslation(0, -60, 0); vb.setMatrixAt(i, M); }
+      vb.instanceMatrix.needsUpdate = true; place(vanK, L); }
+    // 2. rader av fordon och tält runt planens kant (inte vid infarten)
+    const veh = Object.keys(P).filter(k => P[k].def.kind === 'vehicle' && !P[k].def.van), tents = Object.keys(P).filter(k => P[k].def.kind === 'tent');
+    const seq = []; for (let r = 0; r < 12; r++) { for (const k of veh) seq.push(k); seq.push(tents[r % Math.max(1, tents.length)]); } const L = {}; let si = Math.floor(rnd() * seq.length);
+    const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]]; // (u-sida, v-sida)
+    for (const [eu, ev] of edges) { if (eu === F.es) continue; // infartens kortsida lämnas fri
+      const along = eu ? [F.vx, F.vz] : [F.ux, F.uz], out = eu ? [F.ux * eu, F.uz * eu] : [F.vx * ev, F.vz * ev], half = eu ? F.W / 2 : F.L / 2, d0 = eu ? F.L / 2 : F.W / 2;
+      for (let t = -half + 2; t < half - 2;) { const k = seq[si++ % seq.length]; if (!k) { t += 4; continue; } const it = prep(k); if (!it) { t += 4; continue; }
+        const off = d0 + 1.5 + it.wid / 2, cx = F.x + out[0] * off + along[0] * (t + it.len / 2), cz = F.z + out[1] * off + along[1] * (t + it.len / 2), ry = Math.atan2(along[1], along[0]) + (rnd() < 0.5 ? Math.PI : 0);
+        if (t + it.len > half - 1) break;
+        if (free(cx, cz, it.len, it.wid, ry)) { (L[k] ||= []).push({ x: cx, y: Math.min(this.meshH(cx, cz), F.y + 0.6), z: cz, ry }); t += it.len + 2.5 + rnd() * 2; } else t += 3; } }
+    for (const k in L) place(k, L[k]); }); }
   // funktionären visar straffet: tags = [[kod, namn], …] eller null (inget straff → han säger ingenting, armen nere)
   exitBoard(tags) { const E = this.exitF; if (!E) return; E.tgt = tags && tags.length ? 1 : 0; if (!E.tgt) return;
     const g = E.cv.getContext('2d'), W = E.cv.width, Hh = E.cv.height; g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.lineWidth = 18; g.strokeStyle = '#111'; g.strokeRect(9, 9, W - 18, Hh - 18);

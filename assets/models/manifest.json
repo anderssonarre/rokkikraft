@@ -286,5 +286,59 @@
   "name": "Haiden Paddon Hyundai Insteroid-512 (endast föraren)",
   "source": "Uppladdad av spelaren (Sketchfab: TG13730, CC-BY-4.0, https://sketchfab.com/3d-models/haiden-paddon-hyundai-insteroid-512-bc5dfe3ff0444fe58ece4b4c452303aa) – bilen borttagen, nätet förenklat från 2 miljoner till 38 000 trianglar",
   "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
+ },
+ "pitProps": {
+  "_info": "Depåplanens rekvisita (js/view3.js buildPits). scale = skala till riktig storlek, kind: vehicle (parkeras i rad längs planens kant) eller tent (ställs mellan dem), van: används som teamens servicebil vid depåplatserna, sink = hur djupt den sjunker ner (döljer markbit i skannade modeller). Optimerade med samma verktyg som bilarna.",
+  "bus_city": {
+   "file": "pit/bus_city.glb",
+   "kind": "vehicle",
+   "scale": 1,
+   "name": "City Bus RoAZ-5236",
+   "source": "Uppladdad av spelaren (Sketchfab: Yo.Ri, CC-BY-4.0)"
+  },
+  "bus_nagoya": {
+   "file": "pit/bus_nagoya.glb",
+   "kind": "vehicle",
+   "scale": 1,
+   "name": "Japanese bus Nagoya City Bus",
+   "source": "Uppladdad av spelaren (Sketchfab: VRC-IW, CC-BY-NC-4.0 – bara icke-kommersiellt bruk)"
+  },
+  "camper_cozy": {
+   "file": "pit/camper_cozy.glb",
+   "kind": "vehicle",
+   "scale": 1,
+   "sink": 0.25,
+   "name": "A Cozy Summer Camper",
+   "source": "Uppladdad av spelaren (Sketchfab: MTR Magic Key, CC-BY-4.0)"
+  },
+  "camper_van": {
+   "file": "pit/camper_van.glb",
+   "kind": "vehicle",
+   "van": true,
+   "scale": 3.2,
+   "name": "Mercedes Benz Camper Van",
+   "source": "Uppladdad av spelaren (Sketchfab: maregajavier, CC-BY-4.0)"
+  },
+  "tent_display": {
+   "file": "pit/tent_display.glb",
+   "kind": "tent",
+   "scale": 3,
+   "name": "Display Tent",
+   "source": "Uppladdad av spelaren (Sketchfab: Dimension Dazzle, CC-BY-4.0)"
+  },
+  "tents_small": {
+   "file": "pit/tents_small.glb",
+   "kind": "tent",
+   "scale": 1,
+   "name": "Small Tents",
+   "source": "Uppladdad av spelaren (Sketchfab: Arsen Ismailov, CC-BY-4.0)"
+  },
+  "tent_beach": {
+   "file": "pit/tent_beach.glb",
+   "kind": "tent",
+   "scale": 1.45,
+   "name": "Carpa Playera – beach tent",
+   "source": "Uppladdad av spelaren (Sketchfab: Harold.Llanos, CC-BY-4.0)"
+  }
  }
 }

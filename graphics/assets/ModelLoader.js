@@ -228,6 +228,13 @@ export function treesScene() {
       .then(([sc, f, fw]) => ({ sc, far: { tex: f, size: d.farSize }, farW: { tex: fw, size: d.farWinterSize } })); }).catch(e => { console.warn('Träden kunde inte laddas:', e); return null; });
 }
 // Chauffören på huvudmenyn (stående, hjälmen under armen): fötterna på y=0, x fram. Läses in först när den behövs.
+// Depåplanens rekvisita (tält, bussar, husbilar): manifest.pitProps → { key: { def, scene } } för de som gick att ladda
+let pitP = null;
+export function pitPropScenes() {
+  return pitP ??= manifest().then(man => { const P = man.pitProps || {}, keys = Object.keys(P).filter(k => P[k]?.file);
+    return gltfLoader().then(l => Promise.all(keys.map(k => new Promise(res => l.load(BASE + 'assets/models/' + P[k].file, g => res([k, { def: P[k], scene: g.scene }]), undefined, e => { console.warn('Depåmodell', k, 'kunde inte laddas:', e); res(null); })))))
+      .then(L => Object.fromEntries(L.filter(Boolean))); }).catch(e => { console.warn('Depåmodellerna kunde inte laddas:', e); return {}; });
+}
 let standP = null;
 export function driverStandScene() {
   return standP ??= manifest().then(man => { const f = man.driverStand?.file; if (!f) return null;
