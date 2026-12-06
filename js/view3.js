@@ -2,6 +2,7 @@
 // three.js (r128, MIT) laddas som global THREE från js/vendor/three.min.js.
 import { ensureTerrain } from './terrain.js';
 import { exitNear, EXIT } from './exit.js';
+import { Glare, Windshield, windify, gust, SUN_Y, WIND_U } from './weatherfx.js';
 import { hash, mulberry, steerWheelMesh } from './gl.js';
 import * as GFX from './gfx.js';
 import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
@@ -209,8 +210,13 @@ export class View3 {
         wp.fogN *= M.fogK; wp.fogF *= M.fogK; wp.exp = Math.max(wp.exp, M.exp); wp.sRad *= 1.3;
       }
     }
-    R.toneMappingExposure = wp.exp;
-    this.wind = wp.wind;
+    // finsk sol: lägre än man tror (vintern ännu lägre), riktningen varierar per bana – låg sol ger långa skuggor och kan blända
+    { const sy = tod === 'dag' ? (w ? SUN_Y.vinter : SUN_Y.sommar) : SUN_Y[tod] ?? wp.sun[1], h = hash(trk.id + 'sun') % 1000 / 1000;
+      const a0 = Math.atan2(wp.sun[2], wp.sun[0]) + (tod === 'dag' ? (h - 0.5) * 1.6 : 0), rr = Math.sqrt(1 - sy * sy); wp.sun = [Math.cos(a0) * rr, sy, Math.sin(a0) * rr];
+      if (wx === 'sol') { wp.sunI *= 1.12; wp.hemiI *= 0.9; } }
+    R.toneMappingExposure = wp.exp; this.exp0 = wp.exp;
+    this.windBase = wp.wind.slice(); this.wind = wp.wind.slice(); this.windU = WIND_U; WIND_U.uWind.value = new THREE.Vector3(wp.wind[0], wp.wind[1], 0);
+    this.windAmp = wx === 'regn' ? 0.075 : wx === 'sno' ? 0.06 : wx === 'mulet' ? 0.05 : wx === 'dimma' ? 0.015 : 0.035;
     const horizon = new THREE.Color(wp.hor), zenith = new THREE.Color(wp.zen);
     S.fog = new THREE.Fog(horizon, wp.fogN, wp.fogF); // atmosfäriskt dis ger djup
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.08, 4000);
@@ -231,6 +237,7 @@ export class View3 {
     this.hemi = new THREE.HemisphereLight(wp.hemiSky, wp.hemiGnd, wp.hemiI);
     S.add(this.hemi);
     const sun = this.sun = new THREE.DirectionalLight(wp.sunCol, wp.sunI); sun.castShadow = P.smap > 0;
+    if (wx === 'sol') this.glare = new Glare(this, wp.sunCol); // bländning när man kör mot den låga solen
     if (wx === 'regn' || wx === 'sno') { // nederbörd: partiklar som följer kameran
       const N = [1200, 2200, 3500, 5000][this.level], g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - 0.5) * 60;
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -458,6 +465,12 @@ export class View3 {
     while (spruce.length + birch.length < N && tries++ < N * 12) { const x = b.x0 - 330 + rnd() * (b.x1 - b.x0 + 660), z = b.z0 - 330 + rnd() * (b.z1 - b.z0 + 660); trk.heightAt(x, z, o);
       if (o.d < trk.verge + 7 || o.h > 52 || this.nearExit(x, z, 4)) continue; if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
       (rnd() < 0.72 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); }
+    // trädtopparnas höjd i ett rutnät (4 m) – används för att se om solen skyms av skogen (bländningen)
+    { const c = 4, x0 = b.x0 - 340, z0 = b.z0 - 340, nx = Math.ceil((b.x1 - b.x0 + 680) / c), nz = Math.ceil((b.z1 - b.z0 + 680) / c), top = new Float32Array(nx * nz), den = new Uint8Array(nx * nz);
+      for (const t of spruce.concat(birch)) { const k = Math.floor((t[0] - x0) / c) + Math.floor((t[2] - z0) / c) * nx; if (k < 0 || k >= top.length) continue; top[k] = Math.max(top[k], t[1] + 7 + (t[3] - 0.75) * 9); den[k] = Math.min(3, den[k] + 1); }
+      // kronan är bredare än en ruta: sprid till grannarna (lite lägre)
+      const top2 = top.slice(); for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = i + j * nx; if (top[k]) continue; let m = 0; for (const q of [k - 1, k + 1, k - nx, k + nx]) m = Math.max(m, top[q]); top2[k] = m * 0.92; }
+      this.treeGrid = { x0, z0, c, nx, top: top2, den }; }
     const CH = 170, chunks = new Map(), key = t => Math.floor(t[0] / CH) + ',' + Math.floor(t[2] / CH);
     for (const [arr, kind] of [[spruce, 's'], [birch, 'b']]) for (const t of arr) { const k = key(t); if (!chunks.has(k)) chunks.set(k, { s: [], b: [], cx: (Math.floor(t[0] / CH) + 0.5) * CH, cz: (Math.floor(t[2] / CH) + 0.5) * CH }); chunks.get(k)[kind].push(t); }
     const bark = new THREE.MeshLambertMaterial({ color: 0x4a3524 }), white = new THREE.Color(), cone = (r, h, y, seg = 9) => new THREE.ConeGeometry(r, h, seg).translate(0, y + h / 2, 0);
@@ -467,6 +480,7 @@ export class View3 {
     const inst = (geo, mat, list, f, shadow, tint) => { if (!list.length) return null; const m = new THREE.InstancedMesh(geo, mat, list.length), d = new THREE.Object3D();
       list.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.y = t[4]; f(d, t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (tint) m.setColorAt(i, white.setRGB(0.82 + t[5] * 0.3, 0.86 + t[5] * 0.24, 0.8 + t[5] * 0.25)); });
       m.castShadow = !!shadow; m.receiveShadow = false; m.computeBoundingSphere?.(); this.scene.add(m); return m; };
+    for (const m of nM) windify(m, this.windU, 9, 0.8); windify(bLeafM, this.windU, 7, 1.2); windify(farM, this.windU, 9, 0.6); // träden svajar i vinden
     this.forest = [];
     for (const c of chunks.values()) { const sh = this.P.smap > 0, ss = (d, s) => d.scale.set(s, s * 1.15, s), u = (d, s) => d.scale.set(s, s, s);
       const near = [inst(trunkG, bark, c.s, u, sh), ...nG.map((g, k) => inst(g, nM[k], c.s, ss, sh, true)), inst(bTrunk, bTrunkM, c.b, u, sh), inst(bLeaf, bLeafM, c.b, (d, s) => d.scale.set(s, s * 1.25, s), sh, true)].filter(Boolean);
@@ -486,6 +500,7 @@ export class View3 {
     const lin = m => { if (m) { m.encoding = THREE.LinearEncoding; m.anisotropy = 4; m.needsUpdate = true; } return m; };
     const barkT = lin(sc.getObjectByName('bark0').material.map), leafT = lin(sc.getObjectByName('leaf0').material.map), dim = (this.weather === 'regn' ? 0.78 : this.weather === 'mulet' ? 0.88 : 1) * 0.84; /* bilderna har ljuset inbakat – lite mörkare så de möter 3D-träden */
     const barkM = new THREE.MeshLambertMaterial({ map: barkT, color: w ? 0xd8d4ce : 0xffffff }), leafM = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
+    windify(leafM, this.windU, 12, 1.1); windify(barkM, this.windU, 16, 0.35);
     const leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: 0.5 }); // bladens skuggor följer bladens form
     const fT = lin(w ? farW.tex : far.tex), fS = w ? farW.size : far.size, impM = new THREE.MeshBasicMaterial({ map: fT, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(dim, dim, dim) });
     impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv.x = (vUv.x + aVar) / 6.0;'); };
@@ -508,7 +523,7 @@ export class View3 {
       F.near = nearOK ? near : [im]; F.far = nearOK ? [im] : []; F.st = -1; });
   }
   // gräs-tuvor längs banan (inte på vägen), i rutor för culling
-  buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, mat = grassMaterial(this.winter), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
+  buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, mat = windify(grassMaterial(this.winter), WIND_U, 1.0, 0.7), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
     for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, lat = sd * (trk.hwAt(i) + trk.verge * 0.3 + Math.pow(rnd(), 1.6) * 34), x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); if (o.d < 1.2 || trk.bulge?.(i) && Math.abs(lat) < 12) continue;
       const kk = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(kk)) chunks.set(kk, { l: [], cx: (Math.floor(x / CH) + 0.5) * CH, cz: (Math.floor(z / CH) + 0.5) * CH }); chunks.get(kk).l.push([x, this.meshH(x, z) - 0.04, z, 0.6 + rnd() * 0.9, rnd() * 6.28, rnd()]); k++; }
     for (const c of chunks.values()) { const m = new THREE.InstancedMesh(geo, mat, c.l.length); c.l.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.set(0, t[4], 0); d.scale.set(t[3], t[3] * (0.8 + t[5] * 0.6), t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, col.setRGB(0.8 + t[5] * 0.35, 0.85 + t[5] * 0.25, 0.75 + t[5] * 0.2)); });
@@ -1195,7 +1210,9 @@ export class View3 {
       for (let k = 0; k < 900; k++) { const x = r() * 512, y = r() * 256, ed = Math.min(1, Math.abs(x - 256) / 256 + (1 - y / 256) * 0.4); g.fillStyle = `rgba(${90 + r() * 40 | 0},${80 + r() * 30 | 0},${60 + r() * 20 | 0},${0.05 + ed * 0.25 * r()})`; g.beginPath(); g.arc(x, y, 0.5 + r() * 2.2, 0, 6.3); g.fill(); }
       g.globalCompositeOperation = 'destination-out'; for (const cx of [150, 360]) { g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = 120; g.beginPath(); g.arc(cx, 262, 140, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); } g.globalCompositeOperation = 'source-over';
       g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; g.beginPath(); g.moveTo(440, 60); g.lineTo(440 + Math.cos(a) * (10 + r() * 22), 60 + Math.sin(a) * (10 + r() * 22)); g.stroke(); }
-      const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      // levande ruta: regndroppar, vattenhinna, lera och damm ovanpå den fasta smutsen; torkarna torkar av (weatherfx.js)
+      const WS = this.wsfx = new Windshield(c); WS.tex = new THREE.CanvasTexture(WS.cv); WS.draw();
+      const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.6), new THREE.MeshBasicMaterial({ map: WS.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
       ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); this.cockWs = ws; }
     this.cock.add(body); this.cock.add(helm); this.loadCabin(paint); }
 
@@ -1226,7 +1243,7 @@ export class View3 {
 
   resize() { const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, target = { '540': 540, '720': 720, '1080': 1080, '1440': 1440 }[this.res];
     const ratio = (target ? Math.min(3, Math.max(0.3, target / Math.max(1, r.height))) : Math.min(dpr, this.P.pr)) * this.dyn;
-    this.r.setPixelRatio(ratio); this.r.setSize(r.width, r.height, false); this.cam.aspect = r.width / Math.max(1, r.height); this.pxH = r.height * ratio; }
+    this.r.setPixelRatio(ratio); this.r.setSize(r.width, r.height, false); this.cam.aspect = r.width / Math.max(1, r.height); this.pxH = r.height * ratio; this.pxW = r.width * ratio; }
 
   // Korta plåtgnistor vid bilkollisioner (anropas från race.js vid kollision)
   emitSparks(x, y, z, strength = 3, vx = 0, vz = 0) {
@@ -1269,10 +1286,13 @@ export class View3 {
     this.sky.position.copy(cam.position);
     if (this.sky.userData?.update) this.sky.userData.update(tSec);
     else if (this.sky.material?.uniforms?.uTime) this.sky.material.uniforms.uTime.value = tSec;
+    // vind i byar: grundvinden varierar hela tiden; träd, gräs, flaggor, regn och damm följer den
+    const gF = this.windBase ? gust(tSec) : 1; if (this.windBase) { this.wind[0] = this.windBase[0] * gF; this.wind[1] = this.windBase[1] * gF;
+      const U = this.windU; U.uWT.value = tSec; const wl = Math.hypot(this.windBase[0], this.windBase[1]) || 1; U.uWind.value.set(this.windBase[0] / wl, this.windBase[1] / wl, this.windAmp * gF * (0.6 + wl * 0.25)); }
     // Subtil vindrörelse på flaggor
     if (this.flags && this.flags.length) {
-      const wSpd = this.weather === 'regn' ? 7.2 : this.weather === 'mulet' ? 5.6 : 4.2;
-      const wAmp = this.weather === 'regn' ? 0.16 : this.weather === 'mulet' ? 0.13 : 0.10;
+      const wSpd = (this.weather === 'regn' ? 7.2 : this.weather === 'mulet' ? 5.6 : 4.2) * (0.7 + 0.3 * gF);
+      const wAmp = (this.weather === 'regn' ? 0.16 : this.weather === 'mulet' ? 0.13 : 0.10) * gF;
       for (const fl of this.flags) {
         const pa = fl.geo.attributes.position, len = fl.len, amp = wAmp * (fl.amp || 1);
         for (let v = 0; v < pa.count; v++) {
@@ -1364,11 +1384,15 @@ export class View3 {
     sp.needsUpdate = sSz.needsUpdate = sCol.needsUpdate = true; this.sGeo.setDrawRange(0, M); this.sMat.uniforms.sc.value = scVal;
     spPos.needsUpdate = spCol.needsUpdate = true; this.sparkGeo.setDrawRange(0, K * 2);
     pa.position.needsUpdate = pa.col.needsUpdate = pa.sz.needsUpdate = pa.rot.needsUpdate = true; this.pGeo.setDrawRange(0, N); this.pMat.uniforms.sc.value = scVal;
+    const inCock = !!(o.cockpit && (o.cockpit[0] || o.cockpit[3]));
+    if (this.wsfx && o.ws) this.wsfx.update({ dt, ...o.ws });
+    if (this.glare) { const gk = this.glare.update(cam, this.sunDir, dt, inCock && this.wsfx ? this.wsfx.dirt : 0, inCock); R.toneMappingExposure = this.exp0 * (1 - 0.2 * gk); } // ögat/kameran bländas: bilden mörknar lite
     if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
     if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
     if (o.cockpit && this.cockParts) { o.cockpit.forEach((m, i) => { if (this.cockParts[i]) { this.cockParts[i].visible = !!m && !(this.cabinOn && i !== 2); if (m) this.cockParts[i].matrix.fromArray(m); } });
       if (this.cabinOn) { const cb = o.cockpit[0] || o.cockpit[3]; this.cabinG.visible = !!cb; if (cb) this.cabinG.matrix.fromArray(cb); this.cabinW.visible = !!o.cockpit[1]; if (o.cockpit[1]) this.cabinW.matrix.fromArray(o.cockpit[1]); }
       const base = o.cockpit[0] || o.cockpit[3]; if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!o.cockpit[0]; if (o.cockpit[0]) this.cockH.matrix.fromArray(o.cockpit[0]); } R.clearDepth(); R.render(this.cock, cam); }
+    if (this.glare) this.glare.render(R);
   }
   // ---------- suddig omgivning: banan och det närmaste är skarpt, skogen/kullarna runt banan mjukt suddiga ----------
   // Scenen ritas till en bild med djup; ett efterpass räknar ut varje pixels plats i världen och hur långt den ligger

@@ -8,16 +8,16 @@ export const ACTIONS = [
   ['gas', 'Gas', 'analog'], ['brk', 'Broms', 'analog'], ['clutch', 'Koppling', 'analog'],
   ['left', 'Styr vänster', 'analog'], ['right', 'Styr höger', 'analog'], ['hb', 'Handbroms', 'button'],
   ['up', 'Växla upp', 'button'], ['down', 'Växla ner', 'button'], ['cam', 'Byt kamera', 'button'],
-  ['reset', 'Återställ bilen', 'button'], ['pause', 'Paus', 'button'], ['tele', 'Telemetri', 'button'],
+  ['reset', 'Återställ bilen', 'button'], ['pause', 'Paus', 'button'], ['tele', 'Telemetri', 'button'], ['wiper', 'Vindrutetorkare', 'button'],
 ];
 
 // Tangentbord: flera tangenter per funktion. Handkontroll: 'b7' = knapp 7, 'a0-' = axel 0 negativ riktning, 'a2+' osv.
 // Standardlayout för PS4/standard-mappade handkontroller: R2 gas, L2 broms, vänster spak styrning, X handbroms, R1/L1 växling.
 export const DEFAULT_BINDS = {
   key: { gas: ['ArrowUp', 'KeyW'], brk: ['ArrowDown', 'KeyS'], clutch: ['KeyF'], left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], hb: ['Space'],
-    up: ['KeyE', 'ShiftLeft', 'ShiftRight'], down: ['KeyQ', 'ControlLeft'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], tele: ['KeyT'] },
-  pad: { gas: 'b7', brk: 'b6', clutch: 'b1', left: 'a0-', right: 'a0+', hb: 'b0', up: 'b5', down: 'b4', cam: 'b3', reset: 'b2', pause: 'b9', tele: 'b8' },
-  wheel: { gas: 'a2+', brk: 'a3+', clutch: 'a1+', left: 'a0-', right: 'a0+', hb: 'b6', up: 'b4', down: 'b5', cam: 'b2', reset: 'b3', pause: 'b9', tele: 'b8' },
+    up: ['KeyE', 'ShiftLeft', 'ShiftRight'], down: ['KeyQ', 'ControlLeft'], cam: ['KeyC'], reset: ['KeyR'], pause: ['KeyP', 'Escape'], tele: ['KeyT'], wiper: ['KeyV'] },
+  pad: { gas: 'b7', brk: 'b6', clutch: 'b1', left: 'a0-', right: 'a0+', hb: 'b0', up: 'b5', down: 'b4', cam: 'b3', reset: 'b2', pause: 'b9', tele: 'b8', wiper: 'b10' },
+  wheel: { gas: 'a2+', brk: 'a3+', clutch: 'a1+', left: 'a0-', right: 'a0+', hb: 'b6', up: 'b4', down: 'b5', cam: 'b2', reset: 'b3', pause: 'b9', tele: 'b8', wiper: 'b10' },
   wheelInv: { gas: 1, brk: 1, clutch: 1 }, // de flesta pedaler går från +1 (släppt) till −1 (nedtryckt)
   dead: 0.06,
 };
@@ -108,7 +108,7 @@ export class Controls {
     this._lastRumblePeak = 0;
   }
   keyAction(code) { for (const [a, list] of Object.entries(this.b.key)) if (list.includes(code)) return a; return null; }
-  keydown(code) { const a = this.keyAction(code); if (!a) return false; if (!this.down.has(a) && ['up', 'down', 'cam', 'reset', 'pause', 'tele'].includes(a)) this.events.push(a); this.down.add(a); return true; }
+  keydown(code) { const a = this.keyAction(code); if (!a) return false; if (!this.down.has(a) && ['up', 'down', 'cam', 'reset', 'pause', 'tele', 'wiper'].includes(a)) this.events.push(a); this.down.add(a); return true; }
   keyup(code) { const a = this.keyAction(code); if (a) this.down.delete(a); }
   poll(touch = {}) {
     const gp = getPad(), wh = isWheel(gp), m = wh ? this.b.wheel : this.b.pad, inv = wh ? this.b.wheelInv : {}, dz = this.b.dead;
@@ -128,7 +128,7 @@ export class Controls {
     st.steer = ks ? ks : (st.analog || st.wheel ? ps : 0);
     st.analogPedals = !!gp && (p('gas') > 0 || p('brk') > 0);
     // knappar → händelser vid nedtryckning
-    if (gp) for (const a of ['up', 'down', 'cam', 'reset', 'pause', 'tele']) { const on = p(a) > 0.5; if (on && !this.prev[a]) this.events.push(a); this.prev[a] = on; }
+    if (gp) for (const a of ['up', 'down', 'cam', 'reset', 'pause', 'tele', 'wiper']) { const on = p(a) > 0.5; if (on && !this.prev[a]) this.events.push(a); this.prev[a] = on; }
     const ev = this.events; this.events = []; return ev;
   }
 

@@ -607,6 +607,7 @@ export class Race {
             <div class="hud-card hud-top-btns">
               <button class="hud-mini-btn on" id="hCamBtn" title="Byt kamera (C)">🎥 FÖRSTAPERSON [C]</button>
               <button class="hud-mini-btn" id="hTeleBtn" title="Visa/dölj telemetri (T)">📊 TELEMETRI [T]</button>
+              <button class="hud-mini-btn" id="hWipeBtn" title="Vindrutetorkare: av / intervall / normal / snabb (V)">🌧 TORKARE AV [V]</button>
               <button class="hud-mini-btn" id="hPause">☰ PAUS [P]</button>
             </div>
           </div>
@@ -863,6 +864,7 @@ export class Race {
     }
     this.$('hCamBtn').onclick = () => this.cycleCam();
     if (this.$('hTeleBtn')) this.$('hTeleBtn').onclick = () => this.toggleTele();
+    if (this.$('hWipeBtn')) this.$('hWipeBtn').onclick = () => this.cycleWiper();
     this.$('hPause').onclick = () => this.togglePause();
     this.$('hResume').onclick = () => this.togglePause();
     this.$('hWPrev').onclick = () => this.shift(-1); this.$('hWNext').onclick = () => this.shift(1);
@@ -988,6 +990,16 @@ export class Race {
   }
   msg(html, dur = 2.4, cls = '') { const e = this.$('hMsg'); e.innerHTML = html; e.className = 'hud-msg show ' + cls; this.msgT = dur; }
 
+  // vindrutetorkare: av → intervall → normal → snabb → av
+  cycleWiper() { this.wiper = ((this.wiper || 0) + 1) % 4; const W = this.view?.wsfx; if (W) W.setMode(this.wiper);
+    const names = ['AV', 'INTERVALL', 'NORMAL', 'SNABB'], b = this.$('hWipeBtn'); if (b) { b.textContent = `🌧 TORKARE ${names[this.wiper]} [V]`; b.classList.toggle('on', this.wiper > 0); }
+    this.msg('Vindrutetorkare: ' + names[this.wiper].toLowerCase(), 1.2); }
+  // vad som hamnar på vindrutan: regn, fukt (lera), damm från grus och hur tätt bilen ligger bakom någon
+  wsState(p) { const wx = this.view?.weather || 'sol', w = this.trk.winter, v = Math.hypot(p.vx, p.vy), st = this.trk.surfTypeAt ? this.trk.surfTypeAt(p.i) : this.trk.surface;
+    let ahead = 0; const ch = Math.cos(p.h), sh = Math.sin(p.h);
+    for (const o of this.cars) { if (o === p || o.retired) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), fw = (dx * ch + dz * sh); if (d < 30 && fw > 2 && Math.abs(-dx * sh + dz * ch) < 4 + d * 0.15) ahead = Math.max(ahead, 1 - d / 30); }
+    const rain = wx === 'regn' ? 1 : wx === 'sno' ? 0.6 : wx === 'dimma' ? 0.12 : 0, wet = wx === 'regn' ? 1 : wx === 'dimma' ? 0.55 : wx === 'sno' ? 0.6 : wx === 'mulet' ? 0.15 : 0;
+    return { v, rain, wet: st === 'asfalt' ? wet * 0.35 : wet, ahead, dust: !w && st !== 'asfalt' && wet < 0.3 ? 1 : 0, snow: wx === 'sno' || w }; }
   buildMap() {
     const t = this.trk; let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     const J = t.joker, pts = []; for (let i = 0; i < t.n; i++) pts.push([t.X[i], t.Z[i]]); for (let k = 0; k < J.JM; k++) pts.push([J.JX[k], J.JZ[k]]);
@@ -1196,7 +1208,7 @@ export class Race {
   controlEvents() {
     for (const a of this.ctl.poll(this.touch)) {
       if (this.state === 'form') { this.formEnd(); continue; }
-      if (a === 'up') this.shift(1); else if (a === 'down') this.shift(-1); else if (a === 'cam') this.cycleCam(); else if (a === 'tele') this.toggleTele();
+      if (a === 'up') this.shift(1); else if (a === 'down') this.shift(-1); else if (a === 'cam') this.cycleCam(); else if (a === 'tele') this.toggleTele(); else if (a === 'wiper') this.cycleWiper();
       else if (a === 'reset') { if (this.state === 'run') this.resetCar(this.player); } else if (a === 'pause') this.togglePause();
     }
   }
@@ -1955,7 +1967,7 @@ export class Race {
       eye = [tx + Math.cos(P.yaw) * cp * P.dist, ty + Math.sin(P.pitch) * P.dist, tz + Math.sin(P.yaw) * cp * P.dist];
       eye[1] = Math.max(eye[1], this.trk.heightAt(eye[0], eye[2]) + 0.25); at = [tx, ty, tz]; up = [0, 1, 0]; fov = P.fov; cockpit = null;
     }
-    this.view.frame({ eye, at, up, fov, dt, t: this.t, focus: [p.x, pY, p.z], particles: this.pl, dust: this.trk.surf.dust, cockpit, gauges: { rpm: p.rpm || 0, max: (p.spec?.redline || 7000) + 500, kmh: Math.hypot(p.vx, p.vy) * 3.6, temp: p.temp || 80 } });
+    this.view.frame({ eye, at, up, fov, dt, t: this.t, focus: [p.x, pY, p.z], particles: this.pl, dust: this.trk.surf.dust, cockpit, ws: this.state === 'run' || this.state === 'flag' || this.state === 'form' ? this.wsState(p) : null, gauges: { rpm: p.rpm || 0, max: (p.spec?.redline || 7000) + 500, kmh: Math.hypot(p.vx, p.vy) * 3.6, temp: p.temp || 80 } });
   }
 
   hud(dt) {
