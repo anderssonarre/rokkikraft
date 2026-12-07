@@ -990,6 +990,22 @@ export const TRACKS = [
     paddock: { D: 38 }, // depåvägen går utanför depåbyggnaden
   },
   {
+    id: 'vessingsboda',
+    name: 'Vessingsboda Ring – ÅMK Folkrace (Åland)',
+    addr: 'Mönbackavägen 190, 22610 Lemland, Åland',
+    surface: 'grus',
+    width: 13,
+    since: '2026-12-08', // ny bana: med i dagens utmaning från 8.12 och i säsongen från veckan därpå (kalendrarna ändras inte mitt i)
+    info: [
+      'Ålands Motorklubbs folkracebana på Motorstadion i Vessingsboda, Lemland (ÅMK Folkrace)',
+      'Medurs varv · Start och mål på östra rakan, bilarna kör söderut – uppför mot söder, nerför mot norr',
+      'Asfalt: startrakan och sista kurvan mot start, samt nedre vänstra kurvan upp till där lisälenkkin slutar',
+      'Lisälenkki (grus) genvägen innanför slingan nere till vänster · Depån i åkern nordost om banan',
+    ],
+    // geometrin (mittlinje, bredd, underlag, lisälenkki, höjd, depå, startväg) kommer från js/trackgeo.js (spårad ur flygbilden)
+    waypoints: [], customJoker: null, elev: [], startChute: null, posts: [], buildings: [],
+  },
+  {
     id: 'pieksamaki-is',
     name: 'Pieksämäki (lumi/jää)',
     addr: 'Paltasen autourheilukeskus, Järvisuomentie 2000, 76100 Pieksämäki',

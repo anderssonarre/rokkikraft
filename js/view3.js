@@ -398,7 +398,7 @@ export class View3 {
       }
     };
     const wStep = Math.min(2.5, cell * 0.45);
-    if (trk.exit) for (const p of trk.exit.pts) for (let q = -1; q <= 1; q += 0.5) clampCell(p.x + q * (EXIT.hw + 0.6), p.z, p.y - 0.12), clampCell(p.x, p.z + q * (EXIT.hw + 0.6), p.y - 0.12);
+    if (trk.exit) for (const p of [...trk.exit.pts, ...(trk.exit.start?.pts || [])]) for (let q = -1; q <= 1; q += 0.5) clampCell(p.x + q * (EXIT.hw + 0.6), p.z, p.y - 0.12), clampCell(p.x, p.z + q * (EXIT.hw + 0.6), p.y - 0.12);
     { const F = trk.exit?.field; if (F) for (let u = -F.L / 2; u <= F.L / 2; u += 2) for (let v = -F.W / 2; v <= F.W / 2; v += 2) clampCell(F.x + F.ux * u + F.vx * v, F.z + F.uz * u + F.vz * v, F.y - 0.12); }
     for (let i = 0; i < trk.n; i++) {
       const hwi = trk.hwAt(i) + 0.8, yLim = trk.Y[i] - 0.22;
@@ -467,7 +467,7 @@ export class View3 {
     });
     const add = (g, mat = road) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); return m; };
     add(this.strip(0, n, i => -trk.hwAt(i), i => trk.hwAt(i), cAt, 0.02));
-    const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => cAt(j.iOf(k)).map(v => v * 1.05), 0.012, 0.12, jf));
+    const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => (j.surface && SC[j.surface] ? SC[j.surface] : cAt(j.iOf(k))).map(v => v * 1.05), 0.012, 0.12, jf));
     // kantlinjer på asfalt, röd-vita kerbs i asfaltkurvor
     const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, roughness: wet ? 0.42 : 0.92, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
     this.flatMat = flat;
@@ -744,10 +744,10 @@ export class View3 {
       if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); P.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (this.nearExit(P.x, P.z, 1.0)) { o.setMatrixAt(i, Z); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; return; }
       if (!o.isMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingSphere) return; sph.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (sph.radius > 9) return;
       if (this.nearExit(sph.center.x, sph.center.z, Math.min(3, sph.radius) + 0.5)) o.visible = false; }); }
-  buildExit() { const THREE = T(), trk = this.trk, ex = trk.exit, S = this.scene, w = this.winter, P = ex.pts, H = EXIT.hw;
-    // vägen: grus (snö på vintern), lite mörkare än banan
-    { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {};
-      for (let k = 0; k < cnt; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(cnt - 1, k + 1)], tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1, nx = -tz / L, nz = tx / L, v = ex.cum[k] / 8;
+  buildExit() { const THREE = T(), trk = this.trk, ex = trk.exit, S = this.scene, w = this.winter, H = EXIT.hw;
+    // vägarna (utkörningen och en egen startväg): grus (snö på vintern), lite mörkare än banan
+    for (const [P, CUM] of [[ex.pts, ex.cum], ex.start ? [ex.start.pts, ex.start.cum] : null].filter(Boolean)) { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {};
+      for (let k = 0; k < cnt; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(cnt - 1, k + 1)], tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1, nx = -tz / L, nz = tx / L, v = CUM[k] / 8;
         for (const [q, sd] of [[0, -1], [1, 1]]) { const x = P[k].x + nx * sd * H, z = P[k].z + nz * sd * H; pos.set([x, trk.heightAt(x, z, o) + 0.045, z], k * 6 + q * 3); col.set(c0.map(c => c * (0.94 + 0.06 * Math.sin(k * 0.7 + q))), k * 6 + q * 3); nor.set([0, 1, 0], k * 6 + q * 3); uv.set([q, v], k * 4 + q * 2); }
         if (k < cnt - 1) { const r = k * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
@@ -756,7 +756,7 @@ export class View3 {
     const FD = ex.field; if (FD) { const g = new THREE.PlaneGeometry(FD.L, FD.W, 1, 1); g.rotateX(-Math.PI / 2); const col = new Float32Array(g.attributes.position.count * 3), c0 = w ? [0.88, 0.9, 0.95] : [0.6, 0.5, 0.37];
       for (let k = 0; k < col.length; k += 3) col.set(c0, k); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * FD.L / 8, uv.getY(k) * FD.W / 8);
       const m = new THREE.Mesh(g, this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(FD.x, FD.y + 0.04, FD.z); m.rotation.y = -Math.atan2(FD.uz, FD.ux); m.receiveShadow = true; S.add(m);
-      const lanes = FD.W >= 52 ? [-FD.W / 4, FD.W / 4] : [0], lineM = new THREE.MeshBasicMaterial({ color: w ? 0x8a6a4a : 0xe8e2d0 });
+      const lanes = FD.W >= 92 ? [-FD.W / 4, FD.W / 4] : [0], lineM = new THREE.MeshBasicMaterial({ color: w ? 0x8a6a4a : 0xe8e2d0 });
       for (const lv of lanes) for (const sg of [-1, 1]) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(FD.L - 10, 0.18).rotateX(-Math.PI / 2), lineM); ln.position.set(FD.x + FD.vx * (lv + sg * 3.6), FD.y + 0.06, FD.z + FD.vz * (lv + sg * 3.6)); ln.rotation.y = -Math.atan2(FD.uz, FD.ux); S.add(ln); } }
     // funktionären: orange väst med reflexband, mössa, och en arm som håller upp straffskylten
     const lam = c => new THREE.MeshLambertMaterial({ color: c }), F = new THREE.Group(), add = (geo, mat, x, y, z, par = F) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };

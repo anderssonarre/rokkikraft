@@ -82,9 +82,9 @@ export const DRV = {
 export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st === 'asfalt' ? d.latA : st === 'is' ? d.latI ?? 1 : d.lat; };
 export const DRIFT = { keep: 0.85, loss: 0.3 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
-  const s = c.spec, surf = trk.surfAt ? trk.surfAt(c.i) : trk.surf;
+  const s = c.spec, surf = trk.surfOf ? trk.surfOf(c) : trk.surf;
   const L = s.wb, a = L * (1 - s.front), b = L * s.front, m = s.mass + (c.xp ? (c.fuelKg ?? 18.5) - 18.5 : 0), /* extrem fysik: bränslet väger */ fwd = s.drv === 'fwd', awd = s.drv === 'awd'; const dk = DRV[s.drv] || DRV.rwd;
-  const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface, latK = drvLat(s, st);
+  const st = trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface, latK = drvLat(s, st);
   const soft = s.roll || 1;
   // 3D-vertikalfysik över backkrön & svackor utifrån banans höjdprofil (trk.Y / trk.SL)
   let slope = 0, aRoadV = 0;
@@ -385,6 +385,7 @@ export function trackStep(c, trk, t, useJoker = true) {
   if (jl && jl.dist < j.w / 2 + 14) { c.jk = jl.k; c.jkD = jl.d; } else { c.jk = null; c.jkD = null; }
   const onJ = c.jk != null && c.jk > 0.3 && c.jk < j.JM - 1.3 && Math.abs(c.jkD) < j.w / 2 + 1.5;
   c.inJoker = useJoker && onJ;
+  c.jSurf = j.surface && onJ && Math.abs(loc.lat) > trk.hwAt(loc.i) + 0.3 ? j.surface : null; // på lisälenkkin med eget underlag
   // AI:n som har kört in i lisälenkkin följer den ända till slutet (även efter mitten)
   if (onJ && c.jk > 3 && c.jk < j.JM - 3 && Math.abs(c.jkD) < j.w / 2 + 0.5 && Math.abs(c.jkD) + 1.5 < Math.abs(loc.lat) && (prevJk == null || c.jk >= prevJk - 0.5)) c.jkFollow = true;
   if (c.jkFollow && (c.jk == null || c.jk > j.JM - 2.5 || Math.abs(c.jkD) > j.w / 2 + 8)) c.jkFollow = false;
@@ -1000,7 +1001,7 @@ export class Race {
     const names = ['AV', 'INTERVALL', 'NORMAL', 'SNABB'], b = this.$('hWipeBtn'); if (b) { b.textContent = `🌧 TORKARE ${names[this.wiper]} [V]`; b.classList.toggle('on', this.wiper > 0); }
     this.msg('Vindrutetorkare: ' + names[this.wiper].toLowerCase(), 1.2); }
   // vad som hamnar på vindrutan: regn, fukt (lera), damm från grus och hur tätt bilen ligger bakom någon
-  wsState(p) { const wx = this.view?.weather || 'sol', w = this.trk.winter, v = Math.hypot(p.vx, p.vy), st = this.trk.surfTypeAt ? this.trk.surfTypeAt(p.i) : this.trk.surface;
+  wsState(p) { const wx = this.view?.weather || 'sol', w = this.trk.winter, v = Math.hypot(p.vx, p.vy), st = this.trk.surfTypeOf ? this.trk.surfTypeOf(p) : this.trk.surface;
     let ahead = 0; const ch = Math.cos(p.h), sh = Math.sin(p.h);
     for (const o of this.cars) { if (o === p || o.retired) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), fw = (dx * ch + dz * sh); if (d < 30 && fw > 2 && Math.abs(-dx * sh + dz * ch) < 4 + d * 0.15) ahead = Math.max(ahead, 1 - d / 30); }
     const rain = wx === 'regn' ? 1 : wx === 'sno' ? 0.6 : wx === 'dimma' ? 0.12 : 0, wet = wx === 'regn' ? 1 : wx === 'dimma' ? 0.55 : wx === 'sno' ? 0.6 : wx === 'mulet' ? 0.15 : 0;
@@ -1172,7 +1173,7 @@ export class Race {
     const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; bp.type = 'bandpass'; bp.frequency.value = 500 + Math.random() * 900; bp.Q.value = 0.9; g.gain.value = this.vol * 0.35 * k; s.connect(bp); bp.connect(g); g.connect(ac.destination); s.start(); }
   audio(dt = 1 / 60) {
     const c = this.player;
-    const st = this.trk.surfTypeAt ? this.trk.surfTypeAt(c.i) : this.trk.surface;
+    const st = this.trk.surfTypeOf ? this.trk.surfTypeOf(c) : this.trk.surface;
     const v = Math.hypot(c.vx, c.vy);
     const slipAngle = v > 1.5 ? Math.abs(Math.atan2(c.vy, Math.max(1.5, Math.abs(c.vx)))) : 0;
     const slide = Math.min(1.5, Math.abs(c.vy) * 0.16 + (c.slip || 0) * 0.75 + (c.lock ? 0.55 : 0));
@@ -1467,7 +1468,7 @@ export class Race {
         this.msg('Li – KÖRDE UTANFÖR KONEN!<br><small>Lisälenkkin ska köras mellan konerna i början och slutet → flyttas sist av målgångna</small>', 3.2, 'warn');
       }
 
-      { const v = Math.hypot(c.vx, c.vy), st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface; // lera/smuts byggs upp: grus, regn och terräng ger mest
+      { const v = Math.hypot(c.vx, c.vy), st = trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface; // lera/smuts byggs upp: grus, regn och terräng ger mest
         c.mud = Math.min(1, (c.mud || 0) + Math.min(1, v / 28) * (st === 'asfalt' ? 0.15 : st === 'is' ? 0.25 : 1) * (this.wet ? 3.2 : 1) * (c.offRoad ? 2.5 : 1) * (1 + Math.abs(c.vy) * 0.08) * dt * 0.0045); }
       // utanför vägen: räkna ner 3 → 0 och flytta sedan bilen till mitten av vägen
       if (this.state === 'run' && !c.finished && !c.retired && !c.remote && !c.kaato) {
@@ -1540,7 +1541,7 @@ export class Race {
         }
         c.brakeTemp += ((60 + c.brk * 260) - c.brakeTemp) * dt * 1.5; } // extrem fysik: xpThermal sköter däck och bromsar för alla bilar
         // Däckslitage: sladd, hjulspinn och låsning sliter mest, asfalt mer än grus, is nästan inget. Slitna däck ger sämre grepp.
-        { const st = trk.surfTypeAt ? trk.surfTypeAt(c.i) : trk.surface, k = st === 'asfalt' ? 1.5 : st === 'is' ? 0.25 : 1, sp = Math.min(1, Math.abs(c.vx) / 25), drvF = c.spec.drv === 'fwd';
+        { const st = trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface, k = st === 'asfalt' ? 1.5 : st === 'is' ? 0.25 : 1, sp = Math.min(1, Math.abs(c.vx) / 25), drvF = c.spec.drv === 'fwd';
           c.tireWearF = Math.min(100, c.tireWearF + k * (c.spec.tyreWear || 1) * (0.05 * sp + Math.abs(c.vy) * 0.05 + Math.abs(c.steer) * sp * 0.10 + (drvF ? c.slip * 0.9 : 0) + (c.lock ? 0.7 : 0)) * dt);
           c.tireWearR = Math.min(100, c.tireWearR + k * (c.spec.tyreWear || 1) * (0.04 * sp + Math.abs(c.vy) * 0.07 + (drvF ? 0 : c.slip * 0.9) + (c.hb ? 0.8 : 0)) * dt); }
         c.fuelKg = Math.max(1.0, c.fuelKg - 0.008 * c.thr * dt);
@@ -1796,8 +1797,8 @@ export class Race {
     const pl = this.pl;
     for (const c of this.cars) {
       const v = Math.hypot(c.vx, c.vy), slide = Math.abs(c.vy) + c.slip * 6 + (c.lock ? 5 : 0);
-      const st = this.trk.surfTypeAt ? this.trk.surfTypeAt(c.i) : this.trk.surface;
-      const surf = this.trk.surfAt ? this.trk.surfAt(c.i) : this.trk.surf;
+      const st = this.trk.surfTypeOf ? this.trk.surfTypeOf(c) : this.trk.surface;
+      const surf = this.trk.surfOf ? this.trk.surfOf(c) : this.trk.surf;
       const airborne = (c.airY || 0) > 0.03;
       const cap = this.view?.pMax || 255, ch = Math.cos(c.h), sh = Math.sin(c.h);
       const wvx = c.vx * ch - c.vy * sh, wvz = c.vx * sh + c.vy * ch, near = Math.hypot(c.x - this.player.x, c.z - this.player.z) < 220;
@@ -1865,7 +1866,7 @@ export class Race {
       c.bPitch = c.bodyPitch || 0; c.bRoll = c.bodyRoll || 0;
       // Vägojämnhets-vibrationer: växer med farten, starkast på grus och utanför vägen, tystnar i luften över krön
       const s = c.spec, gc = (c.airY || 0) <= 0.01 ? 1 : clamp(1 - (c.airY - 0.01) / 0.09, 0, 1);
-      const v = Math.hypot(c.vx, c.vy), st = T.surfTypeAt ? T.surfTypeAt(c.i) : T.surface, rough = (st === 'grus' ? 1.15 : st === 'is' ? 0.6 : 0.28) * (c.onSurf ? 1 : 2.2) * (1.6 - (s.setup?.damper || 5) * 0.09);
+      const v = Math.hypot(c.vx, c.vy), st = T.surfTypeOf ? T.surfTypeOf(c) : T.surface, rough = (st === 'grus' ? 1.15 : st === 'is' ? 0.6 : 0.28) * (c.onSurf ? 1 : 2.2) * (1.6 - (s.setup?.damper || 5) * 0.09);
       c.odo = (c.odo || 0) + v * dt; const a = Math.pow(Math.min(1, v / 32), 1.5) * rough * gc, o = c.odo, sd = c.slot * 1.7;
       const nz = Math.sin(o * 1.9 + sd) * 0.65 + Math.sin(o * 4.7 + sd * 2) * 0.35, er = Math.sin(this.t * (c.rpm / 60) * 6.283) * Math.max(0, c.rpm - 4200) / 28000;
       c.bY = a * nz * 0.0055 + er * 0.0009; c.vR = a * Math.sin(o * 5.3 + sd * 1.3) * 0.0014; c.vP = a * Math.sin(o * 4.1 + sd * 0.7) * 0.0012;
@@ -1886,7 +1887,7 @@ export class Race {
     const shk = (this.shake || 0) * (this.shake || 0);
     const shkX = shk * Math.sin(this.t * 67) * 0.022, shkY = shk * Math.cos(this.t * 53) * 0.018;
     const pV = Math.hypot(p.vx, p.vy);
-    const pSt = this.trk.surfTypeAt ? this.trk.surfTypeAt(p.i) : this.trk.surface;
+    const pSt = this.trk.surfTypeOf ? this.trk.surfTypeOf(p) : this.trk.surface;
     const pGc = (p.airY || 0) <= 0.01 ? 1 : clamp(1 - (p.airY - 0.01) / 0.09, 0, 1);
     const grvVib = (pSt === 'grus' ? 1 : pSt === 'is' ? 0.55 : 0.22) * (p.onSurf ? 1 : 1.9) * Math.min(1, pV / 28) * pGc;
     const driftLook = pV > 6 && p.vx > 2 ? clamp(Math.atan2(p.vy, Math.max(6, p.vx)) * 0.24, -0.14, 0.14) : 0;
@@ -2071,7 +2072,7 @@ export class Race {
     }
 
     // 6. Underlag, Bredd & Tider
-    const curSurf = this.trk.surfAt ? this.trk.surfAt(p.i) : this.trk.surf;
+    const curSurf = this.trk.surfOf ? this.trk.surfOf(p) : this.trk.surf;
     const curWidth = Math.round((this.trk.hwAt ? this.trk.hwAt(p.i) : this.trk.hw) * 2);
     $('hSurf').textContent = curSurf.name;
     $('hWidth').textContent = curWidth + ' m';

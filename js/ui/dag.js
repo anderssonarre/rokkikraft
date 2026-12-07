@@ -19,7 +19,7 @@ export const today = () => { try { return new Date().toLocaleDateString('sv-SE',
 export function dayCfg(day = today()) {
   const r = mulberry(hash('rokkikraft-dag-' + day));
   const pick = a => a[Math.floor(r() * a.length) % a.length];
-  const track = pick(TRACKS).id, cm = 1 + Math.floor(r() * 5) % 5;
+  const track = pick(TRACKS.filter(t => !t.since || t.since <= day)).id, cm = 1 + Math.floor(r() * 5) % 5;
   const weather = pick(['sol', 'sol', 'mulet', 'mulet', 'regn', 'dimma', 'sno']), tod = pick(['morgon', 'dag', 'dag', 'kvall', 'skymning']);
   return { day, track, cm, weather, tod, laps: DAY_LAPS };
 }

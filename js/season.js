@@ -24,10 +24,10 @@ export function seasonNow(d = new Date()) {
 export const seasonYear = id => YEAR0 + Math.round((Date.parse(id + 'T00:00:00Z') - EPOCH) / (7 * DAY));
 export const fmtLeft = m => m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor(m % 1440 / 60)} h` : `${Math.floor(m / 60)} h ${m % 60} min`;
 
-// veckans kalender räknas fram ur säsongens id – samma för alla spelare utan server
+// veckans kalender räknas fram ur säsongens id – samma för alla spelare utan server; en ny bana (since) är med först från veckan efter
 export function seasonCal(id) {
   const r = mulberry(hash('rokkikraft-sasong-' + id)), sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const summer = sh(TRACKS.filter(t => t.surface !== 'is').map(t => t.id)), winter = sh(TRACKS.filter(t => t.surface === 'is').map(t => t.id)), pick = a => a[Math.floor(r() * a.length)];
+  const ok = t => !t.since || t.since <= id, summer = sh(TRACKS.filter(t => t.surface !== 'is' && ok(t)).map(t => t.id)), winter = sh(TRACKS.filter(t => t.surface === 'is' && ok(t)).map(t => t.id)), pick = a => a[Math.floor(r() * a.length)];
   const R = [];
   for (let d = 0; d < 5; d++) R.push({ id: 'r' + (d + 1), day: d, track: summer[d % summer.length], winter: false, weather: pick(['sol', 'sol', 'sol', 'mulet', 'mulet', 'regn', 'regn', 'dimma']), tod: pick(['dag', 'dag', 'dag', 'morgon', 'kvall']) });
   for (let d = 5; d < 7; d++) R.push({ id: 'r' + (d + 1), day: d, track: winter[(d - 5) % winter.length], winter: true, weather: pick(['sol', 'sno', 'mulet']), tod: pick(['dag', 'dag', 'morgon']) });

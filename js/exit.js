@@ -132,7 +132,23 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
   const f = hint.field, ang = f.ang, F = { x: f.x, z: f.z, ux: Math.cos(ang), uz: Math.sin(ang), vx: -Math.sin(ang), vz: Math.cos(ang), L: f.L, W: f.W };
   const E = P[P.length - 1], es = ((E.x - F.x) * F.ux + (E.z - F.z) * F.uz) >= 0 ? 1 : -1;
   const rb = { side, D, e, a, R: 0, exitM, P: P.slice(0, iOff + 1), iTurn, iOff, off, stop };
-  const ex = finish(trk, rb, F, { pts: P.slice(iOff + 1), es, E }, yAt); ex.hinted = true; return ex;
+  // egen startväg (paddock.start): bilarna lämnar planen i den ände där den börjar och kör den ritade vägen ner till banan
+  let S0 = null; if (hint.start?.length > 1) { S0 = hint.start.map(([x, z]) => ({ x, z })); const q = ((S0[0].x - F.x) * F.ux + (S0[0].z - F.z) * F.uz) >= 0 ? 1 : -1;
+    F.es2 = q; F.E2 = { x: F.x + F.ux * q * (F.L / 2 + 2), z: F.z + F.uz * q * (F.L / 2 + 2) }; }
+  const ex = finish(trk, rb, F, { pts: P.slice(iOff + 1), es, E }, yAt); ex.hinted = true;
+  if (S0) ex.start = startRoad(trk, F, S0);
+  return ex;
+}
+// startvägen: från planens grind (rakt ut 8 m) längs de ritade punkterna till banan; höjden går mjukt från planen till banan
+function startRoad(trk, F, S0) {
+  const q = F.es2, G = F.E2, G1 = { x: G.x + F.ux * q * 8, z: G.z + F.uz * q * 8 }, last = S0[S0.length - 1];
+  const Q = S0.filter(p => Math.hypot(p.x - G1.x, p.z - G1.z) > 6 && ((p.x - F.x) * F.ux + (p.z - F.z) * F.uz) * q > F.L / 2 + 6);
+  const P = smoothPath(spline([G, G1, ...Q.filter(p => p !== last), last]), 40), cum = cumOf(P), n = P.length, Lp = cum[n - 1];
+  const l = trk.locateFull(last.x, last.z), ty = trk.yAt ? trk.yAt(l.i + l.f) : 0, fy = F.y;
+  for (let k = 0; k < n; k++) { const lk = trk.locateFull(P[k].x, P[k].z), raw = trk.yAt ? trk.yAt(lk.i + lk.f) : 0, t = ss(cum[k] / Lp), off = Math.abs(lk.lat) - trk.hwAt(lk.i);
+    let y = fy + (ty - fy) * t; y += (raw - y) * ss(1 - off / 10); P[k].y = y; }
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  return { pts: P, cum, L: Lp, box: [x0 - 9, x1 + 9, z0 - 9, z1 + 9] };
 }
 
 function finish(trk, rb, F, rt, yAt) {
@@ -182,8 +198,13 @@ function makeSlots(F) {
     const Cout = A(-R, bIn), oS = ang(R, 0), oE = ang(0, -R), dO = Math.atan2(Math.sin(oE - oS), Math.cos(oE - oS));
     const rev = join(line(pose, A(0, bIn)), arcPts(Cout.x, Cout.z, R, oS, oS + dO));
     const out = spline([A(-R, b0), A(lead + 6, b0), P(F.es * (F.L / 2 - 6), lv + sg * b0 * 0.5), P(F.es * (F.L / 2 - 1), lanes.length > 1 ? lv * 0.35 : 0), F.E]);
+    // egen startväg i planens andra ände: backar ut åt andra hållet (nosen mot den änden) och kör dit
+    let rev2 = null, out2 = null;
+    if (F.E2) { const q = F.es2 === F.es ? 1 : -1, C2 = A(-q * R, bIn), s2 = ang(q * R, 0), e2 = ang(0, -R), d2 = Math.atan2(Math.sin(e2 - s2), Math.cos(e2 - s2));
+      rev2 = join(line(pose, A(0, bIn)), arcPts(C2.x, C2.z, R, s2, s2 + d2));
+      out2 = spline([A(-q * R, b0), A(q * (5 - R), b0), P(F.es2 * (F.L / 2 - 6), lv + sg * b0 * 0.5), P(F.es2 * (F.L / 2 - 1), lanes.length > 1 ? lv * 0.35 : 0), F.E2]); }
     const a2 = tail[tail.length - 2], h = Math.atan2(pose.z - a2.z, pose.x - a2.x);
-    S.push({ x: pose.x, z: pose.z, h, u, v: lv + sg * EXIT.rowOff, sg, lane: li, k, path, tail, rev, out, port: { ...A(0, EXIT.portC), h }, side: [A(4.6, EXIT.portC + 0.2), A(-4.6, EXIT.portC + 0.2)],
+    S.push({ x: pose.x, z: pose.z, h, u, v: lv + sg * EXIT.rowOff, sg, lane: li, k, path, tail, rev, out, rev2, out2, port: { ...A(0, EXIT.portC), h }, side: [A(4.6, EXIT.portC + 0.2), A(-4.6, EXIT.portC + 0.2)],
       veh: A(0, EXIT.portC + 5.6), laneH: Math.atan2(F.uz, F.ux), lanePt: P(u, lv) });
   }
   S.sort((a, b) => a.k - b.k || a.lane - b.lane || a.sg - b.sg);
@@ -192,12 +213,15 @@ function makeSlots(F) {
 
 // närmaste punkt på vägen eller depåplanen: { d: avstånd från vägens mitt (≤ vägens halva bredd på planen), y: höjd } (null långt ifrån)
 export function exitNear(ex, x, z) {
-  if (!ex || x < ex.box[0] || x > ex.box[1] || z < ex.box[2] || z > ex.box[3]) return null;
+  if (!ex) return null; const sb = ex.start?.box; if ((x < ex.box[0] || x > ex.box[1] || z < ex.box[2] || z > ex.box[3]) && !(sb && x > sb[0] && x < sb[1] && z > sb[2] && z < sb[3])) return null;
   const P = ex.pts; let bd = 1e9, by = 0;
   const seg = ex.grid ? ex.grid.get(Math.floor(x / ex.cell) + ',' + Math.floor(z / ex.cell)) || [] : null, cnt = seg ? seg.length : P.length - 1;
   for (let q = 0; q < cnt; q++) { const k = seg ? seg[q] : q + 1, a = P[k - 1], b = P[k], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-9;
     const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz);
     if (d < bd) { bd = d; by = a.y + (b.y - a.y) * t; } }
+  const SR = ex.start; if (SR && x > SR.box[0] && x < SR.box[1] && z > SR.box[2] && z < SR.box[3]) { const Q = SR.pts;
+    for (let k = 1; k < Q.length; k++) { const a = Q[k - 1], b = Q[k], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L2)), d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      if (d < bd) { bd = d; by = a.y + (b.y - a.y) * t; } } }
   const F = ex.field;
   if (F) { const dx = x - F.x, dz = z - F.z, u = Math.abs(dx * F.ux + dz * F.uz) - F.L / 2, v = Math.abs(dx * F.vx + dz * F.vz) - F.W / 2;
     const o = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0), d = Math.max(0, o + EXIT.hw); if (d < bd) { bd = d; by = F.y; } }
@@ -253,6 +277,7 @@ export function startExit(c, trk, ex, order, slot = null) {
 // Formationen: från depåplatsen ut på depåvägen, upp på startsträckan bakom startrutorna och fram till bilens startruta
 export function startForm(c, trk, ex, order, slot, grid) {
   const S = ex.slots[slot]; if (!S) return false;
+  if (ex.start && S.rev2) return startFormRoad(c, trk, ex, order, slot, grid);
   // först backar bilen ut ur tältet in i gången (stannar), sedan kör den framåt mot infarten
   const P = S.rev.map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vRev), nRev = P.length; vmax[nRev - 1] = 0;
   for (const p of S.out.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
@@ -273,6 +298,26 @@ export function startForm(c, trk, ex, order, slot, grid) {
   // för riktningen under backningen: backningsbiten förlängd rakt ut förbi vändpunkten (annars släpar riktningen i slutet av svängen)
   { const a = P[nRev - 2], b = P[nRev - 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; E.hFwd = Math.atan2(o1.z - o0.z, o1.x - o0.x); E.PR = P.slice(0, nRev); for (let q = 1; q <= 4; q++) E.PR.push({ x: b.x + (b.x - a.x) / L * q * 0.5, z: b.z + (b.z - a.z) / L * q * 0.5 }); E.cumR = cumOf(E.PR); }
   const h0 = along(E.P, E.cum, 0)[2] + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0)); // bilen står med nosen in i tältet och backar ut
+  return true;
+}
+
+// Formationen på en bana med egen startväg: backar ut mot planens andra ände, kör ut genom grinden, startvägen ner till banan
+// och sedan längs banan fram till startrutan
+function startFormRoad(c, trk, ex, order, slot, grid) {
+  const S = ex.slots[slot], R = ex.start.pts, P = S.rev2.map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vRev), nRev = P.length; vmax[nRev - 1] = 0;
+  for (const p of S.out2.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
+  for (const p of R.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vForm); }
+  // från startvägens slut längs banan: sidoläget glider över till startrutans
+  const e = R[R.length - 1], l = trk.locateFull(e.x, e.z), s0 = l.i + l.f, dS = ((grid.f - s0) % trk.n + trk.n) % trk.n, L = dS * trk.ds, lat0 = Math.max(-trk.hwAt(l.i) + 2, Math.min(trk.hwAt(l.i) - 2, l.lat));
+  const V = []; for (let m = 6; m < L - 9; m += 4) { const t = m / L; V.push(trk.point(s0 + dS * t, lat0 + (grid.lat - lat0) * ss(t))); }
+  const [bx, bz] = trk.point(grid.f - 9 / trk.ds, grid.lat), [gx, gz] = trk.point(grid.f, grid.lat);
+  const tail = spline([e, ...V.map(([x, z]) => ({ x, z })), { x: bx, z: bz }, { x: gx, z: gz }]);
+  for (const p of tail.slice(1)) { P.push(p); vmax.push(EXIT.vForm); }
+  for (let q = Math.max(0, P.length - 10); q < P.length; q++) vmax[q] = 3;
+  const [P2, v2] = smoothFrom(P, vmax, nRev - 1, 40), o0 = S.out2[0], o1 = S.out2[1]; alignTo(P2, nRev - 1, P2.length - 1, o0, { x: o1.x - o0.x, z: o1.z - o0.z }, 9, false);
+  mkPath(c, P2, v2, { order, kind: 'form', slot, v: 0 }); const E = c.exit; E.revL = E.cum[nRev - 1];
+  { const a = P[nRev - 2], b = P[nRev - 1], Lr = Math.hypot(b.x - a.x, b.z - a.z) || 1; E.hFwd = Math.atan2(o1.z - o0.z, o1.x - o0.x); E.PR = P.slice(0, nRev); for (let q = 1; q <= 4; q++) E.PR.push({ x: b.x + (b.x - a.x) / Lr * q * 0.5, z: b.z + (b.z - a.z) / Lr * q * 0.5 }); E.cumR = cumOf(E.PR); }
+  const h0 = along(E.P, E.cum, 0)[2] + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0));
   return true;
 }
 

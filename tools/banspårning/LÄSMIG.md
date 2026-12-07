@@ -8,3 +8,8 @@ Banorna i `js/trackgeo.js` är spårade ur flygbilder (Apple Kartor) av de rikti
 4. `remap.mjs`: flyttar flaggposter och byggnader till de nya banorna.
 
 Bilderna själva ligger inte i repot.
+
+Vessingsboda ring (Åland) spårades ur en skärmbild där spelaren ritat banan själv: `vessingsboda.py bild.png ut.json`
+läser de röda markeringarna (streckad = banan, heldragen = lisälenkki, pilar = startväg och utkörning) och skriver
+GEO-posten. Banan har en egen startväg från depåns norra ände (`paddock.start`) och en lisälenkki med eget underlag
+(`customJoker.surface`).

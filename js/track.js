@@ -103,6 +103,8 @@ function build(def) {
   const hwAt = i => HW[w(Math.round(i))];
   const surfTypeAt = i => SArr[w(Math.round(i))] || def.surface;
   const surfAt = i => SURF[surfTypeAt(i)] || SURF[def.surface];
+  // bilens underlag: på lisälenkkin (utanför huvudspåret) gäller lisälenkkins eget underlag om den har ett (t.ex. grus när banan intill är asfalt)
+  const surfTypeOf = c => c.jSurf || surfTypeAt(c.i), surfOf = c => SURF[surfTypeOf(c)] || SURF[def.surface];
 
   // Sakkolenkki / Lisälenkki
   // Två sorter: (a) en utbuktning i sidled från huvudspåret (startFrac/endFrac/side/D) eller
@@ -128,7 +130,7 @@ function build(def) {
     herm([X[i1], Z[i1]], [TX[i1], TZ[i1]], [b0[0], b0[1]], [b0[2], b0[3]], P);
     for (let k = 0; k < P0.length; k++) if (cum[k] > Lb + 0.5 && cum[k] < Lp - Lb - 0.5) P.push(P0[k]);
     herm([b1[0], b1[1]], [b1[2], b1[3]], [X[i2], Z[i2]], [TX[i2], TZ[i2]], P);
-    joker = { i1, i2, JL: i2 - i1, mid: i1 + ((i2 - i1) >> 1), side: 1, D: 0, w: cj.w || 9, uShape: false, skew: 0, path: P };
+    joker = { i1, i2, JL: i2 - i1, mid: i1 + ((i2 - i1) >> 1), side: 1, D: 0, w: cj.w || 9, uShape: false, skew: 0, path: P, surface: def.surface !== 'is' && cj.surface || null };
   } else if (def.customJoker) {
     const cj = def.customJoker;
     const i1 = Math.round(cj.startFrac * n), i2 = Math.round(cj.endFrac * n), JL = i2 - i1;
@@ -204,7 +206,7 @@ function build(def) {
   const surf = SURF[def.surface];
   const trk = {
     id: def.id, name: def.name, addr: def.addr || '', info: def.info || [], elevDef: def.elev || null, wpts: def.waypoints || null,
-    surface: def.surface, surf, surfAt, surfTypeAt,
+    surface: def.surface, surf, surfAt, surfTypeAt, surfTypeOf, surfOf,
     winter: def.surface === 'is', n, ds, len: total, hw, hwAt, HW, SArr,
     minWidth: Math.round(minW * 10) / 10, maxWidth: Math.round(maxW * 10) / 10,
     asphaltLoopM: Math.round(asphaltLoopM), asphalt2Lap,
