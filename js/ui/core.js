@@ -1,6 +1,6 @@
 // Gemensamma hjälpfunktioner och UI-tillstånd (U) som alla vyer delar.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { PAINTS, CAREER } from '../data.js';
+import { PAINTS, CAREER, CLASSES, clsReq } from '../data.js';
 import { buildSpec, curve, defaultTune, fmt, checkInspection } from '../engine.js';
 import { S, activeCar } from '../state.js';
 import { accel0100, DRV } from '../race.js';
@@ -19,7 +19,21 @@ export const accC = {};
 export const acc = sp => { const k = JSON.stringify([sp.id, sp.engId, sp.mass, sp.tqS, sp.muF, sp.rw, sp.gears, sp.final, sp.drv]); return accC[k] ??= accel0100(sp); };
 export const spec = (id = S.active) => buildSpec(id, S.cars[id], S.cars[id]?.tune);
 export const stockSpec = id => buildSpec(id, { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, upg: {} }, defaultTune());
-export const currentInsp = () => checkInspection(S.active, activeCar(), S.driverCls);
+export const drvAge = () => S.settings.age ?? null, drvSex = () => S.settings.sex || null;
+export const clsBlock = cls => clsReq(cls, drvAge(), drvSex()); // null = får köras
+// Besiktning + förarkrav: en klass som föraren inte uppfyller (ålder/kön) gör att bilen inte får starta.
+export const currentInsp = () => { const i = checkInspection(S.active, activeCar(), S.driverCls), why = clsBlock(i.cls); if (why) { i.issues = [why, ...i.issues]; i.ok = false; i.drvBlock = why; } return i; };
+// Klassknapparna (Karriär och Garage): klasser som föraren inte uppfyller visas låsta med orsaken.
+export function clsChips(autoLbl) {
+  const autoCls = checkInspection(S.active, activeCar(), 'auto').cls;
+  return ['auto', 'super', 'junior', 'lady', 'senior', 'supersenior'].map(c => { const why = clsBlock(c === 'auto' ? autoCls : c), lbl = c === 'auto' ? autoLbl : CLASSES[c];
+    return why ? `<button class="chip locked" disabled title="${why}">🔒 ${lbl}</button>` : `<button class="chip ${S.driverCls === c ? 'on' : ''}" data-act="drv-cls" data-arg="${c}">${lbl}</button>`; }).join('');
+}
+export const drvNote = () => { const a = drvAge(), x = drvSex(); return a == null && !x ? `<div class="row" style="margin-top:6px"><span class="dim">Ställ in ålder och kön så visas bara de klasser du får köra.</span><button class="btn small ghost" data-act="go" data-arg="settings">⚙ Inställningar</button></div>` : ''; };
+// Väljer första tillåtna klassen om den valda inte längre passar föraren (efter ändrad ålder/kön).
+export function fixDrvCls() { if (!activeCar()) return; const cur = checkInspection(S.active, activeCar(), S.driverCls).cls; if (!clsBlock(cur)) return;
+  const auto = checkInspection(S.active, activeCar(), 'auto').cls; if (!clsBlock(auto)) { S.driverCls = 'auto'; return; }
+  const ok = ['junior', 'lady', 'senior', 'super', 'supersenior'].find(c => !clsBlock(c)); if (ok) S.driverCls = ok; }
 export const levelPts = li => CAREER[li].events.reduce((a, e) => a + (S.career.res[e.id]?.pts || 0), 0);
 export const levelOpen = li => li === 0 || levelPts(li - 1) >= CAREER[li].need;
 export const topLevel = () => { let t = 0; CAREER.forEach((l, i) => { if (levelOpen(i)) t = i; }); return t; };

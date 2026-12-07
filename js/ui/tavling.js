@@ -1,13 +1,13 @@
 // Tävlingsdag: AI-fält, mästerskap, snabbtävling, XP och starten av ett race.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS } from '../data.js';
-import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
+import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar, checkInspection } from '../engine.js';
 import { S, save, activeCar, bodyOf, setBody, scaleBody } from '../state.js';
 import { getTrack } from '../track.js';
 import { Race, fmtTime } from '../race.js';
 import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, FIN, A_TABLE, NORMAL_PRIZE } from '../champ.js';
 import { MUSIC } from '../music.js';
-import { U, app, currentInsp, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
+import { U, app, currentInsp, clsBlock, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
 import { revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
 import { pushBoard, trackTop3 } from './top.js';
@@ -85,7 +85,7 @@ export function evStart(arg, custom) {
   let li, L, e; if (custom) ({ li, L, e } = custom); else { const [a, id] = arg.split(':'); li = +a; L = CAREER[li]; e = L.events.find(x => x.id === id); }
   const insp = currentInsp(), rules = insp.rules;
   const cm0 = champCfg().cm || 0;
-  if ((!insp.ok && !cm0) || S.lippumies > 0) return;
+  if ((!insp.ok && !cm0) || insp.drvBlock || S.lippumies > 0) return;
   let usedVoucher = false;
   if (S.vouchers > 0 && rules.fee > 0) { S.vouchers--; usedVoucher = true; }
   else if (S.money >= rules.fee) { S.money -= rules.fee; }
@@ -356,7 +356,7 @@ export function result() {
 export const ACT_TAVLING = {
   replay() { const L = U.lastReplay; if (!L) return; const back = U.view; window.scrollTo(0, 0);
     startRace({ ...L.o, replay: L.rec, title: '🎬 Repris – ' + (L.o.title || ''), onDone: () => { U.view = back; render(); } }); return false; },
-  'drv-cls'(a) { S.driverCls = a; save(); },
+  'drv-cls'(a) { const c = a === 'auto' ? checkInspection(S.active, activeCar(), 'auto').cls : a, why = clsBlock(c); if (why) { toast(why); return; } S.driverCls = a; save(); },
   'do-lippumies'() { S.lippumies = 0; S.warnings = 0; save(); toast('🚩 Du har stått flaggvakt en tävlingsdag (lippumiespesti) – du har nu tävlingsrätt igen!'); },
   'q-track'(a) { U.quick.track = a; },
  'q-laps'(a) { U.quick.laps = +a; },
@@ -368,6 +368,7 @@ export const ACT_TAVLING = {
   'q-joker'() { U.quick.joker = U.quick.joker ? 0 : 1; },
   'quick-race'() {
     const q = U.quick, insp = currentInsp(), li = Math.min(3, Math.max(0, Math.round((q.ai - 75) / 10)));
+    if (insp.drvBlock) { toast(insp.drvBlock); return; }
     startRace({
       trackId: q.track, laps: q.laps, opps: makeOpps(q.opp, li, q.ai / 100, insp.cls, undefined, q.cm || 0), specLvl: q.cm || 0,
       grid: q.opp, gridRows: insp.rules.gridRows, useJoker: !!q.joker, sideContact: insp.rules.sideContact,

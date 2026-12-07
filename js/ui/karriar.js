@@ -5,13 +5,13 @@ import { carById } from '../engine.js';
 import { S } from '../state.js';
 import { getTrack } from '../track.js';
 import { fmtTime } from '../race.js';
-import { TOD, U, WEATHER, currentInsp, ddPanel, eur, levelOpen, levelPts, tabBar, topLevel } from './core.js';
+import { TOD, U, WEATHER, currentInsp, clsChips, drvNote, ddPanel, eur, levelOpen, levelPts, tabBar, topLevel } from './core.js';
 import { sponsorPanel } from './garage.js';
 import { carModeRow, champCfg } from './tavling.js';
 
 // ---------- karriär & banprofil ----------
 export function karriar() {
-  const insp = currentInsp(), ok = insp.ok || (U.view === 'play' ? !!U.quick.cm : !!champCfg().cm), car = carById(S.active), rules = insp.rules; // spec-läge: egen bil behöver inte vara besiktad
+  const insp = currentInsp(), ok = !insp.drvBlock && (insp.ok || (U.view === 'play' ? !!U.quick.cm : !!champCfg().cm)), car = carById(S.active), rules = insp.rules; // spec-läge: egen bil behöver inte vara besiktad
   const aid = (k, name, on, off) => `<button class="aid ${S.aids[k] ? 'on' : ''}" data-act="aid" data-arg="${k}"><b>${name}</b><i>${S.aids[k] ? 'PÅ' : 'AV'}</i><small>${S.aids[k] ? on : off}</small></button>`;
   const q = U.quick, trkObj = getTrack(q.track), trkDef = TRACKS.find(t => t.id === q.track) || TRACKS[0], rec = S.records[q.track];
   let h = tabBar('play', U.view === 'play' ? 'play' : 'karriar'); // Spela: flikarna Snabbstart och Karriär
@@ -24,10 +24,7 @@ export function karriar() {
       <div class="row" style="margin-top:8px"><button class="btn small" data-act="go" data-arg="garage">Gå till Garaget & åtgärda</button></div></div>`;
   }
   h += `<section class="panel"><h2>Aktiv klass & Regelsammanfattning</h2>
-    <div class="chips">${['auto', 'super', 'junior', 'lady', 'senior', 'supersenior'].map(c => {
-      const lbl = c === 'auto' ? `Bilens klass (${CLASSES[insp.spec.cls] || CLASSES[car.cls]})` : CLASSES[c];
-      return `<button class="chip ${S.driverCls === c ? 'on' : ''}" data-act="drv-cls" data-arg="${c}">${lbl}</button>`;
-    }).join('')}</div>
+    <div class="chips">${clsChips(`Bilens klass (${CLASSES[insp.spec.cls] || CLASSES[car.cls]})`)}</div>${drvNote()}
     <p class="dim" style="margin-top:8px"><b>${rules.name} (${rules.age})</b>: ${rules.desc}</p>
     <div class="pills">
       <div><span>Anmälningsavgift</span><b>${eur(rules.fee)}</b><small>${S.vouchers > 0 ? 'Hyvityskuitti finns (0 €)' : 'Betalas före kuljettajakokous'}</small></div>
@@ -81,7 +78,7 @@ export function karriar() {
   return h;
 }
 export function careerLevels(insp, rules) {
-  const ok = insp.ok || !!champCfg().cm; let h = '';
+  const ok = !insp.drvBlock && (insp.ok || !!champCfg().cm); let h = '';
   CAREER.forEach((L, li) => {
     const open = levelOpen(li), pts = levelPts(li), laps = Math.max(rules.minLaps, L.id === 'mestari' ? 3 : rules.minLaps);
     const done = L.events.filter(e => S.career.res[e.id]).length;

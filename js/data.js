@@ -13,6 +13,19 @@ export const CLASSES = {
   supersenior: 'Super Senior Rock',
 };
 
+// Förarkrav per klass (ålder och kön ställs in under Inställningar → Förare). Inte angivet = inget krav kontrolleras.
+export const DRV_REQ = { vetari: { min: 18 }, kardaani: { min: 18 }, super: { min: 18 }, junior: { min: 15, max: 18 }, lady: { min: 18, sex: 'f' }, senior: { min: 50 }, supersenior: { min: 50 } };
+export const DRV_ORDER = ['vetari', 'kardaani', 'super', 'junior', 'lady', 'senior', 'supersenior'];
+// null = föraren får köra klassen, annars en kort förklaring varför inte.
+export function clsReq(cls, age, sex) {
+  const r = DRV_REQ[cls]; if (!r) return null;
+  const a = Number.isFinite(+age) && age !== '' && age != null ? +age : null;
+  if (r.sex === 'f' && sex === 'm') return `${CLASSES[cls]} är för kvinnor (18+ år).`;
+  if (a != null && a < r.min) return `${CLASSES[cls]} kräver minst ${r.min} år.`;
+  if (a != null && r.max != null && a > r.max) return `${CLASSES[cls]} är bara för förare 15–18 år.`;
+  return null;
+}
+
 // Exakta klassregler enligt Sääntökirja 21.04.2026
 export const CLASS_RULES = {
   vetari: {

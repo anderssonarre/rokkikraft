@@ -21,6 +21,9 @@ p { margin: .4em 0 .8em; } a { color: var(--hi); cursor: pointer; text-decoratio
   background: rgba(13,15,14,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { font: 900 1.25rem var(--cond); letter-spacing: .14em; } .brand b { color: var(--hi); }
 .back { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: .45em 1em; font: 600 .9rem inherit; cursor: pointer; }
+.songbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 6px 11px; margin-right: 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font: 700 .72rem var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; }
+.songbtn span { overflow: hidden; text-overflow: ellipsis; } .songbtn:hover { border-color: var(--hi); color: var(--hi); }
+@media (max-width: 600px) { .songbtn { max-width: 128px; padding: 5px 9px; margin-right: 6px; font-size: .64rem; } }
 .top-title { flex: 1; font: 700 .8rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 .wallet { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; } .wallet b { font: 700 1.05rem var(--mono); color: var(--hi); } .wallet i { font: normal .7rem var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
 
@@ -40,6 +43,7 @@ p { margin: .4em 0 .8em; } a { color: var(--hi); cursor: pointer; text-decoratio
 .chip { appearance: none; cursor: pointer; background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: .5em .8em; font: 600 .9rem inherit; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; transition: border-color .15s, background .15s; }
 .chip small { font: .7rem var(--mono); } .chip.s { flex-direction: row; padding: .4em .9em; border-radius: 999px; }
 .chip.on { border-color: var(--hi); background: rgba(255,212,0,.12); color: var(--hi); } .chip.on small { color: var(--hi); opacity: .8; }
+.chip.locked { opacity: .45; cursor: not-allowed; border-style: dashed; } span.chip { cursor: default; } input.txt.age { width: 5.5em; }
 .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 input[type=range] { accent-color: var(--hi); width: 100%; max-width: 220px; height: 28px; }
 input.num, input.txt, .asks input { background: var(--bg2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: .5em .7em; font: 600 1rem var(--mono); width: 110px; }
@@ -482,3 +486,4 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
   background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(0,0,0,.28)); }
 .trophy svg { filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); } .trophy b { font: 800 1rem var(--cond); letter-spacing: .03em; } .trophy small { font: .7rem var(--mono); color: var(--dim); }
 .trophy.p1 { border-color: rgba(242,193,78,.6); } .trophy.p2 { border-color: rgba(201,209,217,.5); } .trophy.p3 { border-color: rgba(205,127,69,.55); }
+.trophy.small { padding: 10px 8px 10px; } .trophy.small b { font-size: .88rem; } .trophy.small small { font-size: .64rem; }

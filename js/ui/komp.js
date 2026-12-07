@@ -1,10 +1,10 @@
 // Kompendium, inställningar och kontroller.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { CODES, MARKS, KOMP } from '../data.js';
+import { CODES, MARKS, KOMP, CLASSES, DRV_ORDER, clsReq } from '../data.js';
 import { S, save, reset } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
-import { U, ddPanel, tabBar, toast } from './core.js';
+import { U, ddPanel, tabBar, toast, fixDrvCls } from './core.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
@@ -53,7 +53,11 @@ function kompInner() {
 export function settings() {
   const st = S.settings;
   return `<section class="panel" data-noi18n><h2>Språk · Kieli · Language</h2><div class="row">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}">${{ sv: '🇸🇪', fi: '🇫🇮', en: '🇬🇧' }[k]} ${n}</button>`).join('')}</div></section>
-  <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" id="setName" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" placeholder="Ditt namn" data-in="name"><button class="btn small" data-act="name-save">Spara</button></div><p class="dim">Namnet visas i resultatlistor, online-rum och den globala topplistan.</p></section>
+  <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" id="setName" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" placeholder="Ditt namn" data-in="name"><button class="btn small" data-act="name-save">Spara</button></div><p class="dim">Namnet visas i resultatlistor, online-rum och den globala topplistan.</p>
+    <div class="row"><span class="lbl">Ålder</span><input class="txt age" type="number" min="15" max="99" step="1" inputmode="numeric" value="${st.age ?? ''}" placeholder="–" data-in="age"><span class="lbl">Kön</span>${[['m', 'Man'], ['f', 'Kvinna'], ['', 'Ej angivet']].map(([v, n]) => `<button class="chip s ${(st.sex || '') === v ? 'on' : ''}" data-act="sex" data-arg="${v}">${n}</button>`).join('')}</div>
+    <p class="dim">Klasserna följer Sääntökirja: Junior Rock 15–18 år · Vetari, Kardaani och Super Rock 18+ år · Lady Rock för kvinnor 18+ år · Senior och Super Senior Rock 50+ år. Rokkiralli körs från 15 år.</p>
+    <div class="chips">${DRV_ORDER.map(c => { const why = clsReq(c, st.age, st.sex); return why ? `<span class="chip s locked" title="${why}">🔒 ${CLASSES[c]}</span>` : `<span class="chip s on">✓ ${CLASSES[c]}</span>`; }).join('')}</div>
+    ${st.age == null && !st.sex ? '<p class="dim">Inte angivet – alla klasser är öppna tills du fyller i ålder och kön.</p>' : ''}</section>
   <section class="panel"><h2>Ljud</h2><label class="sl"><span>Motorljud <b>${st.vol} %</b></span><input type="range" min="0" max="100" step="5" value="${st.vol}" data-in="vol"></label><label class="sl"><span>Musik i menyer och åskådarläge <b>${st.music ?? 40} %</b></span><input type="range" min="0" max="100" step="5" value="${st.music ?? 40}" data-in="music"></label></section>
   <section class="panel"><h2>Kameravy</h2><div class="row">${[DEFAULT_CAM, 0, 1, 2, 3].map(i => `<button class="chip s ${(st.camera ?? DEFAULT_CAM) === i ? 'on' : ''}" data-act="camera" data-arg="${i}">${CAM_NAMES[i]}</button>`).join('')}</div><p class="dim">Förstaperson placerar dig bakom ratten inne i bilen. Instrumentbräda, ratt och störtbur syns medan du ser banan genom vindrutan. Byt även med C eller kameraknappen under körning. Ditt val sparas.</p></section>
   <section class="panel"><h2>Introduktion</h2><p class="dim">Det guidade övningsvarvet för nya förare: gas, broms, styrning, handbroms, kamerorna, jokern och vad som händer utanför vägen.</p><div class="row"><button class="btn small" data-act="intro-run">🪪 Kör introduktionen igen</button></div></section>
@@ -112,6 +116,7 @@ export const ACT_KOMP = {
   'bind-reset'() { delete S.settings.binds; save(); },
   aid(a) { S.aids[a] = S.aids[a] ? 0 : 1; save(); },
   'komp-open'(a) { U.view = 'komp'; U.kompOpen = a || null; window.scrollTo(0, 0); },
+  sex(a) { S.settings.sex = a === 'm' || a === 'f' ? a : null; fixDrvCls(); save(); },
   camera(a) { const camera = Number(a); if (Number.isInteger(camera) && CAM_NAMES[camera]) { S.settings.camera = camera; save(); } },
   softbody(a) { S.settings.softBody = a === '1'; save(); },
   formation(a) { S.settings.formation = a === '1'; save(); },

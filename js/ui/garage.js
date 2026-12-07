@@ -5,7 +5,7 @@ import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, format
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
-import { U, acc, currentInsp, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
+import { U, acc, currentInsp, clsChips, drvNote, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
 import { xpLevel } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
@@ -284,10 +284,7 @@ function garageTab() {
 
   // Klassväljare
   h += `<section class="panel"><h2>Tävlingsklass (Luokka)</h2>
-    <div class="chips">${['auto', 'super', 'junior', 'lady', 'senior', 'supersenior'].map(c => {
-      const lbl = c === 'auto' ? `Bilens standardklass (${CLASSES[s.cls] || CLASSES[car.cls]})` : CLASSES[c];
-      return `<button class="chip ${S.driverCls === c ? 'on' : ''}" data-act="drv-cls" data-arg="${c}">${lbl}</button>`;
-    }).join('')}</div>
+    <div class="chips">${clsChips(`Bilens standardklass (${CLASSES[s.cls] || CLASSES[car.cls]})`)}</div>${drvNote()}
     <p class="dim" style="margin-top:8px">${insp.rules.desc}</p></section>`;
   h += drvPanel(s, car);
   h += conditionPanel() + bodyPanel(car.name);

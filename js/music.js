@@ -30,6 +30,8 @@ class Music {
   }
   // var i låten vi är just nu (för att fortsätta där den var efter ett lopp)
   where() { if (!this.src) return this.pos; const L = this.loopB - this.loopA, t = this.ac.currentTime - this.t0; return t < this.loopB ? t : this.loopA + ((t - this.loopA) % L); }
+  // byt låt (menyns låtväljare): den gamla tonas ut, den nya laddas och börjar från början
+  setFile(file) { const url = new URL('../assets/audio/' + file, import.meta.url).href; if (url === this.SRC) return; this.halt(); this.SRC = url; this.buf = null; this.loading = null; this.pos = 0; if (this.want) this.play(); }
   setVol(v) { this.vol = Math.max(0, Math.min(1, v)); if (!this.vol) { this.halt(); return; } if (this.ac && this.src) this.master.gain.setTargetAtTime(this.vol * GAIN, this.ac.currentTime, 0.3); else if (this.want) this.play(); }
   play() {
     this.want = true; if (!this.vol) return;
@@ -43,6 +45,7 @@ class Music {
   stop() { this.want = false; this.halt(); }
 }
 
-export const MUSIC = new Music('rolling_swedish_roads.mp3'), SPEC_MUSIC = new Music('ei_riemulla_rajaa.mp3');
+export const SONGS = { rsr: ['rolling_swedish_roads.mp3', 'Rolling Swedish Roads'], err: ['ei_riemulla_rajaa.mp3', 'Ei riemulla rajaa'] };
+export const MUSIC = new Music(SONGS.rsr[0]), SPEC_MUSIC = new Music(SONGS.err[0]);
 // webbläsare tillåter ljud först efter användarens första klick/tangent
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { for (const m of [MUSIC, SPEC_MUSIC]) if (m.want) m.play(); }, { passive: true });
