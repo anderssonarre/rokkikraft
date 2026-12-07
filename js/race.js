@@ -1600,8 +1600,8 @@ export class Race {
     return this.exitEvents(ev);
   }
   pathKin(dt) {
-    for (const c of this.cars) { const E = c.exit; if (!E) continue; const s = c.spec; c.gear = E.v > 6.5 ? 2 : 1; c.thr = E.v > 0.3 && E.phase !== 'stop' ? 0.16 : 0; c.brk = E.phase === 'stop' || E.v0 - E.v > 0.008 ? 0.45 : 0; /* bromsljusen när den saktar in */ c.hb = 0; c.slip = 0; c.lock = false; c.rev = false; c.clutch = 0;
-      c.rpm = Math.max(s.idle || 900, E.v / (s.rw || 0.29) * 9.5493 * s.gears[c.gear - 1] * s.final * 0.95); c.wheelSpin = (c.wheelSpin || 0) + E.v / (s.rw || 0.31) * dt; c.wspin = c.wheelSpin;
+    for (const c of this.cars) { const E = c.exit; if (!E) continue; const s = c.spec; c.gear = E.v > 6.5 ? 2 : 1; c.thr = E.v > 0.3 && E.phase !== 'stop' ? 0.16 : 0; c.brk = E.phase === 'stop' || E.v0 - E.v > 0.008 ? 0.45 : 0; /* bromsljusen när den saktar in */ c.hb = 0; c.slip = 0; c.lock = false; c.rev = !!E.rev; c.clutch = 0;
+      c.rpm = Math.max(s.idle || 900, E.v / (s.rw || 0.29) * 9.5493 * s.gears[c.gear - 1] * s.final * 0.95); c.wheelSpin = (c.wheelSpin || 0) + (E.rev ? -E.v : E.v) / (s.rw || 0.31) * dt; c.wspin = c.wheelSpin;
       c.airY = 0; c.airVy = 0; c.ax *= 0.9; c.ay *= 0.9; c.bodyRoll = (c.bodyRoll || 0) * 0.92; c.bodyPitch = (c.bodyPitch || 0) * 0.92; c.offRoad = false; c.offT = 0; c.onSurf = true; }
   }
   exitEvents(ev) {

@@ -182,7 +182,15 @@ console.log('Utkörning, drivlina, straff och sladd');
     if (!seen.has('stop') || !seen.has('go') || !seen.has('parked') || !Number.isFinite(c.x + c.z + c.h)) bad(t.id + ': utkörningen gick inte igenom (' + [...seen] + ')'); else good();
     if (ex.slots[3] && Math.hypot(c.x - ex.slots[3].x, c.z - ex.slots[3].z) > 0.5) bad(t.id + ': bilen kom inte fram till teamets depåplats'); else good();
     // formationen: från depåplatsen till startrutan
-    const g = k.locateFull(k.X[k.w(-3)], k.Z[k.w(-3)]); X.startForm(c, k, ex, 1, 3, { f: g.i + g.f, lat: 2 }); for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) X.stepExit([c], ex, 1 / 240);
+    // tältet över platsen: bilen kör in och backar ut utan att nudda tältbenen (6 × 3 m tält, ben i hörnen och mitt på långsidorna)
+    { const legs = []; for (const sl of ex.slots) { const ch = Math.cos(sl.port.h), sh = Math.sin(sl.port.h); for (const [la, lb] of [[1.55, 3], [-1.55, 3], [1.55, -3], [-1.55, -3], [1.55, 0], [-1.55, 0]]) legs.push([sl.port.x + ch * lb - sh * la, sl.port.z + sh * lb + ch * la]); }
+      let md = 9; const chk = (P, rv) => { for (let i = 1; i < P.length - 1; i++) { const h = Math.atan2(P[i + 1].z - P[i - 1].z, P[i + 1].x - P[i - 1].x) + (rv ? Math.PI : 0), co = Math.cos(h), si = Math.sin(h);
+        for (const [lx0, lz0] of legs) { const dx = lx0 - P[i].x, dz = lz0 - P[i].z, lx = dx * co + dz * si, lz = -dx * si + dz * co; md = Math.min(md, Math.hypot(Math.max(0, Math.abs(lx) - 2.2), Math.max(0, Math.abs(lz) - 0.88))); } } };
+      for (const sl of ex.slots) { chk(sl.tail, false); chk(sl.rev, true); }
+      if (md < 0.15) bad(t.id + ': bilen nuddar ett tältben (' + md.toFixed(2) + ' m)'); else good(); }
+    const g = k.locateFull(k.X[k.w(-3)], k.Z[k.w(-3)]); X.startForm(c, k, ex, 1, 3, { f: g.i + g.f, lat: 2 }); let backed = false, maxYaw = 0, hPrev = c.h;
+    for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) { X.stepExit([c], ex, 1 / 240); if (c.exit.rev) backed = true; if (c.exit.u < 20) maxYaw = Math.max(maxYaw, Math.abs(Math.atan2(Math.sin(c.h - hPrev), Math.cos(c.h - hPrev))) * 240); hPrev = c.h; }
+    if (!backed || maxYaw > 1.5) bad(t.id + ': formationen backar inte mjukt ut ur tältet (gir ' + maxYaw.toFixed(2) + ' rad/s)'); else good();
     const [gx, gz] = k.point(g.i + g.f, 2); if (c.exit.phase !== 'parked' || Math.hypot(c.x - gx, c.z - gz) > 0.6) bad(t.id + ': formationen från depån når inte startrutan'); else good(); }
   const sv = E.buildSpec('sunny', { build: full, upg: {}, drv: 'rwd' }), bv = E.buildSpec('bmw325', { build: full, upg: {}, drv: 'fwd' });
   if (sv.drv !== 'rwd' || sv.cls !== 'kardaani' || bv.drv !== 'fwd' || bv.cls !== 'vetari' || !E.checkInspection('sunny', { build: full, upg: {}, drv: 'rwd' }).ok) bad('ombyggd drivlina ger fel klass'); else good();

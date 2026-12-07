@@ -288,7 +288,7 @@
   "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
  },
  "pitProps": {
-  "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får en husbil eller buss längst bak och ett eller två tält. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner (döljer markbit i skannade modeller). Optimerade med samma verktyg som bilarna.",
+  "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får ett tält som rallybilen kör in under, en husbil eller buss bakom tältet och ibland ett tält till bredvid. En alkovhusbil byggs dessutom i koden. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner. Optimerade med samma verktyg som bilarna.",
   "bus_city": {
    "file": "pit/bus_city.glb",
    "kind": "vehicle",
@@ -302,14 +302,6 @@
    "scale": 1,
    "name": "Japanese bus Nagoya City Bus",
    "source": "Uppladdad av spelaren (Sketchfab: VRC-IW, CC-BY-NC-4.0 – bara icke-kommersiellt bruk)"
-  },
-  "camper_cozy": {
-   "file": "pit/camper_cozy.glb",
-   "kind": "vehicle",
-   "scale": 1,
-   "sink": 0.25,
-   "name": "A Cozy Summer Camper",
-   "source": "Uppladdad av spelaren (Sketchfab: MTR Magic Key, CC-BY-4.0)"
   },
   "camper_van": {
    "file": "pit/camper_van.glb",
