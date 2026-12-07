@@ -64,6 +64,7 @@ export function settings() {
   <section class="panel"><h2>Race just nu</h2><div class="row"><span class="lbl">Sänd mina lopp live</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.liveCast !== false) === v ? 'on' : ''}" data-act="livecast" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div><p class="dim">När du kör syns loppet under Spela → Race just nu, och andra kan titta i realtid. Bara ditt förarnamn, teamet och bilarna skickas.</p></section>
   <section class="panel"><h2>Introduktion</h2><p class="dim">Det guidade övningsvarvet för nya förare: gas, broms, styrning, handbroms, kamerorna, jokern och vad som händer utanför vägen.</p><div class="row"><button class="btn small" data-act="intro-run">🪪 Kör introduktionen igen</button></div></section>
   <section class="panel"><h2>Kod</h2><p class="dim">Har du fått en personlig kod? Skriv in den här.</p><div class="row"><input class="on-in" id="redeemCode" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX"><button class="btn small" data-act="redeem">Lös in</button></div></section>
+  ${appPanel()}
   <section class="panel"><h2>Grafik</h2><div class="row">${(() => { const cur = st.quality === 'lag' ? 'low' : st.quality === 'hog' ? 'high' : (st.quality || 'auto'); return [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(q => `<button class="chip s ${cur === q[0] ? 'on' : ''}" data-act="quality" data-arg="${q[0]}">${q[1]}</button>`).join(''); })()}</div><p class="dim">Auto väljer nivå efter datorn och sänker upplösningen under körning om bildfrekvensen faller under ~50 FPS. Low: inga skuggor, färre träd. Medium: skuggor, gräs, miljöreflexer. High: mjuka skuggor, PBR-terräng, mer gräs och damm. Ultra: 4K-skuggor, tätaste skogen och vegetationen.</p>
     <div class="row"><span class="lbl">Suddig omgivning</span>${[[0, 'Av'], [1, 'Lätt'], [2, 'Stark']].map(([v, n]) => `<button class="chip s ${(st.blur ?? (st.quality === 'low' || st.quality === 'lag' ? 0 : 1)) === v ? 'on' : ''}" data-act="blur" data-arg="${v}">${n}</button>`).join('')}</div>
     <p class="dim">Banan och det närmaste runt bilen hålls skarpt medan skogen och kullarna runt banan blir mjukt suddiga, som i ett kameraobjektiv. Kostar lite prestanda – stäng av om det hackar på mobilen.</p></section>
@@ -103,6 +104,17 @@ export function controlsPanel() {
     <div class="row"><span class="lbl">Dödzon ${Math.round(B.dead * 100)} %</span><input type="range" min="0" max="0.25" step="0.01" value="${B.dead}" data-in="dead"><button class="btn small ghost" data-act="bind-reset">Återställ standard</button></div>
     <p class="dim">Tips: för pedaler som står på +1 när de är släppta – välj "Ändra" och tryck ner pedalen helt, så känner spelet av riktningen automatiskt.</p>`, { open: !!U.capture, ico: '🎮', sub: 'Tangentbord, handkontroll och ratt – byt knappar' });
 }
+// Webbappen: installera Rokkikraft på hemskärmen (helskärm, egen ikon, startar utan webbläsarens adressfält)
+const isApp = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true || window.__rkInstalled;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function appPanel() {
+  const body = isApp() ? '<p>✓ Rokkikraft körs som app. Den uppdateras av sig själv när det kommer något nytt.</p>'
+    : window.__rkInstall ? '<p>Lägg Rokkikraft på hemskärmen: egen ikon, helskärm och inget adressfält. Spelet uppdateras av sig självt och öppnas även utan nät.</p><div class="row"><button class="btn" data-act="app-install">📲 Installera Rokkikraft</button></div>'
+    : isIOS() ? '<p>På iPhone och iPad: öppna sidan i Safari, tryck på Dela-knappen och välj Lägg till på hemskärmen. Då startar spelet i helskärm med egen ikon.</p>'
+    : '<p>Öppna sidan i Chrome eller Edge och välj Installera app i webbläsarens meny (eller Lägg till på startskärmen på Android). Då startar spelet i helskärm med egen ikon.</p>';
+  return `<section class="panel"><h2>Rokkikraft som app</h2>${body}</section>`;
+}
+if (typeof document !== 'undefined') document.addEventListener('rk-install', () => { if (U.view === 'settings') render(); });
 export const ACT_KOMP = {
   bind(a) {
     const [kind, act] = a.split(':'); if (U.capStop) U.capStop();
@@ -118,6 +130,7 @@ export const ACT_KOMP = {
   'bind-reset'() { delete S.settings.binds; save(); },
   aid(a) { S.aids[a] = S.aids[a] ? 0 : 1; save(); },
   'komp-open'(a) { U.view = 'komp'; U.kompOpen = a || null; window.scrollTo(0, 0); },
+  'app-install'() { const p = window.__rkInstall; if (!p) return; p.prompt(); p.userChoice?.then(r => { if (r?.outcome === 'accepted') { window.__rkInstall = null; toast('📲 Rokkikraft installeras som app.'); } render(); }).catch(() => { }); return false; },
   sex(a) { S.settings.sex = a === 'm' || a === 'f' ? a : null; fixDrvCls(); save(); },
   camera(a) { const camera = Number(a); if (Number.isInteger(camera) && CAM_NAMES[camera]) { S.settings.camera = camera; save(); } },
   softbody(a) { S.settings.softBody = a === '1'; save(); },

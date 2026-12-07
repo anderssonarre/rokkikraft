@@ -1,2 +1,46 @@
-{ "name": "Rokkikraft", "short_name": "Rokkikraft", "start_url": "./", "display": "standalone", "background_color": "#0d0f0e", "theme_color": "#0d0f0e",
-  "icons": [ { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" } ] }
+{
+ "id": "./",
+ "name": "Rokkikraft",
+ "short_name": "Rokkikraft",
+ "description": "Rokkiralli i 3D – bygg bilen, kör tävlingsdagar, säsong och online.",
+ "lang": "sv",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#0d0f0e",
+ "theme_color": "#0d0f0e",
+ "categories": [
+  "games",
+  "sports"
+ ],
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "assets/icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
