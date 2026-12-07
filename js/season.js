@@ -27,7 +27,8 @@ export const fmtLeft = m => m >= 1440 ? `${Math.floor(m / 1440)} d ${Math.floor(
 export const dayDate = (id, day) => { const x = new Date(Date.parse(id + 'T00:00:00Z') + day * DAY); return `${x.getUTCDate()}.${x.getUTCMonth() + 1}.${x.getUTCFullYear()}`; };
 
 // Varje dag är en tävlingshelg på samma bana: lördagstävlingen körs 12:00–17:59 och söndagstävlingen 18:00–23:59 (finsk tid).
-// Klasserna lottas per dag: Super körs båda dagarna, de sex andra klasserna delas tre och tre på lördag och söndag.
+// Klasserna lottas per dag: Super körs båda dagarna, de sex andra klasserna delas tre och tre på lördag och söndag –
+// Vetari och Kardaani hamnar alltid på olika dagar.
 export const SESS = { L: { name: 'Lördag', fi: 'lauantai', from: 12, to: 18 }, S: { name: 'Söndag', fi: 'sunnuntai', from: 18, to: 24 } };
 const SPLIT = ['vetari', 'kardaani', 'junior', 'lady', 'senior', 'supersenior'];
 // veckans kalender räknas fram ur säsongens id – samma för alla spelare utan server; en ny bana (since) är med först från veckan efter
@@ -37,6 +38,7 @@ export function seasonCal(id) {
   const R = [];
   for (let d = 0; d < 7; d++) {
     const win = d >= 5, track = win ? winter[(d - 5) % winter.length] : summer[d % summer.length], cls = sh(SPLIT);
+    { const v = cls.indexOf('vetari'), k = cls.indexOf('kardaani'); if ((v < 3) === (k < 3)) { const j = k < 3 ? 3 : 0; [cls[k], cls[j]] = [cls[j], cls[k]]; } } // Vetari och Kardaani aldrig samma dag: den ena lördag, den andra söndag
     for (const k of ['L', 'S']) R.push({ id: `r${d + 1}${k.toLowerCase()}`, day: d, kind: k, track, winter: win,
       classes: ['super', ...(k === 'L' ? cls.slice(0, 3) : cls.slice(3))],
       weather: win ? pick(['sol', 'sno', 'mulet']) : pick(['sol', 'sol', 'sol', 'mulet', 'mulet', 'regn', 'regn', 'dimma']),

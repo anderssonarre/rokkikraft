@@ -142,7 +142,7 @@ for (const tr of D.TRACKS) {
   for (const id of ['2026-12-07', '2027-01-04', '2027-06-21', '2028-02-28']) { const k = Z.seasonCal(id), k2 = Z.seasonCal(id), dayTr = d => k.filter(r => r.day === d).map(r => r.track);
     const sum = [0, 1, 2, 3, 4].map(d => dayTr(d)[0]), win = [5, 6].map(d => dayTr(d)[0]);
     const splitOk = [0, 1, 2, 3, 4, 5, 6].every(d => { const [L, S2] = k.filter(r => r.day === d); const l = L.classes.filter(c => c !== 'super'), s2 = S2.classes.filter(c => c !== 'super');
-      return L.kind === 'L' && S2.kind === 'S' && L.track === S2.track && L.classes[0] === 'super' && S2.classes[0] === 'super' && l.length === 3 && s2.length === 3 && [...l, ...s2].sort().join() === SIX.slice().sort().join(); });
+      return L.classes.includes('vetari') !== L.classes.includes('kardaani') && S2.classes.includes('vetari') !== S2.classes.includes('kardaani') && L.kind === 'L' && S2.kind === 'S' && L.track === S2.track && L.classes[0] === 'super' && S2.classes[0] === 'super' && l.length === 3 && s2.length === 3 && [...l, ...s2].sort().join() === SIX.slice().sort().join(); });
     if (JSON.stringify(k) !== JSON.stringify(k2) || k.length !== 14 || !splitOk || new Set(sum).size !== 5 || sum.some(t => ice.has(t)) || win.some(t => !ice.has(t)) || new Set(win).size !== 2 || k.some(r => !D.TRACKS.some(t => t.id === r.track))
       || Z.clsRounds(id, 'super') !== 14 || SIX.some(c => Z.clsRounds(id, c) !== 7)) { calOk = false; bad('säsong: kalender ' + id + ' ' + JSON.stringify(k)); } }
   if (calOk) good();
