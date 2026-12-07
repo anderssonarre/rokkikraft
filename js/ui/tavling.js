@@ -113,6 +113,7 @@ export function evRun(heatId, watch) {
   const defs = h.ids.filter(id => id !== 'me' || watch).map(id => id === 'me' ? null : ev.O[id]).filter(Boolean);
   const title = `${ev.rules.name} – ${heatName(h)}`;
   const done = res => {
+    if (!res) { U.view = 'event'; render(); return; } // lämnade åskådarläget: heatet står kvar (titta igen eller simulera)
     const rows = sortRows(res.order.map(o => ({ id: o.isPlayer ? 'me' : o.id, name: o.name, time: o.time, est: o.est, best: o.best, jokerLap: o.jokerLap, flag: o.flag, dist: o.dist })));
     setResult(ch, h, rows);
     if (!watch) { evAfter(res, h); for (const x of ch.heats) if (!x.res) setResult(ch, x, simHeat(ch, x)); } // övriga heat kördes samtidigt

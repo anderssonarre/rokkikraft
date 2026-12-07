@@ -560,6 +560,7 @@ const INTRO = [
   { t: 'Kör i mål', k: 'Kör runt och passera mållinjen – då har du klarat introduktionen!', m: 'Kör runt och passera mållinjen – då har du klarat introduktionen!', ok: p => p.finished },
 ];
 const NET_GRACE = 90; // sekunder en förare som tappat nätet får vara borta innan bilen räknas som bruten (K)
+const AIDS_AI = { abs: 1, tc: 1, auto: 1 }; // hjälpmedel för datorförare (och bilen man tittar på)
 export class Race {
   constructor(host, cfg) {
     this.host = host; this.cfg = cfg; this.trk = getTrack(cfg.trackId); const trk = this.trk;
@@ -653,7 +654,7 @@ export class Race {
           <label>Brännvidd<input type="range" id="hPhFov" min="0.25" max="1.4" step="0.01" value="0.8"></label><label>Höjd<input type="range" id="hPhH" min="0.1" max="2.5" step="0.05" value="0.65"></label></div>
           <div class="ph-row"><button type="button" class="ph-snap" data-ph="snap">📸 Spara bild</button><button type="button" data-ph="hide">🙈 Dölj knappar</button><button type="button" data-ph="close">✕ Stäng fotoläget</button></div>
           <small>Dra för att vrida kameran · scrolla eller nyp för att zooma</small><div class="ph-row"><button type="button" data-ph="prev">◀ Förra bilen</button><button type="button" data-ph="next">Nästa bil ▶</button></div></div>
-        <button type="button" class="photo-btn" id="hPhotoBtn" hidden>📷 FOTOLÄGE [F]</button><div class="hud-watch" id="hWatch" hidden><button type="button" id="hWPrev">◀</button><span>👁 TITTAR PÅ<b id="hWName"></b></span><button type="button" id="hWNext">▶</button></div>
+        <button type="button" class="photo-btn" id="hPhotoBtn" hidden>📷 FOTOLÄGE [F]</button><div class="hud-watch" id="hWatch" hidden><button type="button" id="hWPrev">◀</button><span>👁 TITTAR PÅ<b id="hWName"></b></span><button type="button" id="hWNext">▶</button><button type="button" class="hw-exit" id="hWExit" hidden>✕ Lämna [Esc]</button></div>
           <canvas id="hRadar" width="120" height="120"></canvas>
         </div>
 
@@ -722,9 +723,9 @@ export class Race {
                   <div class="hud-speed"><b id="hSpd">0</b><span>km/h</span></div>
                 </div>
                 <div class="hud-badges">
-                  <span class="hud-badge ${cfg.player.aids.abs ? 'on' : ''}">ABS</span>
-                  <span class="hud-badge ${cfg.player.aids.tc ? 'on' : ''}">TC</span>
-                  <span class="hud-badge ${cfg.player.aids.auto ? 'on' : ''}">AUTO</span>
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).abs ? 'on' : ''}">ABS</span>
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).tc ? 'on' : ''}">TC</span>
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).auto ? 'on' : ''}">AUTO</span>
                   <span class="hud-badge ${this.useJoker ? 'warn' : 'on'}" id="hJoker">${this.useJoker ? 'LISÄLENKKI' : 'EI LISÄL.'}</span>
                 </div>
               </div>
@@ -830,6 +831,8 @@ export class Race {
   watched() { if (this.replay) return this.camCar || this.player; return this.spectate ? this.player : this.camCar && (this.player.finished || this.player.retired) ? this.camCar : null; }
   // Tittar man på någon annan: kör en yttre kamera (kupévyn ser ut som om man själv kör) och visa vem man följer
   watchCam() { const w = this.watched(); if (w && (this.spectate || w !== this.player) && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)) this.setCam(2, false); this.watchBar(); }
+  // lämna åskådarläget eller reprisen när som helst: heatet räknas inte som tittat (kan simuleras eller ses igen)
+  leaveWatch() { if (this.dead) return; this.done = true; this.destroy(); this.cfg.onDone(null); }
   watchBar() { const w = this.watched(), el = this.$('hWatch'); if (!el) return; el.hidden = !w || this.done; if (w) this.$('hWName').textContent = w.name + (w === this.player && !this.spectate ? ' (du)' : '') + (w.ai?.style && !w.isPlayer && !w.remote ? ' · ' + w.ai.style.name : ''); }
   cycleCam() {
     this.setCam((this.cam + 1) % CAM_NAMES.length);
@@ -853,7 +856,7 @@ export class Race {
 
   bind() {
     this.ctl = new Controls(this.cfg.settings || {});
-    this.kd = e => { if (e.code === 'Enter' && this.player?.exit && this.state === 'flag') { this.exitSkip = true; e.preventDefault(); return; } /* Enter under utkörningen: direkt till resultatet */ if (e.repeat && this.ctl.keyAction(e.code)) { e.preventDefault(); return; } if (this.ctl.keydown(e.code)) e.preventDefault(); };
+    this.kd = e => { if (e.code === 'Escape' && (this.spectate || this.replay) && !this.photo) { e.preventDefault(); return this.leaveWatch(); } if (e.code === 'Enter' && this.player?.exit && this.state === 'flag') { this.exitSkip = true; e.preventDefault(); return; } /* Enter under utkörningen: direkt till resultatet */ if (e.repeat && this.ctl.keyAction(e.code)) { e.preventDefault(); return; } if (this.ctl.keydown(e.code)) e.preventDefault(); };
     this.ku = e => this.ctl.keyup(e.code);
     window.addEventListener('keydown', this.kd); window.addEventListener('keyup', this.ku);
     this.rs = () => this.resize(); window.addEventListener('resize', this.rs);
@@ -868,9 +871,10 @@ export class Race {
     this.$('hPause').onclick = () => this.togglePause();
     this.$('hResume').onclick = () => this.togglePause();
     this.$('hWPrev').onclick = () => this.shift(-1); this.$('hWNext').onclick = () => this.shift(1);
+    if (this.spectate || this.replay) { const x = this.$('hWExit'); x.hidden = false; x.onclick = () => this.leaveWatch(); this.$('hQuit').textContent = this.replay ? 'Avsluta repris' : 'Lämna åskådarläget'; }
     this.bindPhoto(); this.bindOrbit();
     this.$('hQuit').onclick = () => {
-      if (this.replay) { this.done = true; this.destroy(); return this.cfg.onDone(null); } // repris: bara tillbaka
+      if (this.replay || this.spectate) return this.leaveWatch(); // repris och åskådare: bara tillbaka, inget resultat
       this.player.retired = true; this.player.flag = 'K';
       if (!this.net) return this.finish();
       if (this.netLead && this.cars.every(c => c.remote ? c.finished || c.retired : true)) this.endAt = this.t; // ensam kvar: avsluta för alla
@@ -1336,7 +1340,7 @@ export class Race {
         else { c.exit.wait = k * 2.4; c.exit.phase = 'wait'; } });
       if (!this.formDepot) for (const c of this.cars) delete c.exit; }
     this.$('hForm').hidden = false; this.formStep(0);
-    this.kForm = e => { if (e.button === 2) return; if (this.state === 'form' && !this.paused) { if (e.preventDefault && e.type === 'keydown') e.preventDefault(); this.formEnd(); } };
+    this.kForm = e => { if (e.button === 2) return; if (this.state === 'form' && !this.paused && !this.dead && !(e.code === 'Escape' && this.spectate)) { if (e.preventDefault && e.type === 'keydown') e.preventDefault(); this.formEnd(); } };
     window.addEventListener('keydown', this.kForm); this.host.addEventListener('pointerdown', this.kForm);
   }
   formStep(dt) {

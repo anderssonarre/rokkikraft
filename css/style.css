@@ -303,6 +303,9 @@ details{margin:6px 0}details summary{cursor:pointer;font-weight:700;padding:4px 
 .hud-watch span { font: 700 .7rem var(--mono); color: #cbd5e1; text-align: center; min-width: 9rem; line-height: 1.2; }
 .hud-watch b { display: block; font: 900 1.15rem var(--cond); color: #fff; letter-spacing: .04em; }
 .hud-watch button { font: 900 1.3rem var(--cond); width: 52px; height: 46px; border-radius: 10px; border: 0; background: var(--hi); color: #111; cursor: pointer; touch-action: manipulation; }
+.hud-watch .hw-exit { width: auto; padding: 0 12px; margin-left: 4px; font-size: .95rem; letter-spacing: .03em; background: #2a3038; color: #fff; border: 1px solid rgba(255,255,255,.25); }
+.hud-watch .hw-exit[hidden] { display: none; }
+@media (max-width: 600px) { .hud-watch .hw-exit { padding: 0 9px; font-size: .8rem; } }
 
 .invite-box { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 10px; background: rgba(14,18,24,.96); border: 2px solid var(--hi); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); max-width: calc(100vw - 24px); }
 .invite-box b { display: block; font: 900 1.05rem var(--cond); color: #fff; }
