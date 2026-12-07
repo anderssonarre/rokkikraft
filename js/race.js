@@ -13,6 +13,7 @@ import { torqueTable, engineAt, fmt } from './engine.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
 import { CODES, MARKS } from './data.js';
 import { startExit, startForm, stepExit, EXIT } from './exit.js';
+import { SPEC_MUSIC } from './music.js';
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -784,6 +785,7 @@ export class Race {
     if (this.net) this.player.nid = this.net.id;
     // Åskådarläge: alla bilar körs av AI, kameran följer valfri bil (E/Q eller växelknapparna byter bil)
     this.spectate = !!cfg.spectate;
+    if (this.spectate) { SPEC_MUSIC.vol = (cfg.settings?.music ?? 40) / 100; SPEC_MUSIC.play(); } // egen musik när man tittar på andra heat
     if (this.spectate) { const p = this.player; p.isPlayer = false; if (!p.remote) p.ai = { jokerLap: 0, off: 0, stuck: 0, prof: null }; p.diff = cfg.player.diff ?? 0.8; p.pow = cfg.player.powScale || 1; p.aids = { abs: 1, tc: 1, auto: 1 }; for (const c of this.cars) c.auto = true; }
     if (location.search.includes('auto')) { const c = this.player; c.auto = true; c.skill = 0.97; c.ai = { jokerLap: 0, off: 0, stuck: 0, prof: null }; c.aids = { abs: 1, tc: 1, auto: 1 }; }
     this.player.dmg = cfg.dmg0 || 0; this.player.tireWearF = cfg.wear0?.[0] || 0; this.player.tireWearR = cfg.wear0?.[1] || 0; this.player.radLeak = !!cfg.radLeak0; if (cfg.parts0) { const P = this.player; P.steerDmg = cfg.parts0.steer || 0; P.gearDmg = cfg.parts0.gear || 0; P.pullSign = cfg.parts0.sign || 0; P.pull = (P.pullSign || 0) * 0.075 * P.steerDmg / 100; P.gearLoss = P.gearDmg >= 80 ? 2 : P.gearDmg >= 45 ? 1 : 0; }
@@ -1771,6 +1773,7 @@ export class Race {
   }
 
   destroy() {
+    if (this.spectate) SPEC_MUSIC.stop();
     if (this.ruts && this.rutDep) this.ruts.save(); // hjulspåren finns kvar till nästa lopp på banan
     if (this.kForm) { window.removeEventListener('keydown', this.kForm); this.host?.removeEventListener('pointerdown', this.kForm); }
     cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); if (this.kPh) window.removeEventListener('keydown', this.kPh); window.removeEventListener('keyup', this.ku); window.removeEventListener('resize', this.rs);

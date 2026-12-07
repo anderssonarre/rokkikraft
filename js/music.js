@@ -1,12 +1,12 @@
-// Bakgrundsmusik i menyerna ("lobbyn"): låten "Rolling Swedish Roads" (morjes) som spelas i en ändlös slinga.
-// Låten avkodas med Web Audio och spelas som en loop utan glapp: tystnaden i början och slutet av filen hoppas över,
-// så när låten tar slut börjar den direkt om. Musiken pausas under loppen och fortsätter där den var i menyerna.
-// Startar efter första klick/tangent (webbläsarnas regel för ljud).
-const SRC = new URL('../assets/audio/rolling_swedish_roads.mp3', import.meta.url).href;
-const GAIN = 0.5; // låten är mixad stark: 100 % i inställningarna = halv förstärkning
+// Bakgrundsmusik: låtar av morjes som spelas i en ändlös slinga.
+//   MUSIC – menyerna ("lobbyn"): "Rolling Swedish Roads"; pausas under loppen och fortsätter där den var.
+//   SPEC_MUSIC – åskådarläget (titta på andra heat eller online): "Ei riemulla rajaa".
+// Låtarna avkodas med Web Audio och spelas som en loop utan glapp: tystnaden i början och slutet av filen hoppas över,
+// så när låten tar slut börjar den direkt om. Startar efter första klick/tangent (webbläsarnas regel för ljud).
+const GAIN = 0.5; // låtarna är mixade starka: 100 % i inställningarna = halv förstärkning
 
 class Music {
-  constructor() { this.want = false; this.vol = 0.4; this.ac = null; this.buf = null; this.loading = null; this.src = null; this.pos = 0; this.t0 = 0; }
+  constructor(file) { this.SRC = new URL('../assets/audio/' + file, import.meta.url).href; this.want = false; this.vol = 0.4; this.ac = null; this.buf = null; this.loading = null; this.src = null; this.pos = 0; this.t0 = 0; }
   init() {
     if (this.ac) return true;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
@@ -15,12 +15,12 @@ class Music {
   }
   // hämtar och avkodar låten en gång; loopens gränser = där ljudet börjar och slutar (hoppar över tystnad och kodarens utfyllnad)
   load() {
-    return this.loading ||= fetch(SRC).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    return this.loading ||= fetch(this.SRC).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(ab => new Promise((res, rej) => { const p = this.ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }))
       .then(buf => { const th = 0.003, n = buf.length, ch = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c)), loud = i => ch.some(d => Math.abs(d[i]) > th);
         let a = 0, b = n - 1; while (a < n - 1 && !loud(a)) a++; while (b > a && !loud(b)) b--;
         this.buf = buf; this.loopA = Math.max(0, a / buf.sampleRate - 0.01); this.loopB = Math.min(buf.duration, b / buf.sampleRate + 0.02); this.pos = this.loopA; return buf; })
-      .catch(e => { console.warn('Menymusiken kunde inte laddas:', e); this.loading = null; throw e; });
+      .catch(e => { console.warn('Musiken kunde inte laddas:', this.SRC, e); this.loading = null; throw e; });
   }
   start() {
     if (this.src || !this.buf || !this.want || !this.vol || this.ac.state !== 'running') return;
@@ -43,6 +43,6 @@ class Music {
   stop() { this.want = false; this.halt(); }
 }
 
-export const MUSIC = new Music();
+export const MUSIC = new Music('rolling_swedish_roads.mp3'), SPEC_MUSIC = new Music('ei_riemulla_rajaa.mp3');
 // webbläsare tillåter ljud först efter användarens första klick/tangent
-for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { if (MUSIC.want) MUSIC.play(); }, { passive: true });
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { for (const m of [MUSIC, SPEC_MUSIC]) if (m.want) m.play(); }, { passive: true });
