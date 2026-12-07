@@ -487,3 +487,16 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .trophy svg { filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); } .trophy b { font: 800 1rem var(--cond); letter-spacing: .03em; } .trophy small { font: .7rem var(--mono); color: var(--dim); }
 .trophy.p1 { border-color: rgba(242,193,78,.6); } .trophy.p2 { border-color: rgba(201,209,217,.5); } .trophy.p3 { border-color: rgba(205,127,69,.55); }
 .trophy.small { padding: 10px 8px 10px; } .trophy.small b { font-size: .88rem; } .trophy.small small { font-size: .64rem; }
+.gtabs.n6 { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 1200px) { .gtabs.n6 { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+@media (max-width: 600px) { .gtabs.n6 { grid-template-columns: repeat(2, 1fr); } .gtabs.n6 .gtab { padding: 9px 11px; gap: 8px; } .gtabs.n6 .gtab small { display: none; } .gtabs.n6 .gtab b { font-size: .86rem; letter-spacing: .03em; } .gtabs.n6 .gt-i { font-size: 1.15rem; } }
+/* Race just nu */
+.nu-list { display: grid; gap: 8px; }
+.nu-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.nu-card.run { border-color: rgba(239,68,68,.55); }
+.nu-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nu-l b { font-size: 1.05rem; } .nu-l span { font-weight: 600; } .nu-l small { color: var(--dim, #9aa); font-family: var(--mono); font-size: .75rem; }
+.nu-l .nu-team { color: var(--hi); font-family: inherit; font-size: .8rem; }
+.nu-live { color: #ef4444; font-weight: 700; }
+.nu-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; margin-right: 6px; animation: nuPulse 1.2s ease-in-out infinite; vertical-align: middle; }
+@keyframes nuPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }

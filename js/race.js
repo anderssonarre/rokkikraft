@@ -14,6 +14,7 @@ import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.
 import { CODES, MARKS } from './data.js';
 import { startExit, startForm, stepExit, EXIT } from './exit.js';
 import { SPEC_MUSIC } from './music.js';
+import { LiveCast } from './net.js';
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -829,6 +830,8 @@ export class Race {
     if (cfg.intro) { this.intro = { i: 0, t: 0, a: 0, cam0: this.cam }; this.introShow(); }
     if (cfg.replay) { this.replay = cfg.replay; this.state = 'run'; this.camCar = this.player; this.rt = 0; this.msg('🎬 REPRIS – ◀ ▶ eller E/Q byter bil · C byter kamera · P → Avsluta för att gå tillbaka', 5); this.watchBar(); this.$('hLights').style.display = 'none'; }
     if (this.net) { this.heatId = cfg.heatId || 'h1'; this.netLead = cfg.netLead === this.net.id; this.goAt = Infinity; this.net.race = this; if (!this.spectate) this.net.imReady(this.heatId); this.msg(this.spectate ? '👁 Väntar på start…' : 'Väntar på övriga förare…', 60); }
+    this.feed = !!cfg.liveFeed; // Race just nu: vi tittar på någon annans lopp, alla bilar körs hos sändaren
+    if (cfg.cast && typeof WebSocket !== 'undefined') this.castInit(cfg.cast); // Race just nu: vårt lopp sänds live till den som vill titta
     this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t));
   }
 
@@ -1479,9 +1482,10 @@ export class Race {
           let hh = 0; for (const ch of String(this.heatId)) hh = (hh * 31 + ch.charCodeAt(0)) >>> 0; this.lightDur = 1.5 + (hh % 1000) / 2000; } // samma tändningstid hos alla (1,5–2 s)
         if (this.goWall) this.gridT = this.goAt - (this.goWall - this.net.now()) / 1000;
       }
-      if (this.gridT >= this.goAt) { this.state = 'run'; this.msg('KÖR! 🏁', 1.2, 'go'); if (this.intro) this.introShow(); }
+      if (this.gridT >= this.goAt) { this.state = 'run'; if (this.feed && this.gridT - this.goAt > 2) this.msg('📡 LIVE', 1.2, 'go'); else this.msg('KÖR! 🏁', 1.2, 'go'); if (this.intro) this.introShow(); }
       else {
         for (const c of this.cars) if (!c.isPlayer) { c.thr = 0; c.brk = 1; }
+        if (this.feed) { for (const c of this.cars) if (c.remote) this.netCar(c, dt); return; } // Race just nu: bilarna står (eller kör formation) där sändaren har dem
         if (p.auto) { p.thr = 0; return; }
         if (!p.jump && !this.intro && Math.hypot(p.x - this.startPos[0], p.z - this.startPos[1]) > 0.35) {
           p.jump = true;
@@ -1491,7 +1495,8 @@ export class Race {
       }
     }
     if (this.state !== 'run' && this.state !== 'flag') return;
-    if (this.net) this.t = Math.max(this.t, (this.net.now() - this.goWall) / 1000); else this.t += dt;
+    if (this.feed) this.t = Math.max(0, (this.net.now() - this.goWall) / 1000); // Race just nu: sändarens klocka (följer med om sändaren pausar eller hackar)
+    else if (this.net) this.t = Math.max(this.t, (this.net.now() - this.goWall) / 1000); else this.t += dt;
     for (const c of this.cars) {
       if (c.remote) { this.netCar(c, dt); continue; }
       if (c.exit) continue; // har gått i mål och kör ut på utkörningsvägen (exitStep)
@@ -1787,7 +1792,7 @@ export class Race {
     const s = c.snap; if (!s) return;
     // tappad anslutning: bilen stannar där den är (och spökar igenom de andra) tills föraren är tillbaka
     const lost = !c.finished && !c.retired && Date.now() - (c.seenT || 0) > 1500;
-    if (lost !== !!c.lost) { c.lost = lost; if (lost) this.msg(`📶 ${c.name.split(' ')[0]} tappade anslutningen – bilen väntar på banan`, 2.2, 'warn'); else this.msg(`📶 ${c.name.split(' ')[0]} är tillbaka!`, 1.6, 'go'); }
+    if (lost !== !!c.lost) { c.lost = lost; if (this.feed) { } else if (lost) this.msg(`📶 ${c.name.split(' ')[0]} tappade anslutningen – bilen väntar på banan`, 2.2, 'warn'); else this.msg(`📶 ${c.name.split(' ')[0]} är tillbaka!`, 1.6, 'go'); }
     if (lost) { c.vx = c.vy = c.r = 0; c.thr = 0; c.wheelSpin = c.wspin; return; }
     const age = clamp((this.net.now() - s.t) / 1000, 0, 0.4), ch = Math.cos(s.h), sh = Math.sin(s.h), wx = s.vx * ch - s.vy * sh, wz = s.vx * sh + s.vy * ch;
     const tx = s.x + wx * age, tz = s.z + wz * age, th = s.h + s.r * age, k = Math.min(1, dt * 10);
@@ -1803,6 +1808,20 @@ export class Race {
   netGone(id) { const c = this.cars.find(x => x.remote && x.nid === id); if (c && !c.finished) c.retired = true; }
   netHostLost() { if (this.done) return; this.finish(); }
 
+  // ---------- Race just nu: sändning ----------
+  castInit(info) {
+    const cfg = this.cfg; this.cars.forEach((c, i) => { c.castId = String(c.nid || 'c' + i).slice(0, 24); });
+    const cars = this.cars.map(c => ({ nid: c.castId, name: c.name, paint: c.paint, bw: c.bw, num: c === this.player ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98), spec: c.spec }));
+    const pi = this.cars.indexOf(this.player); if (pi > 0) cars.unshift(cars.splice(pi, 1)[0]); // föraren först: tittaren följer den bilen
+    try { this.cast = new LiveCast(info.id, { name: info.name, team: info.team || '', title: cfg.title || '', track: cfg.trackId, cls: info.cls || '', laps: cfg.laps, mode: cfg.mode || 'heat', useJoker: !!this.useJoker, gridRows: this.gridRows, sideContact: !!this.sideContact, weather: cfg.weather || 'sol', tod: cfg.tod || '', cars }); } catch (e) { this.cast = null; }
+  }
+  castTick() {
+    const now = performance.now(); if (now - (this.castLast || 0) < 120) return; this.castLast = now;
+    const running = this.state === 'run' || this.state === 'flag', go = running ? Date.now() - this.t * 1000 : 0; // start i vår klocka (följer med om loppet pausas)
+    let lead = 0; for (const c of this.cars) lead = Math.max(lead, c.prog || 0);
+    const lap = running ? clamp(Math.floor(Math.max(0, lead) / this.trk.n) + 1, 1, this.cfg.laps) : 0;
+    this.cast.state(this.cars.map(c => { const a = this.netPack(c); a[0] = c.castId; if (this.paused) a[4] = a[5] = a[6] = 0; return a; }), lap, go);
+  }
   finish(netOrder) {
     if (this.done) return; this.done = true; let rows = this.order(); const p = this.player;
     const pRow = rows.find(r => r.isPlayer);
@@ -1818,11 +1837,13 @@ export class Race {
       time: p.finished && !p.retired ? p.finishT : null, radLeak: p.radLeak, dur: this.t, wear: [p.tireWearF, p.tireWearR],
       replay: this.rec && this.rec.f.length > 20 ? this.rec : null,
     };
+    if (this.cast) try { this.cast.end(rows.map(r => ({ id: r.c.castId ?? r.c.nid, name: r.name, flag: r.flag, time: r.c.finished && !r.c.retired && isFinite(r.t) ? r.t : null, best: isFinite(r.c.bestLap) ? r.c.bestLap : null, jokerLap: r.c.jokerLap ?? null }))); } catch (e) { }
     this.destroy(); this.cfg.onDone(res);
   }
 
   destroy() {
     if (this.spectate) SPEC_MUSIC.stop();
+    if (this.cast) { try { this.cast.close(); } catch (e) { } this.cast = null; }
     if (this.kFly) { window.removeEventListener('keydown', this.kFly, true); window.removeEventListener('keyup', this.kFly, true); }
     if (this.ruts && this.rutDep) this.ruts.save(); // hjulspåren finns kvar till nästa lopp på banan
     if (this.kForm) { window.removeEventListener('keydown', this.kForm); this.host?.removeEventListener('pointerdown', this.kForm); }
@@ -1839,6 +1860,7 @@ export class Race {
     let dt = Math.min(0.05, realDt) * sp; this.last = now;
     if (this.ctl) this.controlEvents();
     if (this.net) this.netTick();
+    if (this.cast) this.castTick();
     { const tn = performance.now(), sdt = this.steerT ? Math.min(0.5, (tn - this.steerT) / 1000) : 0; this.steerT = tn; if (!this.paused || this.net) this.steerRamp(sdt); } // ratten följer riktiga klockan
     if (this.replay) { if (!this.paused && !this.photo) { this.playReplay(dt); this.particlesStep(dt); this.audio(dt); } this.render(dt); if (this.snapReq) this.snap(); this.hud(dt); return; }
     if (!this.paused || this.net) { this.acc += dt; let k = 0; while (this.acc >= DT && k++ < 14 * sp) { this.step(DT); this.acc -= DT; if (this.done) return; } if (this.acc > DT * 4) this.acc = 0; this.particlesStep(dt); this.audio(dt); }

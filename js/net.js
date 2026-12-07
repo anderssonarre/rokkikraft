@@ -330,3 +330,78 @@ export class Presence {
     }
   }
 }
+
+// ---------- Race just nu: allas lopp sänds live ----------
+// Den som kör sänder ett kort katalogkort (retained) på rokkikraft/live1/d/<id> var 5:e s och bilarna (retained) på rokkikraft/live1/m/<id>.
+// Bilarnas lägen (~8 ggr/s) går på rokkikraft/live1/s/<id> – men bara när någon tittar: tittarna pingar rokkikraft/live1/w/<id> var 3:e s.
+// När loppet är slut skickas slutordningen och katalogkortet tas bort (tomt retained-meddelande).
+const LIVE = 'rokkikraft/live1', MAX_CARS = 40;
+export class LiveCast {
+  // meta = { name, title, track, cls, laps, mode, useJoker, gridRows, sideContact, weather, tod, cars: [{ nid, name, paint, bw, num, spec }] }
+  constructor(id, meta) {
+    this.id = id; this.meta = { ...meta, cars: meta.cars.slice(0, MAX_CARS) }; this.watch = new Map(); this.go = 0; this.lap = 0; this.n = 0;
+    this.links = brokers().map(u => new Mqtt(u, `${LIVE}/w/${id}`, m => this.recv(m), () => { if (this.links?.some(l => l.open)) this.pubMeta(); }));
+    this.iv = setInterval(() => { if (++this.n % 6 === 0) this.pubMeta(); else this.pubDir(); }, 5000);
+  }
+  get watchers() { const now = Date.now(); for (const [k, t] of this.watch) if (now - t > 8000) this.watch.delete(k); return this.watch.size; }
+  pub(sub, o, retain) { if (this.ended && sub !== 's') return; const bytes = packet(retain ? 0x31 : 0x30, str(`${LIVE}/${sub}/${this.id}`), enc.encode(JSON.stringify(o))); for (const l of this.links) if (l.open) l.send(bytes); }
+  pubMeta() { this.pub('m', { k: 'm', id: this.id, ...this.meta }, true); this.pubDir(); }
+  pubDir() { const M = this.meta; this.pub('d', { k: 'd', id: this.id, t: Date.now(), name: M.name, team: M.team || '', title: M.title, track: M.track, cls: M.cls, mode: M.mode, n: M.cars.length, laps: M.laps, lap: this.lap, go: this.go, w: this.watchers }, true); }
+  recv(m) { if (m?.k !== 'w' || typeof m.v !== 'string' || this.ended) return; const v = m.v.slice(0, 16), isNew = !this.watch.has(v); if (!isNew || this.watch.size < 500) this.watch.set(v, Date.now()); if (isNew) this.pubDir(); }
+  // go = startögonblicket i sändarens klocka (ms), cars = netPack-rader för alla bilar
+  state(cars, lap, go) { this.lap = lap; if (go && !this.go) { this.go = go; this.pubDir(); } this.go = go || this.go; if (!this.ended && this.watchers) this.pub('s', { k: 's', id: this.id, t: Date.now(), go: this.go, c: cars }); }
+  end(order) {
+    if (this.ended) return; const o = { k: 'e', id: this.id, order: Array.isArray(order) ? order.slice(0, MAX_CARS) : null };
+    this.pub('s', o); this.pub('d', { k: 'd', id: this.id, end: 1 }); this.ended = true; setTimeout(() => this.pub('s', o), 600);
+    for (const sub of ['d', 'm']) { const bytes = packet(0x31, str(`${LIVE}/${sub}/${this.id}`), new Uint8Array(0)); for (const l of this.links) if (l.open) l.send(bytes); } // tomt retained = bort från mäklaren
+  }
+  close() { clearInterval(this.iv); this.end(null); setTimeout(() => this.links.forEach(l => l.close()), 1500); }
+}
+// Listan i "Race just nu": alla som sänder just nu (katalogkort som inte uppdaterats på 16 s räknas som borta)
+export class LiveDir {
+  constructor(onUpdate) {
+    this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
+    this.links = brokers().map(u => new Mqtt(u, `${LIVE}/d/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+    this.iv = setInterval(() => this.prune(), 3000);
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  recv(m) {
+    if (!m || m.k !== 'd' || !okId(m.id)) return;
+    if (m.end) { if (this.list.delete(m.id)) this.bump(); return; }
+    const t = +m.t, now = Date.now(); if (!(t > now - 45000 && t < now + 60000)) return; // gammalt kort som blivit kvar hos mäklaren
+    if (!this.list.has(m.id) && this.list.size >= 300) return;
+    this.list.set(m.id, { id: m.id, name: clean(m.name || 'Förare', 24), team: clean(m.team || '', 30), title: clean(m.title || '', 60), track: clean(m.track || '', 30), cls: clean(m.cls || '', 20), mode: clean(m.mode || '', 10),
+      n: Math.round(num(m.n, 0, MAX_CARS)), laps: Math.round(num(m.laps, 0, 99)), lap: Math.round(num(m.lap, 0, 99)), go: +m.go > 0 ? 1 : 0, w: Math.round(num(m.w, 0, 999)), seen: now });
+    this.bump();
+  }
+  bump() { clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 200); }
+  prune() { const now = Date.now(); let ch = false; for (const [k, v] of this.list) if (now - v.seen > 16000) { this.list.delete(k); ch = true; } if (ch) this.onUpdate(); }
+  sorted() { this.prune(); return [...this.list.values()].sort((a, b) => b.go - a.go || b.w - a.w || a.name.localeCompare(b.name)); }
+  close() { clearInterval(this.iv); this.links.forEach(l => l.close()); }
+}
+// Tittaren: ser ut som ett onlinerum för racet (now, goAtFor, race.netState/netEnd), men alla bilar körs hos sändaren
+export class LiveFeed {
+  constructor(cast, { onMeta, onEnd } = {}) {
+    this.cast = cast; this.v = rid(); this.offs = []; this.off = 0; this.goWall = 0; this.race = null; this.meta = null; this.onMeta = onMeta; this.onEnd = onEnd; this.id = '';
+    this.links = brokers().map(u => new Mqtt(u, `${LIVE}/+/${cast}`, m => this.recv(m), () => this.ping()));
+    this.iv = setInterval(() => { this.ping(); if (this.race && !this.ended && Date.now() - (this.lastS || this.t0) > 20000) { this.ended = true; this.race.netEnd(null); } }, 3000); // sändaren tystnade: avsluta
+    this.t0 = Date.now();
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  ping() { if (this.ended) return; const bytes = packet(0x30, str(`${LIVE}/w/${this.cast}`), enc.encode(JSON.stringify({ k: 'w', v: this.v }))); for (const l of this.links) if (l.open) l.send(bytes); }
+  now() { return Date.now() + this.off; } // sändarens klocka
+  goAtFor() { return this.goWall; }
+  send() { } imReady() { } // tittaren skickar inga bilar
+  recv(m) {
+    if (!m || m.id !== this.cast || this.ended) return;
+    if (m.k === 'm') { if (this.meta || !Array.isArray(m.cars) || !m.cars.length) return; this.meta = { ...m, cars: m.cars.slice(0, MAX_CARS).filter(c => c && typeof c === 'object' && c.spec && typeof c.spec === 'object') }; if (!this.meta.cars.length) { this.meta = null; return; } this.id = String(this.meta.cars[0].nid || ''); this.onMeta?.(this.meta); }
+    else if (m.k === 's') {
+      const t = +m.t; if (!(t > 0)) return;
+      this.offs.push(t - Date.now()); if (this.offs.length > 40) this.offs.shift(); this.off = Math.max(...this.offs); // minsta fördröjningen = bästa gissningen av sändarens klocka
+      if (+m.go > 0) this.goWall = +m.go; this.lastS = Date.now();
+      if (this.race && Array.isArray(m.c)) this.race.netState({ h: 'live', t, c: m.c });
+    } else if (m.k === 'e' || (m.k === 'd' && m.end)) { this.ended = true; const order = Array.isArray(m.order) ? m.order : null; if (this.race) this.race.netEnd(order); else this.onEnd?.(order); }
+    else if (m.k === 'd' && +m.go > 0 && !this.goWall) this.goWall = +m.go;
+  }
+  close() { this.ended = true; clearInterval(this.iv); this.links.forEach(l => l.close()); }
+}
