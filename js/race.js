@@ -564,7 +564,8 @@ const AIDS_AI = { abs: 1, tc: 1, auto: 1 }; // hjälpmedel för datorförare (oc
 export class Race {
   constructor(host, cfg) {
     this.host = host; this.cfg = cfg; this.trk = getTrack(cfg.trackId); const trk = this.trk;
-    this.useJoker = cfg.mode === 'time' ? false : (cfg.useJoker !== undefined ? cfg.useJoker : false);
+    // tidskörning har ingen lisälenkki – utom introduktionen, som lär ut den (annars gick steget Jokern aldrig att klara)
+    this.useJoker = cfg.mode === 'time' && !cfg.intro ? false : (cfg.useJoker !== undefined ? cfg.useJoker : false);
     this.sideContact = cfg.sideContact !== undefined ? cfg.sideContact : true;
     this.gridRows = cfg.gridRows || 2;
     const totalCars = cfg.opps.length + 1;
@@ -1501,7 +1502,9 @@ export class Race {
         if (c.isPlayer && this.cfg.mode === 'time') this.ghostLap(lt);
         if (c.isPlayer) { c.sectors[2] = this.t - c.secT; c.secT = this.t; c.curSec = 0; }
         if (c.isPlayer && lapNow < this.cfg.laps) this.msg(`Varv ${lapNow}: ${fmtTime(lt)}`, 1.8);
-        if (lapNow >= this.cfg.laps && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); if (this.exit) startExit(c, trk, this.exit, ++this.exitN, c.pit); }
+        // introduktionen: bilen går i mål först när sista steget (Kör i mål) är aktivt – oavsett hur många varv det tog att komma dit
+        const introAt = this.intro && c.isPlayer ? (this.intro.i >= INTRO.length - 1 ? 1 : -1) : 0;
+        if ((introAt > 0 || (introAt === 0 && lapNow >= this.cfg.laps)) && !c.finished) { c.finished = true; c.finishT = this.t; if (c.isPlayer) this.flagDown(); if (this.exit) startExit(c, trk, this.exit, ++this.exitN, c.pit); }
       }
       if (c.jokerDone && c.jokerLap == null) c.jokerLap = Math.floor(Math.max(0, c.prog) / n) + 1;
       if (lapNow > lapBefore && c.finished) { for (const o of this.cars) if (o !== c) (c.behind = c.behind || {})[this.cars.indexOf(o)] = Math.max(0, (this.cfg.laps * n - o.prog) * trk.ds); }
