@@ -28,7 +28,7 @@ export function menu() {
       <div class="row langs" data-noi18n style="margin-top:10px;gap:6px">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}" title="${n}">${{ sv: '🇸🇪 SV', fi: '🇫🇮 FI', en: '🇬🇧 EN' }[k]}</button>`).join('')}</div></div>
     <div class="hero-r"><div id="menuShow" class="menu-show"></div><div class="hero-plate">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div>${bodyOf(cs) ? `<button class="dmg-tag" data-act="go" data-arg="garage">🔨 Karossen ${Math.round(bodyOf(cs).dmg)} % skadad – rikta i garaget</button>` : ''}</div></section>
     <nav class="mgrid">
-      ${btn('play', '🏁', `Nivå ${topLevel() + 1}/4`, 'Spela', 'Snabbstart, karriär, dagens utmaning och stadskörning', 'c1')}
+      ${btn('play', '🏁', `Nivå ${topLevel() + 1}/4`, 'Spela', 'Snabbstart, karriär, dagens utmaning, stadskörning och åskådare live', 'c1')}
       ${btn('sasong', '📆', sc.tag, 'Säsong', sc.sub, 'c4')}
       ${btn('online', '🌐', ON.room ? `Rum ${ON.room.code}` : 'Rumskod', 'Online', 'Skapa eller gå med i rum och kör mot kompisar', 'c5')}
       ${btn('garage', '🔧', `${owned} ${owned === 1 ? 'bil' : 'bilar'} · ${parts} ${parts === 1 ? 'del' : 'delar'}`, 'Garage', 'Bilar och delar, marknad, besiktning, lack och trimning', 'c3')}

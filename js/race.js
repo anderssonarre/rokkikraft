@@ -657,7 +657,8 @@ export class Race {
           <label>Brännvidd<input type="range" id="hPhFov" min="0.25" max="1.4" step="0.01" value="0.8"></label><label>Höjd<input type="range" id="hPhH" min="0.1" max="2.5" step="0.05" value="0.65"></label></div>
           <div class="ph-row"><button type="button" class="ph-snap" data-ph="snap">📸 Spara bild</button><button type="button" data-ph="hide">🙈 Dölj knappar</button><button type="button" data-ph="close">✕ Stäng fotoläget</button></div>
           <small>Dra för att vrida kameran · scrolla eller nyp för att zooma</small><div class="ph-row"><button type="button" data-ph="prev">◀ Förra bilen</button><button type="button" data-ph="next">Nästa bil ▶</button></div></div>
-        <button type="button" class="photo-btn" id="hPhotoBtn" hidden>📷 FOTOLÄGE [F]</button><div class="hud-watch" id="hWatch" hidden><button type="button" id="hWPrev">◀</button><span>👁 TITTAR PÅ<b id="hWName"></b></span><button type="button" id="hWNext">▶</button><button type="button" class="hw-exit" id="hWExit" hidden>✕ Lämna [Esc]</button></div>
+        <button type="button" class="photo-btn" id="hPhotoBtn" hidden>📷 FOTOLÄGE [F]</button><div class="hud-watch" id="hWatch" hidden><button type="button" id="hWPrev">◀</button><span>👁 TITTAR PÅ<b id="hWName"></b></span><button type="button" id="hWNext">▶</button><button type="button" class="hw-fly" id="hWFly" hidden>🚁 Flyg fritt [G]</button><button type="button" class="hw-exit" id="hWExit" hidden>✕ Lämna [Esc]</button></div>
+        <div class="fly-pad" id="hFlyPad" hidden><div class="fp-move"><button data-fly="f">▲</button><button data-fly="l">◀</button><button data-fly="b">▼</button><button data-fly="r">▶</button></div><div class="fp-alt"><button data-fly="u">UPP</button><button data-fly="d">NER</button></div></div>
           <canvas id="hRadar" width="120" height="120"></canvas>
         </div>
 
@@ -820,11 +821,11 @@ export class Race {
     this.buildMap(); this.bind(); this.resize();
     this.setCam(cfg.settings?.camera ?? DEFAULT_CAM, false);
     const touchMode = cfg.settings?.touch || 'auto'; const showTouch = touchMode === 'on' || (touchMode === 'auto' && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
-    this.$('hTouch').style.display = showTouch ? '' : 'none'; if (showTouch) this.$('hKeys').style.display = 'none';
+    this.$('hTouch').style.display = showTouch && !cfg.spectate && !cfg.replay ? '' : 'none'; if (showTouch || cfg.spectate) this.$('hKeys').style.display = 'none'; // åskådare och repris: ingen körstyrning
     this.wet = cfg.weather === 'regn'; for (const c of this.cars) c.mud = c.isPlayer ? (cfg.mud0 || 0) : Math.random() * 0.12;
     if (cfg.mode === 'time') { this.$('hLbCard').style.display = 'none'; if (cfg.ghost?.f?.length) { this.ghost = cfg.ghost; this.msg(`👻 Spöket kör ditt bästa varv: ${fmtTime(cfg.ghost.t)}`, 3); } }
     this.audioInit();
-    if (this.spectate) { this.msg('👁 ÅSKÅDARLÄGE – ◀ ▶ eller E/Q byter bil, C byter kamera', 4); this.watchCam(); }
+    if (this.spectate) { if (this.fly) this.flyMsg(); else this.msg('👁 ÅSKÅDARLÄGE – ◀ ▶ eller E/Q byter bil, C byter kamera', 4); this.watchCam(); }
     if (cfg.intro) { this.intro = { i: 0, t: 0, a: 0, cam0: this.cam }; this.introShow(); }
     if (cfg.replay) { this.replay = cfg.replay; this.state = 'run'; this.camCar = this.player; this.rt = 0; this.msg('🎬 REPRIS – ◀ ▶ eller E/Q byter bil · C byter kamera · P → Avsluta för att gå tillbaka', 5); this.watchBar(); this.$('hLights').style.display = 'none'; }
     if (this.net) { this.heatId = cfg.heatId || 'h1'; this.netLead = cfg.netLead === this.net.id; this.goAt = Infinity; this.net.race = this; if (!this.spectate) this.net.imReady(this.heatId); this.msg(this.spectate ? '👁 Väntar på start…' : 'Väntar på övriga förare…', 60); }
@@ -835,6 +836,53 @@ export class Race {
   watched() { if (this.replay) return this.camCar || this.player; return this.spectate ? this.player : this.camCar && (this.player.finished || this.player.retired) ? this.camCar : null; }
   // Tittar man på någon annan: kör en yttre kamera (kupévyn ser ut som om man själv kör) och visa vem man följer
   watchCam() { const w = this.watched(); if (w && (this.spectate || w !== this.player) && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)) this.setCam(2, false); this.watchBar(); }
+  // ---------- fri flygning för åskådare: drönarkamera ----------
+  // Tangentbord: W A S D / pilarna flyttar, E eller mellanslag = upp, Q eller Shift = ner, mushjulet = fart, dra med musen = titta.
+  // Pekskärm: dra med fingret = titta, knapparna nere till höger flyttar. G växlar mellan att flyga och att följa en bil.
+  bindFly() {
+    const btn = this.$('hWFly'), pad = this.$('hFlyPad'), K = this.flyK = {}, map = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyE: 'u', Space: 'u', PageUp: 'u', KeyQ: 'd', ShiftLeft: 'd', ShiftRight: 'd', PageDown: 'd' };
+    btn.hidden = false; btn.onclick = () => this.toggleFly();
+    this.kFly = e => { if (this.dead || this.paused || this.photo) return; const up = e.type === 'keyup';
+      if (!up && e.code === 'KeyG' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); return this.toggleFly(); }
+      const d = this.fly && map[e.code]; if (!d) return; e.preventDefault(); e.stopImmediatePropagation(); K[d] = up ? 0 : 1; };
+    window.addEventListener('keydown', this.kFly, true); window.addEventListener('keyup', this.kFly, true);
+    for (const b of pad.querySelectorAll('[data-fly]')) { const d = b.dataset.fly, on = v => e => { e.preventDefault(); e.stopPropagation(); K[d] = v; };
+      b.addEventListener('pointerdown', on(1)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, on(0)); }
+    let drag = null; const cv = this.cv;
+    cv.addEventListener('pointerdown', e => { if (!this.fly || this.photo || (e.pointerType === 'mouse' && e.button !== 0)) return; e.stopPropagation(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
+    cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id || !this.fly) return; const F = this.fly, dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+      F.yaw += dx * 0.0042; F.pitch = clamp(F.pitch - dy * 0.0042, -1.45, 1.2); });
+    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => { if (drag && e.pointerId === drag.id) drag = null; });
+    cv.addEventListener('wheel', e => { if (!this.fly || this.photo) return; e.preventDefault(); this.fly.spd = clamp(this.fly.spd * Math.exp(-e.deltaY * 0.0012), 3, 90); this.msg(`🚁 Fart ${Math.round(this.fly.spd * 3.6)} km/h`, 0.8); }, { passive: false });
+    if (this.cfg.live) this.toggleFly(true);
+  }
+  toggleFly(on = !this.fly) {
+    const btn = this.$('hWFly'), pad = this.$('hFlyPad');
+    if (!on) { this.fly = null; btn.classList.remove('on'); btn.textContent = '🚁 Flyg fritt [G]'; pad.hidden = true; this.host.classList.remove('flying'); this.watchBar(); return; }
+    // börjar där kameran är just nu (eller högt över banan) och tittar mot bilen man följde
+    const p = this.watched() || this.player, e = this.camEye || [p.x - 18, (p.y || 0) + 14, p.z - 18], a = this.camAt || [p.x, p.y || 0, p.z];
+    const dx = a[0] - e[0], dy = a[1] - e[1], dz = a[2] - e[2], h = Math.hypot(dx, dz) || 1;
+    this.fly = { x: e[0], y: Math.max(e[1], this.trk.heightAt(e[0], e[2]) + 4), z: e[2], yaw: Math.atan2(dz, dx), pitch: clamp(Math.atan2(dy, h), -1.2, 0.6), spd: 22, v: [0, 0, 0] };
+    if (this.cfg.live && !this.camEye) { const T = this.trk; let cx = 0, cz = 0; for (let i = 0; i < T.n; i += 4) { cx += T.X[i]; cz += T.Z[i]; } cx /= Math.ceil(T.n / 4); cz /= Math.ceil(T.n / 4);
+      const sx = T.X[0] + (T.X[0] - cx) * 0.35, sz = T.Z[0] + (T.Z[0] - cz) * 0.35; Object.assign(this.fly, { x: sx, y: T.heightAt(sx, sz) + 28, z: sz, yaw: Math.atan2(cz - sz, cx - sx), pitch: -0.42 }); }
+    btn.classList.add('on'); btn.textContent = '🎥 Följ bil [G]'; this.host.classList.add('flying');
+    pad.hidden = !(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    this.flyMsg(); this.watchBar();
+  }
+  flyMsg() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    this.msg(touch ? '🚁 FRI FLYGNING<br><small>Dra med fingret för att titta · knapparna nere till höger flyttar · G-knappen följer en bil igen</small>' : '🚁 FRI FLYGNING<br><small>W A S D / pilarna flyttar · E/mellanslag upp · Q/Shift ner · dra för att titta · hjulet ändrar fart · G följer en bil igen</small>', 5); }
+  flyStep(dt) {
+    const F = this.fly, K = this.flyK || {}, T = this.trk, d = Math.min(0.1, dt || 0.016), fx = Math.cos(F.yaw), fz = Math.sin(F.yaw), rx = -fz, rz = fx;
+    const mf = (K.f || 0) - (K.b || 0), mr = (K.r || 0) - (K.l || 0), mu = (K.u || 0) - (K.d || 0), boost = F.spd;
+    const tv = [(fx * mf + rx * mr) * boost, mu * boost * 0.7, (fz * mf + rz * mr) * boost], k = Math.min(1, d * 4.5);
+    for (let i = 0; i < 3; i++) F.v[i] += (tv[i] - F.v[i]) * k;
+    F.x += F.v[0] * d; F.y += F.v[1] * d; F.z += F.v[2] * d;
+    // inom området runt banan, inte genom marken och inte ut i rymden
+    const bb = T.bbox || (T.bbox = (() => { let a = 1e9, b = -1e9, c = 1e9, e = -1e9; for (let i = 0; i < T.n; i++) { a = Math.min(a, T.X[i]); b = Math.max(b, T.X[i]); c = Math.min(c, T.Z[i]); e = Math.max(e, T.Z[i]); } return [a, b, c, e]; })());
+    F.x = clamp(F.x, bb[0] - 350, bb[1] + 350); F.z = clamp(F.z, bb[2] - 350, bb[3] + 350);
+    const g = T.heightAt(F.x, F.z) + 1.3; if (F.y < g) { F.y = g; F.v[1] = Math.max(0, F.v[1]); } F.y = Math.min(F.y, g + 320);
+    return F;
+  }
   // lämna åskådarläget eller reprisen när som helst: heatet räknas inte som tittat (kan simuleras eller ses igen)
   leaveWatch() { if (this.dead) return; this.done = true; this.destroy(); this.cfg.onDone(null); }
   watchBar() { const w = this.watched(), el = this.$('hWatch'); if (!el) return; el.hidden = !w || this.done; if (w) this.$('hWName').textContent = w.name + (w === this.player && !this.spectate ? ' (du)' : '') + (w.ai?.style && !w.isPlayer && !w.remote ? ' · ' + w.ai.style.name : ''); }
@@ -875,6 +923,7 @@ export class Race {
     this.$('hPause').onclick = () => this.togglePause();
     this.$('hResume').onclick = () => this.togglePause();
     this.$('hWPrev').onclick = () => this.shift(-1); this.$('hWNext').onclick = () => this.shift(1);
+    if (this.spectate) this.bindFly();
     if (this.spectate || this.replay) { const x = this.$('hWExit'); x.hidden = false; x.onclick = () => this.leaveWatch(); this.$('hQuit').textContent = this.replay ? 'Avsluta repris' : 'Lämna åskådarläget'; }
     this.bindPhoto(); this.bindOrbit();
     this.$('hQuit').onclick = () => {
@@ -1774,6 +1823,7 @@ export class Race {
 
   destroy() {
     if (this.spectate) SPEC_MUSIC.stop();
+    if (this.kFly) { window.removeEventListener('keydown', this.kFly, true); window.removeEventListener('keyup', this.kFly, true); }
     if (this.ruts && this.rutDep) this.ruts.save(); // hjulspåren finns kvar till nästa lopp på banan
     if (this.kForm) { window.removeEventListener('keydown', this.kForm); this.host?.removeEventListener('pointerdown', this.kForm); }
     cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); if (this.kPh) window.removeEventListener('keydown', this.kPh); window.removeEventListener('keyup', this.ku); window.removeEventListener('resize', this.rs);
@@ -1946,7 +1996,7 @@ export class Race {
     for (const c of this.cars) if (c.obj) { if (c.sb) { if (c.sb.ver) this.view.softDeform(c.obj, c.sb, c.dmg || 0); } else if ((c.dmg || 0) > 4 || c.dentV) this.view.damageCar(c.obj, c.dmg || 0, c.dents, c.dentV || 0); }
     if (this.cfg.mode === 'time') this.ghostPose();
     if (this.view.setMud && (this.mudT = (this.mudT || 0) + 1) % 6 === 0) for (const c of this.cars) if (c.obj) this.view.setMud(c.obj, Math.min(1, (c.mud || 0) * 1.1));
-    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && !this.photo && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
+    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && !this.photo && !this.fly && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
       cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
@@ -1973,7 +2023,10 @@ export class Race {
       oe[1] = Math.max(oe[1], this.trk.heightAt(oe[0], oe[2]) + 0.3); const mix = (u, v) => u.map((x, i) => x + (v[i] - x) * orbK);
       eye = mix(eye, oe); at = mix(at, [p.x, ty, p.z]); up = mix(up, [0, 1, 0]); fov += (0.92 - fov) * orbK; if (orbK >= 0.5) cockpit = null;
     }
-    if (this.photo) { // FOTOLÄGE: fri kamera som kretsar runt bilen
+    this.camAt = at;
+    if (this.fly) { // FRI FLYGNING (åskådare live): kameran är en drönare som man styr själv runt banan
+      const F = this.flyStep(dt), cp = Math.cos(F.pitch); eye = [F.x, F.y, F.z]; at = [F.x + Math.cos(F.yaw) * cp, F.y + Math.sin(F.pitch), F.z + Math.sin(F.yaw) * cp]; up = [0, 1, 0]; fov = 1.0; cockpit = null; this.camEye = eye;
+    } else if (this.photo) { // FOTOLÄGE: fri kamera som kretsar runt bilen
       const P = this.photo, tx = p.x, ty = pY + P.h, tz = p.z, cp = Math.cos(P.pitch);
       eye = [tx + Math.cos(P.yaw) * cp * P.dist, ty + Math.sin(P.pitch) * P.dist, tz + Math.sin(P.yaw) * cp * P.dist];
       eye[1] = Math.max(eye[1], this.trk.heightAt(eye[0], eye[2]) + 0.25); at = [tx, ty, tz]; up = [0, 1, 0]; fov = P.fov; cockpit = null;
