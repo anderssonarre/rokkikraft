@@ -272,7 +272,7 @@ export class DayBoard {
 }
 
 // ---------- säsongen: poäng per klass för veckans säsong (retained) på rokkikraft/sea1/<säsong>/<id> ----------
-// pts = { klass: poäng }, n = { klass: körda deltävlingar }. Högst 7 deltävlingar och 30 poäng per deltävling räknas.
+// pts = { klass: poäng }, n = { klass: körda tävlingar }. Högst 14 tävlingar (Super kör både lördag och söndag varje dag) och 30 poäng per tävling räknas.
 const SEASON_CLS = ['vetari', 'kardaani', 'super', 'junior', 'lady', 'senior', 'supersenior'];
 export class SeasonBoard {
   constructor(season, onUpdate) {
@@ -284,8 +284,8 @@ export class SeasonBoard {
     if (!m || !okId(m.id) || typeof m.name !== 'string' || m.season !== this.season || typeof m.pts !== 'object' || !m.pts) return;
     if (+m.t > Date.now() + 864e5) return;
     const old = this.list.get(m.id); if (old && old.t >= +m.t) return; if (!old && this.list.size >= MAX_LIST) return;
-    const pts = {}, n = {}; for (const c of SEASON_CLS) { const k = Math.round(num(m.n?.[c], 0, 7)), p = Math.round(num(m.pts[c], 0, 210)); if (k > 0 && p <= k * 30) { pts[c] = p; n[c] = k; } }
-    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), pts, n, t: +m.t || 0 });
+    const pts = {}, n = {}; for (const c of SEASON_CLS) { const k = Math.round(num(m.n?.[c], 0, 14)), p = Math.round(num(m.pts[c], 0, 420)); if (k > 0 && p <= k * 30) { pts[c] = p; n[c] = k; } }
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), team: clean(m.team || '', 30), pts, n, t: +m.t || 0 });
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
@@ -297,6 +297,45 @@ export class SeasonBoard {
   standings(cls) { return [...this.list.values()].filter(e => e.pts[cls] != null && e.n[cls] > 0).sort((a, b) => b.pts[cls] - a.pts[cls] || a.n[cls] - b.n[cls] || a.t - b.t); }
   close() { this.links.forEach(l => l.close()); }
 }
+
+// ---------- säsongsdagens Data: varje förares tävlingsdag (retained) på rokkikraft/ses1/<tävling>/<id>-<klass> ----------
+// En post = förarens slutplacering, totaltid (sista loppet), bil, team och hela eräkaavion (heat, startordning, resultat och straff).
+// Efter att lördags- eller söndagstävlingen stängt jämförs alla poster i klassen: placering först, sedan snabbaste totaltid.
+const SES_CLS = new Set(SEASON_CLS), FINL = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'out']), ROUNDS = new Set(['alku', 'kerailu', 'lastcall', 'semi', 'final']);
+const nr = v => clean(v, 6);
+function sheetClean(sh) {
+  if (!sh || typeof sh !== 'object' || !Array.isArray(sh.rounds)) return null;
+  const rounds = sh.rounds.slice(0, 14).filter(r => r && ROUNDS.has(r.r) && Array.isArray(r.heats)).map(r => ({ r: r.r, l: r.l && FINL.has(r.l) ? r.l : null, at: +r.at > 0 ? +r.at : 0,
+    heats: r.heats.slice(0, 40).filter(h => h && Array.isArray(h.ids)).map(h => ({ no: Math.round(num(h.no, 1, 99)), ids: h.ids.slice(0, 40).map(nr),
+      res: (Array.isArray(h.res) ? h.res : []).slice(0, 40).filter(Array.isArray).map(x => [nr(x[0]), clean(x[1] || '', 24), x[2] == null || !(+x[2] > 0) ? null : Math.min(3600, +x[2]), x[3] == null || !(+x[3] > 0) ? null : Math.min(3600, +x[3])]) })) }));
+  const who = {}; if (sh.who && typeof sh.who === 'object') for (const [k, v] of Object.entries(sh.who).slice(0, 80)) who[nr(k)] = clean(v, 30);
+  return { rounds, who, me: nr(sh.me || ''), t0: +sh.t0 > 0 ? +sh.t0 : 0, track: clean(sh.track || '', 30), title: clean(sh.title || '', 80) };
+}
+export class SessionBoard {
+  constructor(key, onUpdate) {
+    this.key = String(key).replace(/[^0-9a-z-]/gi, '').slice(0, 30); this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
+    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/ses1/${this.key}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  recv(m) {
+    if (!m || !okId(m.id) || m.key !== this.key || !SES_CLS.has(m.cls) || typeof m.name !== 'string') return;
+    if (+m.t > Date.now() + 864e5) return;
+    const k = m.id + ':' + m.cls, old = this.list.get(k); if (old && old.t >= +m.t) return; if (!old && this.list.size >= MAX_LIST) return;
+    this.list.set(k, { id: m.id, cls: m.cls, name: clean(m.name, 24), team: clean(m.team || '', 30), car: clean(m.car || '', 30), num: nr(m.num || ''), pos: Math.round(num(m.pos, 1, 999)),
+      final: FINL.has(m.final) ? m.final : 'out', time: +m.time > 0 ? Math.min(3600, +m.time) : null, pts: Math.round(num(m.pts, 0, 30)), of: Math.round(num(m.of, 0, 999)), sheet: sheetClean(m.sheet), t: +m.t || 0 });
+    clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
+  }
+  publish(e) {
+    e = { ...e, key: this.key }; const bytes = packet(0x31, str(`rokkikraft/ses1/${this.key}/${e.id}-${e.cls}`), enc.encode(JSON.stringify(e)));
+    this.recv(scrub(JSON.parse(JSON.stringify(e)))); const go = () => { let k = 0; for (const l of this.links) if (l.open) { l.send(bytes); k++; } return k; };
+    if (!go()) { let k = 0; const iv = setInterval(() => { if (go() || ++k > 20) clearInterval(iv); }, 500); }
+  }
+  // dagens ordning i en klass: bästa placering först, vid samma placering snabbaste totaltid (utan tid sist)
+  ranked(cls) { return [...this.list.values()].filter(e => e.cls === cls).sort((a, b) => a.pos - b.pos || (a.time ?? 1e9) - (b.time ?? 1e9) || a.t - b.t); }
+  close() { this.links.forEach(l => l.close()); }
+}
+// Pokalplatser: en etta, en tvåa osv. per dag och klass – ingen får bättre pokal än sin egen placering
+export function trophyPlaces(ranked) { let last = 0; return ranked.map(e => (last = Math.max(e.pos, last + 1))); }
 
 // ---------- närvaro & inbjudningar ----------
 // Alla som har spelet öppet skickar ett livstecken var 15:e s på rokkikraft/pres1/<id> och prenumererar på rokkikraft/pres1/+.

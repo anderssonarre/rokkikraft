@@ -138,18 +138,31 @@ for (const tr of D.TRACKS) {
   if (a.id !== '2026-11-30' || a.day !== 6 || a.left !== 1 || b.id !== '2026-12-07' || b.day !== 0 || b.year !== 2026 || c.id !== '2026-12-07' || c.day !== 6 || !c.winter || Z.seasonYear('2026-12-14') !== 2027)
     bad('säsong: veckan/året fel ' + JSON.stringify([a, b, c])); else good();
   let calOk = true;
-  for (const id of ['2026-12-07', '2027-01-04', '2027-06-21', '2028-02-28']) { const k = Z.seasonCal(id), k2 = Z.seasonCal(id), sum = k.slice(0, 5).map(r => r.track), win = k.slice(5).map(r => r.track);
-    if (JSON.stringify(k) !== JSON.stringify(k2) || k.length !== 7 || new Set(sum).size !== 5 || sum.some(t => ice.has(t)) || win.some(t => !ice.has(t)) || new Set(win).size !== 2 || k.some((r, i) => r.day !== i || !D.TRACKS.some(t => t.id === r.track))) { calOk = false; bad('säsong: kalender ' + id + ' ' + JSON.stringify(k)); } }
+  const SIX = ['vetari', 'kardaani', 'junior', 'lady', 'senior', 'supersenior'];
+  for (const id of ['2026-12-07', '2027-01-04', '2027-06-21', '2028-02-28']) { const k = Z.seasonCal(id), k2 = Z.seasonCal(id), dayTr = d => k.filter(r => r.day === d).map(r => r.track);
+    const sum = [0, 1, 2, 3, 4].map(d => dayTr(d)[0]), win = [5, 6].map(d => dayTr(d)[0]);
+    const splitOk = [0, 1, 2, 3, 4, 5, 6].every(d => { const [L, S2] = k.filter(r => r.day === d); const l = L.classes.filter(c => c !== 'super'), s2 = S2.classes.filter(c => c !== 'super');
+      return L.kind === 'L' && S2.kind === 'S' && L.track === S2.track && L.classes[0] === 'super' && S2.classes[0] === 'super' && l.length === 3 && s2.length === 3 && [...l, ...s2].sort().join() === SIX.slice().sort().join(); });
+    if (JSON.stringify(k) !== JSON.stringify(k2) || k.length !== 14 || !splitOk || new Set(sum).size !== 5 || sum.some(t => ice.has(t)) || win.some(t => !ice.has(t)) || new Set(win).size !== 2 || k.some(r => !D.TRACKS.some(t => t.id === r.track))
+      || Z.clsRounds(id, 'super') !== 14 || SIX.some(c => Z.clsRounds(id, c) !== 7)) { calOk = false; bad('säsong: kalender ' + id + ' ' + JSON.stringify(k)); } }
   if (calOk) good();
-  const now = { day: 5 }, cal = Z.seasonCal('2026-12-07');
-  if (Z.roundOpen(cal[0], now) || !Z.roundOpen(cal[5], now) || Z.roundOpen(cal[6], now) || !Z.roundOpen(cal[2], { day: 4 })) bad('säsong: öppettider'); else good();
+  const cal = Z.seasonCal('2026-12-07'), O = (rd, day, h) => Z.roundOpen(rd, { day, h });
+  if (!O(cal[0], 0, 12) || !O(cal[0], 0, 17) || O(cal[0], 0, 11) || O(cal[0], 0, 18) || O(cal[1], 0, 17) || !O(cal[1], 0, 18) || !O(cal[1], 0, 23) || O(cal[0], 1, 13) || !O(cal[2], 1, 13)
+    || !Z.roundClosed(cal[0], { id: '2026-12-07', day: 0, h: 18 }, '2026-12-07') || Z.roundClosed(cal[1], { id: '2026-12-07', day: 0, h: 23 }, '2026-12-07') || !Z.roundClosed(cal[1], { id: '2026-12-07', day: 1, h: 0 }, '2026-12-07') || !Z.roundClosed(cal[13], { id: '2026-12-14', day: 0, h: 0 }, '2026-12-07')) bad('säsong: öppettider'); else good();
+  const NB = await import('../js/net.js');
+  if (NB.trophyPlaces([{ pos: 1 }, { pos: 1 }, { pos: 2 }, { pos: 6 }]).join() !== '1,2,3,6' || NB.trophyPlaces([{ pos: 6 }]).join() !== '6') bad('säsong: pokalplatser'); else good();
+  { const sb = Object.create(NB.SessionBoard.prototype); Object.assign(sb, { key: '2026-12-07-r1l', list: new Map(), onUpdate() { }, links: [] });
+    const E = (id, cls, pos, time, extra = {}) => ({ id, key: '2026-12-07-r1l', cls, name: id, pos, time, final: 'A', pts: 10, t: 1, sheet: { rounds: [{ r: 'alku', heats: [{ no: 1, ids: ['5', '<b>'], res: [['5', 'K', null, null], ['7', '', 61.2, 20.1]] }] }], who: { 5: 'A' }, me: '5' }, ...extra });
+    sb.recv(E('p1aaaaaaaa', 'super', 1, 250.5)); sb.recv(E('p2aaaaaaaa', 'super', 1, 248.0)); sb.recv(E('p3aaaaaaaa', 'super', 2, 240)); sb.recv(E('p4aaaaaaaa', 'lady', 1, 200)); sb.recv(E('p5aaaaaaaa', 'super', 1, 1, { key: 'annan' })); sb.recv(E('bad id!', 'super', 1, 1));
+    const R = sb.ranked('super'); clearTimeout(sb.ut);
+    if (R.map(e => e.id).join() !== 'p2aaaaaaaa,p1aaaaaaaa,p3aaaaaaaa' || /[<>]/.test(JSON.stringify(R[0].sheet)) || R[0].sheet.rounds[0].heats[0].res[0][2] !== null) bad('säsong: Data-tavlan ' + JSON.stringify(R.map(e => e.id))); else good(); }
   if (Z.prizeFor('super', 1) !== 10000 || Z.prizeFor('super', 2) !== 5000 || Z.prizeFor('super', 3) !== 1000 || Z.prizeFor('super', 4) !== 0 || Z.prizeFor('lady', 1) !== 1000 || Z.prizeFor('vetari', 2) !== 500 || Z.prizeFor('kardaani', 3) !== 100 || Z.prizeFor('junior', 4) !== 0) bad('säsong: prispengar'); else good();
   const sb = Object.create(N.SeasonBoard.prototype); Object.assign(sb, { season: '2026-12-07', list: new Map(), onUpdate() { }, links: [] });
   sb.recv({ id: 'p1aaaaaaaa', name: 'A', season: '2026-12-07', pts: { super: 40, vetari: 999 }, n: { super: 2, vetari: 1 }, t: 1 }); sb.recv({ id: 'p2aaaaaaaa', name: 'B', season: '2026-12-07', pts: { super: 50 }, n: { super: 3 }, t: 2 });
   sb.recv({ id: 'p3aaaaaaaa', name: 'C', season: '2026-11-30', pts: { super: 70 }, n: { super: 3 }, t: 3 }); sb.recv({ id: 'p4aaaaaaaa', name: 'D', season: '2026-12-07', pts: { super: 50 }, n: { super: 2 }, t: 5 });
   const st = sb.standings('super').map(e => e.name).join(''); clearTimeout(sb.ut);
   if (st !== 'DBA' || sb.standings('vetari').length) bad('säsong: topplistan ' + st); else good();
-  console.log('  ✓ vecka, kalender, öppettider, prispengar och poängställning');
+  console.log('  ✓ vecka, kalender (lördag/söndag, klasser), öppettider, pokalplatser, prispengar och poängställning');
 }
 // Skydd mot elak data från nätet: allt som kommer via mäklarna tvättas (js/net.js scrub/clean)
 {

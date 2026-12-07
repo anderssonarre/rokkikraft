@@ -96,13 +96,20 @@ export function evStart(arg, custom) {
   const cm = cc.cm || 0, opps = makeOpps(cc.perStart * cc.heats - 1, +li, diff, insp.cls, curve(spec()).hp + 500, cm, 'kar:' + L.id), O = {}; if (S.sponsor?.goal === 'beat' && opps[0] && !opps.some(o => o.name === S.sponsor.rival)) { opps[0].name = S.sponsor.rival; const rl = S.rosters?.['kar:' + L.id]; if (rl?.[0]) { rl[0].name = S.sponsor.rival; save(); } } // sponsorns rival är med // AI: 500 hk mer än du (spec-läge: en spec-nivå högre)
   const ents = [{ id: 'me', name: `${S.name || 'Du'}`, me: 1, kgHp: curve(cm ? specCar(cm) : spec()).kgHp, diff: 1 }];
   opps.forEach((o, i) => { const id = 'ai' + i; O[id] = { ...o, nid: id }; ents.push({ id, name: o.name, diff: o.diff, kgHp: curve(o.spec).kgHp / (o.powScale || 1) }); });
+  const nums = dayNums(ents, activeCar()?.num || 1); for (const id of Object.keys(O)) O[id].num = nums[id]; // samma startnummer i loppen och i Data
   U.ev = {
     li: +li, e, L, cls: insp.cls, rules, laps, O, cm, ch: newChamp({ perStart: cc.perStart, heats: cc.heats, laps, joker: rules.joker, trackLen: trk.len }, ents),
     dmg: cm ? 0 : Math.min(90, bodyOf(activeCar())?.dmg || 0), radLeak: false, exhaustLoose: false, parts: null, needKaatoInsp: false, hist: [], /* bilen kommer till tävlingen med de skador den har */
     cleanDay: true, protestUsed: false, arvat: 0, saleEligible: false, saleDone: false, saleMsg: '', feePaid: rules.fee, usedVoucher, over: null, last: null,
-    season: custom?.season || null, weather: custom?.weather, tod: custom?.tod,
+    season: custom?.season || null, weather: custom?.weather, tod: custom?.tod, nums, t0: Date.now(),
   };
   U.view = 'event';
+}
+// Startnummer för tävlingsdagen: den egna bilen har sitt nummer, datorförarna får ett fast nummer per namn
+function dayNums(ents, myNum) {
+  const out = { me: String(myNum) }, used = new Set([out.me]);
+  for (const e of ents) if (e.id !== 'me') { let h = 0; for (const ch of String(e.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; let n = 2 + h % 897; while (used.has(String(n))) n = n % 998 + 1; used.add(String(n)); out[e.id] = String(n); }
+  return out;
 }
 export function champCfg() { return S.settings.champ = { perStart: 6, heats: 4, diff: 75, ...(S.settings.champ || {}) }; }
 // Kör eller tittar på ett heat i mästerskapet
@@ -254,7 +261,7 @@ export function eventView() {
       <p class="dim">${ev.hist.map(x => `${x.stage} ${x.pos}:a${x.flag ? ' (' + x.flag + ')' : ''}`).join(' → ')}</p>`;
     if (ev.saleEligible && !ev.saleDone) h += `<div class="warnbox" style="margin:12px 0"><h3>🔨 Autojen myyntitilaisuus (850 €)</h3><p>Din bil omfattas av myyntivelvoite. Du har <b>${ev.arvat} st</b> egna lotter.</p><div class="row"><button class="btn small" data-act="ev-sale-run">🎲 Genomför lottdragningen</button><button class="btn small ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 €)</button></div></div>`;
     else if (ev.saleMsg) h += `<div class="okbox" style="margin:12px 0">${ev.saleMsg}</div>`;
-    h += `<div class="row"><button class="btn" data-act="ev-close" ${ev.saleEligible && !ev.saleDone ? 'disabled' : ''}>${ev.season ? 'Tillbaka till säsongen' : 'Tillbaka till karriären'}</button></div></section>`;
+    h += `<div class="row"><button class="btn" data-act="ev-close" ${ev.saleEligible && !ev.saleDone ? 'disabled' : ''}>${ev.season ? 'Tillbaka till säsongen' : 'Tillbaka till karriären'}</button><button class="btn ghost" data-act="data-ev">📊 Data</button></div></section>`;
     return h + historyPanel(ch);
   }
 

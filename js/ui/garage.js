@@ -5,7 +5,7 @@ import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, format
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
-import { U, acc, currentInsp, clsChips, drvNote, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
+import { U, acc, currentInsp, clsChips, drvNote, carNick, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
 import { xpLevel } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
@@ -249,7 +249,7 @@ function myCars() {
   return `<section class="panel"><span class="kick">DINA BILAR</span><h2>Mina bilar (${ids.length})</h2><p class="dim">Här står bilarna du äger. Fäll ut en bil för att se vilka delar den har. Nya bilar, motorer, växellådor och trimdelar köper du under Marknad.</p>
     <div class="ocars">${ids.map(id => {
       const cs = S.cars[id], c = carById(id), s = spec(id), kk = curve(s), act = id === S.active, nu = UPG.filter(u => cs.upg?.[u.id]).length;
-      return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${c.name}</b><small>${CLASSES[s.cls] || CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
+      return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${esc(cs.nick || c.name)}</b><small>${cs.nick ? c.name + ' · ' : ''}${CLASSES[s.cls] || CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
         ${act ? '<span class="oc-on">VALD</span>' : `<button class="btn small" data-act="car-pick" data-arg="${id}">Välj bil</button>`}</div>
         ${dd('parts:' + id, 'Delar i bilen', () => partsTable(id, s), { open: act, ico: '🔩', sub: `${esc(s.engName)} · ${nu} ${nu === 1 ? 'trimdel' : 'trimdelar'}` })}</div>`; }).join('')}</div></section>`;
 }
@@ -273,8 +273,9 @@ function garageTab() {
     const s2 = buildSpec(S.active, c2, cs.tune);
     pv = { s: s2, k: curve(s2), u: UPG.find(u => u.id === uid), lvl };
   }
-  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${car.name}</b><span>#${numStr} · ${insp.rules.name}</span></div></section>` + myCars() + `
-  <section class="panel g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${car.name}</h1>
+  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>` + myCars() + `
+  <section class="panel g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
+      <div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"><span class="dim">Varje bil har ett eget namn${S.team ? ` · Team ${esc(S.team)}` : ''}</span></div>
       <p class="dim">${car.tag}. ${ok ? '<b class="okb">✓ KATSASTETTU & GODKÄND FÖR ' + insp.rules.short.toUpperCase() + '</b>' : '<b class="nob">✗ EJ GODKÄND I BESIKTNINGEN</b>'}</p>
       ${!ok ? `<div class="warnbox" style="margin:8px 0">${insp.issues.map(x => `• ${x}`).join('<br>')}</div>` : ''}
       ${pv ? `<div class="pvbox">Förhandsvisar <b>${pv.u.levels[pv.lvl - 1].name}</b> <button class="btn small ghost" data-act="pv-off">Stäng</button></div>` : ''}

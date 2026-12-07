@@ -500,3 +500,28 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .nu-live { color: #ef4444; font-weight: 700; }
 .nu-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; margin-right: 6px; animation: nuPulse 1.2s ease-in-out infinite; vertical-align: middle; }
 @keyframes nuPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+/* Säsongen: dagar med lördags- och söndagstävling */
+.sas-day { margin: 14px 0 4px; } .sas-day h3 { margin: 0 0 6px; font-size: 1rem; } .sas-day h3 small { font-weight: 400; margin-left: 6px; }
+.sas-day.now h3 { color: var(--hi); } .sas-day.past { opacity: .72; }
+.sas-clss { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sas-cls { font: 600 .68rem var(--mono); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); opacity: .8; }
+.sas-cls.me { border-color: var(--hi); color: var(--hi); opacity: 1; } .sas-cls.no { text-decoration: line-through; opacity: .45; }
+/* Data: eräkaavio som kalkylark */
+.sheet { background: #fff; color: #000; font-family: Calibri, Carlito, Arial, sans-serif; padding: 16px 18px 22px; border-radius: 6px; overflow-x: auto; margin-bottom: 16px;
+  background-image: linear-gradient(#e4e4e4 1px, transparent 1px), linear-gradient(90deg, #e4e4e4 1px, transparent 1px); background-size: 41px 27px; }
+.sh-name { font-size: 1.25rem; margin: 2px 0 14px 4px; }
+.sh-banner { background: #f7ac72; border: 2px solid #000; min-height: 74px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.05rem; letter-spacing: .02em; margin-bottom: 18px; text-align: center; padding: 6px; }
+.sh-sec { margin: 16px 0 6px; }
+.sh-title { background: var(--cc); border: 1px solid #000; text-align: center; font-size: 1.05rem; padding: 3px 8px; }
+.sh-meta { display: flex; gap: 26px; font-size: .82rem; margin: 4px 2px 3px; } .sh-meta b { min-width: 70px; }
+.sh-heats { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.sh-heat .sh-hh { background: #d1d1d1; border: 1px solid #000; text-align: center; font-size: .82rem; padding: 2px 0; width: 82px; }
+.sh-heat table { border-collapse: collapse; } .sh-heat td { border: 1px solid #000; background: var(--cc); width: 40px; height: 25px; text-align: center; font-weight: 700; font-size: .84rem; padding: 0; color: #000; }
+.sh-heat td.fl { background: transparent; border: none; font-weight: 400; text-align: left; width: 34px; padding-left: 3px; font-size: .78rem; white-space: nowrap; }
+.sh-heat td.dnf, .sh-legend i.dnf { background: #f00; color: #fff; } .sh-heat td.pen { color: #e00; } .sh-legend i.pen { background: #fff; border-color: #e00; }
+.sh-heat td.fast, .sh-legend i.fast { background: #34a853; color: #fff; } .sh-heat td.me { box-shadow: inset 0 0 0 3px #1a5bd6; } .sh-legend i.me { box-shadow: inset 0 0 0 3px #1a5bd6; background: #fff; }
+.sh-res { border-collapse: collapse; width: 100%; margin-top: 6px; font-size: .86rem; background: #fff; } .sh-res th, .sh-res td { border: 1px solid #000; padding: 3px 7px; text-align: left; color: #000; } .sh-res th { background: #d1d1d1; } .sh-res tr.me td { background: #fff7c2; font-weight: 700; }
+.sh-driver { margin-top: 22px; border-top: 2px solid #000; padding-top: 8px; } .sh-dh { background: var(--cc); border: 1px solid #000; padding: 4px 8px; font-size: .9rem; }
+.sh-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: .78rem; } .sh-legend span { display: inline-flex; align-items: center; gap: 5px; } .sh-legend i { display: inline-block; width: 16px; height: 13px; border: 1px solid #000; }
+.sh-empty { color: #333; }
+@media print { body * { visibility: hidden !important; } .sheet, .sheet * { visibility: visible !important; } .sheet { position: absolute; left: 0; top: 0; width: 100%; border-radius: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

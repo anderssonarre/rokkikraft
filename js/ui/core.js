@@ -19,6 +19,8 @@ export const accC = {};
 export const acc = sp => { const k = JSON.stringify([sp.id, sp.engId, sp.mass, sp.tqS, sp.muF, sp.rw, sp.gears, sp.final, sp.drv]); return accC[k] ??= accel0100(sp); };
 export const spec = (id = S.active) => buildSpec(id, S.cars[id], S.cars[id]?.tune);
 export const stockSpec = id => buildSpec(id, { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, upg: {} }, defaultTune());
+// Bilens eget namn (Garage) och modellnamnet
+export const carNick = id => (S.cars[id]?.nick || '').trim();
 export const drvAge = () => S.settings.age ?? null, drvSex = () => S.settings.sex || null;
 export const clsBlock = cls => clsReq(cls, drvAge(), drvSex()); // null = får köras
 // Besiktning + förarkrav: en klass som föraren inte uppfyller (ålder/kön) gör att bilen inte får starta.
@@ -67,7 +69,7 @@ export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp 
 export const TABS = {
   play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler'], ['dag', '📅', 'Dagens utmaning', 'Samma bana, bil och väder för alla'], ['stad', '🏙️', 'Stadskörning', 'Fri körning med utmaningar som ger pengar'], ['nu', '📡', 'Race just nu', 'Allas lopp live i realtid'], ['live', '👁', 'Åskådare live', 'Titta på ett heat och flyg fritt runt banan']],
   garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle']]; },
-  sasong: () => [['sasong', '📆', 'Säsongen', 'Veckans deltävlingar'], ['sastab', '📊', 'Poängställning', 'Alla spelares poäng per klass'], ['pokaler', '🏆', 'Pokaler', `${(S.trophies || []).length} st i hyllan`]],
+  sasong: () => [['sasong', '📆', 'Säsongen', 'Lördag 12–18 · söndag 18–24 varje dag'], ['sastab', '📊', 'Poängställning', 'Alla spelares poäng per klass'], ['pokaler', '🏆', 'Pokaler', `${(S.trophies || []).length} st i hyllan`]],
   skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
 };
 export const tabBar = (group, cur) => { const T = TABS[group](); return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>`; };

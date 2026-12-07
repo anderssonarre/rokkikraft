@@ -76,7 +76,7 @@ const clean = r => !r.flag;
 
 // Går vidare till nästa omgång när alla heat i omgången är klara
 export function advance(st) {
-  if (st.heats.length) st.history.push({ round: st.round, letter: st.letter, heats: st.heats });
+  if (st.heats.length) st.history.push({ round: st.round, letter: st.letter, heats: st.heats, at: Date.now() }); // at = när omgången blev klar (Data-vyns klockslag)
   const P = st.cfg.perStart;
   if (st.round === 'alku') {
     for (const h of st.heats) { const q = h.res.filter(clean).slice(0, 2).map(r => r.id); st.semi.push(...q); st.ker.push(...h.res.filter(r => !q.includes(r.id)).map(r => r.id)); }
