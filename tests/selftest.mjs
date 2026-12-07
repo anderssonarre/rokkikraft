@@ -202,6 +202,10 @@ console.log('Utkörning, drivlina, straff och sladd');
       for (const sl of ex.slots) { chk(sl.tail, false); chk(sl.rev, true); }
       if (md < 0.15) bad(t.id + ': bilen nuddar ett tältben (' + md.toFixed(2) + ' m)'); else good(); }
     const g = k.locateFull(k.X[k.w(-3)], k.Z[k.w(-3)]); X.startForm(c, k, ex, 1, 3, { f: g.i + g.f, lat: 2 }); let backed = false, maxYaw = 0, hPrev = c.h;
+    // formationen kör bara på vägar, banan och depåplanen – aldrig över gräs, diken eller genom hus
+    { let off = 0, inHouse = 0; const o2 = {}; for (const p of c.exit.P) { k.heightAt(p.x, p.z, o2); const r = X.exitNear(ex, p.x, p.z); if (o2.d > 0.8 && !(r && r.d < X.EXIT.hw + 0.8)) off++; if ((k.buildings || []).some(b => Math.abs(p.x - b.x) < b.sx / 2 && Math.abs(p.z - b.z) < b.sz / 2)) inHouse++; }
+      if (off > 2 || inHouse) bad(t.id + `: formationen kör utanför vägen (${off * 0.5} m) eller genom hus (${inHouse})`); else good();
+      if (!ex.start) bad(t.id + ': ingen startväg från depån till startsträckan'); else good(); }
     for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) { X.stepExit([c], ex, 1 / 240); if (c.exit.rev) backed = true; if (c.exit.u < 20) maxYaw = Math.max(maxYaw, Math.abs(Math.atan2(Math.sin(c.h - hPrev), Math.cos(c.h - hPrev))) * 240); hPrev = c.h; }
     if (!backed || maxYaw > 1.5) bad(t.id + ': formationen backar inte mjukt ut ur tältet (gir ' + maxYaw.toFixed(2) + ' rad/s)'); else good();
     const [gx, gz] = k.point(g.i + g.f, 2); if (c.exit.phase !== 'parked' || Math.hypot(c.x - gx, c.z - gz) > 0.6) bad(t.id + ': formationen från depån når inte startrutan'); else good(); }

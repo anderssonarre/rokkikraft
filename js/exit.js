@@ -5,6 +5,8 @@
 // startsträckan till startrutorna (formationen). Banor kan ange var depån ligger (data.js: paddock), annars letar koden
 // upp en ledig plats bakom startområdet på banans utsida. Allt kontrolleras mot andra banpartier, byggnader och flaggposter.
 
+import { START_AUTO } from './startvagar.js';
+
 export const EXIT = { hw: 2.6, step: 0.5, vTurn: 6.2, vRoad: 8.5, vField: 5, vSlot: 2.2, vForm: 9, vRev: 1.7, aBrake: 6.5, aHard: 11, aStop: 2.8, aGo: 2.4, aLat: 3.2, gap: 7.5, dwell: 2.8, dwellClean: 1.0, slotW: 14, rowOff: 6.5,
   turnR: 5.2, portIn: 3.4, portC: 6.8, cusp: 0.7 }; // depåplatsen: svängradie in under tältet, tältets framkant (rak bit före den) och tältets mitt, från gångens mitt
 
@@ -89,9 +91,11 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
       if (Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1))) > 0.5) return null; } // inga tvära knyckar
     return { pts: pts.slice(1), es, E };
   };
+  // färdig väg: egen startväg om banan saknar en ritad (från depåvägen in på startsträckan bakom startrutorna), sedan flyttas hus ur vägen
+  const done = ex => { if (ex.field && !ex.start) { ex.start = autoStart(trk, ex, bdTrack, blocked); ex.startWhy = autoStart.why; } clearBuildings(trk, ex, bdAt); return ex; };
   // Banans egen returväg och depåplan, spårade ur flygbilden: exit = vägen från banan (efter mål) genom U-svängen,
   // förbi mållinjen och fram till depåplanens kant; field = planen (mitt, vinkel, längd, bredd)
-  if (hint.exit && hint.field) { const ex = fromHint(trk, hint, { f0, i0, T0, N0, O, out, H, V, yAt }); if (ex) return ex; }
+  if (hint.exit && hint.field) { const ex = fromHint(trk, hint, { f0, i0, T0, N0, O, out, H, V, yAt }); if (ex) return done(ex); }
   const tries = [];
   if (hint.back != null) tries.push({ back: hint.back, lat: hint.lat, ang: hint.ang || 0, L: hint.L || 70, W: hint.W || 40, vias: (hint.via || []).map(([b, l]) => frame(b, l)) });
   for (const [L, W] of [[70, 56], [64, 46], [58, 44]]) for (const back of [85, 110, 65, 140, 50, 170, 30, 200]) for (const lat of [34, 46, 60, 78, 100]) for (const ang of [0, Math.PI / 2]) tries.push({ back, lat, ang, L, W, vias: [] });
@@ -101,7 +105,7 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
       if (side !== out && t === tries[0] && hint.back != null) continue; // banans egen depå gäller bara på den angivna sidan
       const c = frame(t.back, side === out ? t.lat : -t.lat), F = fieldAt(c, Math.atan2(-T0.z, -T0.x) + t.ang, t.L, t.W);
       if (!fieldOk(F)) continue; const rt = roadTo(rb, F, t.vias); if (!rt) continue;
-      return finish(trk, rb, F, rt, yAt);
+      return done(finish(trk, rb, F, rt, yAt));
     }
     // ingen plats för en depåplan: vägen slutar en bit efter funktionären som förut
     const tail = []; for (let k = 1; k <= 50; k++) { const [x, z] = trk.point(f0 - k * EXIT.step / ds, side * rb.D); if (bdAt(x, z) < H + 1.5 || blocked(x, z)) break; tail.push({ x, z }); }
@@ -123,6 +127,7 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
   let iOff = -1, bo = 1e9; const hw0 = trk.hwAt(i0);
   for (let k = iTurn; k < P.length; k++) { const dx = P[k].x - O.x, dz = P[k].z - O.z, al = Math.abs(dx * T0.x + dz * T0.z), lat = Math.abs(dx * N0.x + dz * N0.z); if (lat > hw0 + 4 && lat < 75 && al + 0.15 * lat < bo) { bo = al + 0.15 * lat; iOff = k; } }
   if (iOff < 0 || bo > 35) iOff = Math.min(P.length - 1, iTurn + 20);
+  { const cP = cumOf(P), lim = cP[P.length - 1] - 22; while (iOff > iTurn + 4 && cP[iOff] > lim) iOff--; } // funktionären står en bit före planen: bilen hinner rätta upp sig innan den svänger in
   const po = P[iOff], pn = P[Math.min(P.length - 1, iOff + 1)], pp = P[Math.max(0, iOff - 1)], tx = pn.x - pp.x, tz = pn.z - pp.z, tl = Math.hypot(tx, tz) || 1;
   // utåt = bort från banan
   let nx = -tz / tl, nz = tx / tl; if ((po.x - O.x) * nx + (po.z - O.z) * nz < 0) { nx = -nx; nz = -nz; }
@@ -149,6 +154,107 @@ function startRoad(trk, F, S0) {
     let y = fy + (ty - fy) * t; y += (raw - y) * ss(1 - off / 10); P[k].y = y; }
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
   return { pts: P, cum, L: Lp, box: [x0 - 9, x1 + 9, z0 - 9, z1 + 9] };
+}
+
+// Startvägen när banan inte har en ritad: en egen väg som tar av från depåvägen och svänger in på banan BAKOM startrutorna,
+// snett framåt i färdriktningen (som en påfart). Bilarna kör sedan banan fram till sina rutor – ingen kör över gräs, diken
+// eller andra banpartier. Alla avtag längs depåvägen och påfarter 20–110 m bakom startlinjen provas; kortaste och
+// rakaste vägen som håller sig fri från banan, lisälenkkin, depåvägen, planen, husen och flaggposterna vinner.
+const GRID_FREE = 10; // påfarten minst 10 m bakom bilens startruta (bilen hinner räta upp sig på banan)
+export const startAutoOf = ex => ex?.start?.auto ? { kB: ex.start.kB, m: ex.start.mBack, side: ex.start.side, p: ex.start.pts.filter((_, k, a) => k % 4 === 0 || k === a.length - 1).map(p => [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100]) } : null;
+function autoStart(trk, ex, bdTrack, blocked) {
+  // förberäknad (js/startvagar.js, tools/startvagar.mjs) om den passar banans depåväg – annars söks den fram här (tar en stund)
+  const pre = !globalThis.EXIT_NOCACHE && START_AUTO[trk.id], P0 = ex.pts;
+  const F0 = ex.field, G0 = F0 && { x: F0.x - F0.ux * F0.es * (F0.L / 2 + 2), z: F0.z - F0.uz * F0.es * (F0.L / 2 + 2) }, B0 = pre && (pre.kB < 0 ? G0 : P0[pre.kB]);
+  if (pre && B0 && pre.kB < P0.length && Math.hypot(B0.x - pre.p[0][0], B0.z - pre.p[0][1]) < 0.6) {
+    const Q = smoothPath(spline(pre.p.map(([x, z]) => ({ x, z }))), 4); Q[0] = { x: B0.x, z: B0.z };
+    return startOut(trk, ex, { Q, kB: pre.kB, sm: trk.n - pre.m / trk.ds, m: pre.m, side: pre.side });
+  }
+  const r = searchStart(trk, ex, bdTrack, blocked); return r ? startOut(trk, ex, r) : null;
+}
+function searchStart(trk, ex, bdTrack, blocked) {
+  const P = ex.pts, n = P.length, cum = ex.cum, H = EXIT.hw, F = ex.field, J = trk.joker, ds = trk.ds, N = trk.n, why = autoStart.why = {};
+  const inField = (x, z, m) => { const dx = x - F.x, dz = z - F.z; return Math.abs(dx * F.ux + dz * F.uz) < F.L / 2 + m && Math.abs(dx * F.vx + dz * F.vz) < F.W / 2 + m; };
+  const jk = J?.JX ? [Math.round(J.iOf(0)), Math.round(J.iOf(J.JM - 1))] : [];
+  const nearJ = (x, z) => { if (!J?.JX) return false; for (let k = 1; k < J.JM - 1; k++) if (Math.hypot(J.JX[k] - x, J.JZ[k] - z) < J.w / 2 + H + 0.8) return true; return false; };
+  const sDist = (a, b) => { const d = ((a - b) % N + N) % N; return Math.min(d, N - d) * ds; };
+  const no = r => { why[r] = (why[r] || 0) + 1; why.last = r; return false; }, dbg = autoStart.dbg = [];
+  const iTurn = Math.round(ex.gTurn / EXIT.step), rough = []; for (let k = 0; k < n; k += 6) rough.push(k);
+  // alla kombinationer av påfart och avtag; prövas i ordning efter en undre gräns för kostnaden (bäst först)
+  const C = [];
+  for (let m = 20; m <= 110; m += 4) {
+    const sm = N - m / ds; if (jk.some(j => sDist(sm, j) < 8)) continue;
+    const im = trk.w(Math.round(sm)), Tm = { x: trk.TX[im], z: trk.TZ[im] }, Nm = { x: trk.NX[im], z: trk.NZ[im] }, hw = trk.hwAt(im);
+    for (const side of [1, -1]) {
+      const [mx, mz] = trk.point(sm, side * (hw - 1.2));
+      if (J?.JX) { let dj = 1e9; for (let k = 0; k < J.JM; k += 2) dj = Math.min(dj, Math.hypot(J.JX[k] - mx, J.JZ[k] - mz)); if (dj < J.w / 2 + H + 6) { no('joker'); continue; } }
+      // påfartens vinkel mot banan: flack påfart eller en vanlig korsning (upp till ca 70°)
+      for (const ang of [0.35, 0.55, 0.2, 0.9, 1.25]) { const dM = { x: Tm.x * Math.cos(ang) - Nm.x * side * Math.sin(ang), z: Tm.z * Math.cos(ang) - Nm.z * side * Math.sin(ang) };
+        for (let kB = n - 1; kB >= -1; kB = kB === -1 ? -2 : kB - 8 > iTurn + 12 ? kB - 8 : -1) { // -1 = egen grind i depåplanens andra ände
+          let B, dB; if (kB < 0) { const q = -F.es; B = { x: F.x + F.ux * q * (F.L / 2 + 2), z: F.z + F.uz * q * (F.L / 2 + 2) }; dB = { x: F.ux * q, z: F.uz * q }; }
+          else { B = P[kB]; const a = P[Math.max(0, kB - 2)], b = P[Math.min(n - 1, kB + 2)], tl = Math.hypot(a.x - b.x, a.z - b.z) || 1; dB = { x: (a.x - b.x) / tl, z: (a.z - b.z) / tl }; }
+          const D = Math.hypot(mx - B.x, mz - B.z); if (D < 15 || D > 240) continue;
+          const toM = { x: (mx - B.x) / D, z: (mz - B.z) / D }, road = kB < 0 ? 0 : cum[n - 1] - cum[kB], pen = Math.max(0, 46 - m) * 2.6 + ({ 0.35: 0, 0.55: 4, 0.2: 4, 0.9: 10, 1.25: 18 })[ang] + (side === ex.side ? 0 : 6);
+          if (toM.x * dM.x + toM.z * dM.z >= 0.1) C.push({ lb: road + D + pen + 10 * Math.acos(Math.max(-1, Math.min(1, toM.x * dB.x + toM.z * dB.z))), m, sm, side, ang, mx, mz, dM, kB, B, dB, D, road, pen });
+          else if (ang === 0.35) for (const u of [12, 20, 30]) for (const r of [9, 11, 14]) { // depån ligger framför startrutorna: vägen går förbi dem utanför banan och vänder i en ögla in mot påfarten
+            const sa = sm - u / ds, ia = trk.w(Math.round(sa)), ha = trk.hwAt(ia), Ta = { x: trk.TX[ia], z: trk.TZ[ia] }, Na = { x: trk.NX[ia] * side, z: trk.NZ[ia] * side }, [cx, cz] = trk.point(sa, side * (ha + 2 + r));
+            const U = []; for (let q = 0; q <= Math.ceil(Math.PI * r / EXIT.step); q++) { const th = Math.PI * q / Math.ceil(Math.PI * r / EXIT.step); U.push({ x: cx + Na.x * r * Math.cos(th) - Ta.x * r * Math.sin(th), z: cz + Na.z * r * Math.cos(th) - Ta.z * r * Math.sin(th) }); }
+            const U0 = U[0], D1 = Math.hypot(U0.x - B.x, U0.z - B.z); if (D1 < 10) continue;
+            C.push({ lb: road + D1 + Math.PI * r + u + pen + 18 * Math.PI, m, sm, side, ang, mx, mz, dM, kB, B, dB, D: D1, road, U, Ta, pen }); }
+        }
+      }
+    }
+  }
+  C.sort((a, b) => a.lb - b.lb);
+  let best = null, tried = 0;
+  for (const cd of C) {
+    if (best && cd.lb >= best.cost) break; if (++tried > 6000) break;
+    const { B, dB, mx, mz, dM, D, kB, sm } = cd;
+    // Hermite-kurva mellan två punkter med givna riktningar (tangentlängd k × avståndet)
+    const herm = (A, dA, Z, dZ, k, out) => { const d = Math.hypot(Z.x - A.x, Z.z - A.z), L0 = d * k, M = Math.max(8, Math.ceil(d * 1.4 / EXIT.step));
+      for (let q = out.length ? 1 : 0; q <= M; q++) { const t = q / M, t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+        out.push({ x: h00 * A.x + h10 * L0 * dA.x + h01 * Z.x + h11 * L0 * dZ.x, z: h00 * A.z + h10 * L0 * dA.z + h01 * Z.z + h11 * L0 * dZ.z }); } return out; };
+    const Mp = { x: mx, z: mz }, Z0 = cd.U ? cd.U[0] : Mp, dZ = cd.U ? { x: -cd.Ta.x, z: -cd.Ta.z } : dM, dj = { x: (Z0.x - B.x) / cd.D, z: (Z0.z - B.z) / cd.D }, jA = Math.acos(Math.max(-1, Math.min(1, dj.x * dB.x + dj.z * dB.z)));
+    for (const [d1, kk] of [[dB, 0.5], [dB, 0.8], [dB, 1.1], ...(jA < 1.75 ? [[dj, 0.4], [dj, 0.7]] : [])]) { // fortsätter längs depåvägen eller tar av i en korsning
+      const Q = herm(B, d1, Z0, dZ, kk, []); if (cd.U) { for (const p of cd.U.slice(1)) Q.push(p); herm(cd.U[cd.U.length - 1], cd.Ta, Mp, dM, 0.5, Q); }
+      const c = cumOf(Q), L = c[c.length - 1]; let ok = true, turn = 0, kmax = 0;
+      // billigaste kontrollerna först: krökning, sedan hus, bana, plan och depåvägen
+      for (let q = 4; q < Q.length - 4 && ok; q++) { const u = Q[q - 4], p = Q[q], v = Q[q + 4], d1 = Math.atan2(p.z - u.z, p.x - u.x), d2 = Math.atan2(v.z - p.z, v.x - p.x), da = Math.abs(Math.atan2(Math.sin(d2 - d1), Math.cos(d2 - d1)));
+        const kap = da / Math.max(0.5, c[q + 4] - c[q - 4]) * 2; if (kap > 1 / 6.5) ok = no('kurva'); kmax = Math.max(kmax, kap); if (q % 4 === 0) turn += da; }
+      if (!ok) { if (globalThis.EXIT_DEBUG && dbg.length < 3000 && (!globalThis.EXIT_DEBUG_U || cd.U)) dbg.push({ Q, r: why.last, U: !!cd.U, m: cd.m }); continue; } const cost = cd.road + L + 18 * turn + cd.pen + (d1 === dB ? 0 : 18 * jA) + 840 * Math.max(0, kmax - 1 / 14); if (best && cost >= best.cost) continue;
+      let hus = 0; // ett hus i vägen flyttas undan efteråt (clearBuildings) – går men kostar; flaggposterna står kvar
+      for (let q = 0; q < Q.length && ok; q += 2) { const p = Q[q], toEnd = L - c[q];
+        if ((trk.posts || []).some(o => Math.hypot(p.x - o.x, p.z - o.z) < 2.5 + 1.6)) ok = no('post');
+        else if (!hus && blocked(p.x, p.z, 1.6)) hus = 1;
+        else if (toEnd > 3 && bdTrack(p.x, p.z) < H + 1.2) { const l = trk.locateFull(p.x, p.z), ahead = (((sm - l.i - l.f) % N) + N) % N * ds; // nära banan bara längs påfartens egen bit (bredvid banan, strax före påfarten)
+          if (!(ahead < 44 || ahead > N * ds - 4) || Math.sign(l.lat) !== cd.side || Math.abs(l.lat) < trk.hwAt(l.i) - 1.5) ok = no('bana'); else if (nearJ(p.x, p.z)) ok = no('joker'); }
+        else if (c[q] > 12 && inField(p.x, p.z, 2)) ok = no('plan');
+        if (ok && q % 6 === 0 && c[q] > 12) for (const k of rough) { if (kB >= 0 && Math.abs(cum[k] - cum[kB]) < 18) continue; if (Math.hypot(P[k].x - p.x, P[k].z - p.z) < 2 * H + 1.5) { ok = no('depåväg'); break; } } }
+      if (!ok) { if (globalThis.EXIT_DEBUG && dbg.length < 3000 && (!globalThis.EXIT_DEBUG_U || cd.U)) dbg.push({ Q, r: why.last, U: !!cd.U, m: cd.m }); continue; }
+      if (hus && best && cost + 25 >= best.cost) continue;
+      best = { cost: cost + 25 * hus, Q, kB, gate: kB < 0 ? B : null, m: cd.m, sm, side: cd.side, M: { x: mx, z: mz } };
+    }
+  }
+  why.tried = tried; why.cands = C.length;
+  return best;
+}
+// höjd: från depåvägens höjd vid avtaget mjukt till banans höjd vid påfarten (närmast banan exakt banans höjd)
+function startOut(trk, ex, best) {
+  if (best.kB < 0) { const F = ex.field; F.es2 = -F.es; F.E2 = { x: F.x + F.ux * F.es2 * (F.L / 2 + 2), z: F.z + F.uz * F.es2 * (F.L / 2 + 2) }; ex.slots = makeSlots(F); best.Q[0] = { x: F.E2.x, z: F.E2.z }; }
+  const P = ex.pts, Q = best.Q, c = cumOf(Q), L = c[c.length - 1], yB = best.kB < 0 ? ex.field.y : P[best.kB].y, yM = trk.yAt ? trk.yAt(best.sm) : 0;
+  for (let k = 0; k < Q.length; k++) { const lk = trk.locateFull(Q[k].x, Q[k].z), raw = trk.yAt ? trk.yAt(lk.i + lk.f) : 0, off = Math.abs(lk.lat) - trk.hwAt(lk.i); let y = yB + (yM - yB) * ss(c[k] / L); y += (raw - y) * ss(1 - off / 8); Q[k].y = y; }
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of Q) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  return { pts: Q, cum: c, L, box: [x0 - 9, x1 + 9, z0 - 9, z1 + 9], auto: true, kB: best.kB, sm: best.sm, mBack: best.m, side: best.side };
+}
+// Hus som står i vägen för depåvägen, startvägen eller depåplanen flyttas kortaste möjliga sträcka åt sidan (annars tas de bort)
+function clearBuildings(trk, ex, bdAt) {
+  if (!trk.buildings?.length) return; const B = trk.buildings = trk.buildings.map(b => ({ ...b }));
+  const hits = (b, x, z, m) => { for (let u = -0.5; u <= 0.5; u += 0.125) for (let v = -0.5; v <= 0.5; v += 0.125) { const px = x + u * (b.sx + 2 * m), pz = z + v * (b.sz + 2 * m), r = exitNear(ex, px, pz); if (r && r.d < EXIT.hw + 0.3) return true; } return false; };
+  const free = (b, x, z, others) => !hits(b, x, z, 2.5) && bdAt(x, z) > Math.max(b.sx, b.sz) / 2 + 6 && !others.some(o => Math.abs(x - o.x) < (b.sx + o.sx) / 2 + 2 && Math.abs(z - o.z) < (b.sz + o.sz) / 2 + 2)
+    && !(trk.posts || []).some(p => Math.abs(x - p.x) < b.sx / 2 + 4 && Math.abs(z - p.z) < b.sz / 2 + 4);
+  for (let i = 0; i < B.length; i++) { const b = B[i]; if (!hits(b, b.x, b.z, 1)) continue; const others = B.filter(o => o !== b); let to = null;
+    for (let d = 2; d <= 60 && !to; d += 2) for (let a = 0; a < 24; a++) { const x = b.x + Math.cos(a / 24 * 2 * Math.PI) * d, z = b.z + Math.sin(a / 24 * 2 * Math.PI) * d; if (free(b, x, z, others)) { to = { x, z }; break; } }
+    if (to) { b.x = to.x; b.z = to.z; } else { B.splice(i, 1); i--; } }
 }
 
 function finish(trk, rb, F, rt, yAt) {
@@ -250,7 +356,7 @@ function alignTo(P, i0, i1, A, d, L, atEnd) { const n = Math.hypot(d.x, d.z) || 
   for (let q = 0; q <= i1 - i0; q++) { const k = atEnd ? i1 - q : i0 + q, p = P[k]; if (q) { const o = P[atEnd ? k + 1 : k - 1]; acc += Math.hypot(p.x - o.x, p.z - o.z); } if (acc > L) break;
     const t = (p.x - A.x) * dx + (p.z - A.z) * dz, w = ss(1 - acc / L); P[k] = { x: p.x + (A.x + dx * t - p.x) * w, z: p.z + (A.z + dz * t - p.z) * w }; } }
 function mkPath(c, P, vmax, extra) {
-  const cum = cumOf(P), Vb = speedProfile(P, cum, vmax, extra.kPre || 0), h0 = along(P, cum, 0)[2];
+  const cum = cumOf(P), Vb = speedProfile(P, cum, vmax, extra.kPre || 0), a0 = along(P, cum, 0), a1 = along(P, cum, 1.2), h0 = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]); // samma riktning som stepExit räknar fram (±1,2 m)
   c.exit = { P, cum, Vb, u: 0, v: Math.max(0, Math.hypot(c.vx || 0, c.vy || 0)), phase: 'drive', hOff: Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0)), t: 0, ...extra };
   return true;
 }
@@ -278,6 +384,7 @@ export function startExit(c, trk, ex, order, slot = null) {
 export function startForm(c, trk, ex, order, slot, grid) {
   const S = ex.slots[slot]; if (!S) return false;
   if (ex.start && S.rev2) return startFormRoad(c, trk, ex, order, slot, grid);
+  if (ex.start?.auto) return startFormAuto(c, trk, ex, order, slot, grid);
   // först backar bilen ut ur tältet in i gången (stannar), sedan kör den framåt mot infarten
   const P = S.rev.map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vRev), nRev = P.length; vmax[nRev - 1] = 0;
   for (const p of S.out.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
@@ -297,10 +404,33 @@ export function startForm(c, trk, ex, order, slot, grid) {
   mkPath(c, P2, v2, { order, kind: 'form', slot, v: 0 }); const E = c.exit; E.revL = E.cum[nRev - 1];
   // för riktningen under backningen: backningsbiten förlängd rakt ut förbi vändpunkten (annars släpar riktningen i slutet av svängen)
   { const a = P[nRev - 2], b = P[nRev - 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; E.hFwd = Math.atan2(o1.z - o0.z, o1.x - o0.x); E.PR = P.slice(0, nRev); for (let q = 1; q <= 4; q++) E.PR.push({ x: b.x + (b.x - a.x) / L * q * 0.5, z: b.z + (b.z - a.z) / L * q * 0.5 }); E.cumR = cumOf(E.PR); }
-  const h0 = along(E.P, E.cum, 0)[2] + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0)); // bilen står med nosen in i tältet och backar ut
+  { const a = along(E.P, E.cum, E.revL), b = along(E.P, E.cum, E.revL + 1.2); E.hFwd = Math.atan2(b[1] - a[1], b[0] - a[0]); }
+  const r0 = along(E.PR || E.P, E.cumR || E.cum, 0), r1 = along(E.PR || E.P, E.cumR || E.cum, 1.2), h0 = Math.atan2(r1[1] - r0[1], r1[0] - r0[0]) + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0)); // bilen står med nosen in i tältet och backar ut
   return true;
 }
 
+// Formationen med den automatiska startvägen: backar ut ur tältet, kör gången till infarten, depåvägen tillbaka till avtaget,
+// startvägen in på banan bakom startrutorna och sedan banan rakt fram till startrutan (sidoläget glider jämnt över)
+function startFormAuto(c, trk, ex, order, slot, grid) {
+  const S = ex.slots[slot], R = ex.pts, SR = ex.start, P = S.rev.map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vRev), nRev = P.length; vmax[nRev - 1] = 0;
+  const e = SR.pts[SR.pts.length - 1], l = trk.locateFull(e.x, e.z), s0 = l.i + l.f, dS = ((grid.f - s0) % trk.n + trk.n) % trk.n, L = dS * trk.ds;
+  if (L < GRID_FREE || L > 160) return false; // startrutan ligger bakom påfarten: ingen väg dit (formationen körs då utan depån)
+  for (const p of S.out.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
+  for (let k = R.length - 2; k > SR.kB; k--) { P.push({ x: R[k].x, z: R[k].z }); vmax.push(EXIT.vRoad); }
+  for (const p of SR.pts) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vForm); }
+  const lat0 = Math.max(-trk.hwAt(l.i) + 1.6, Math.min(trk.hwAt(l.i) - 1.6, l.lat)), V = [];
+  for (let m = 5; m < L - 9; m += 3) { const t = ss((m - 2) / Math.max(4, L - 14)); V.push(trk.point(s0 + m / trk.ds, lat0 + (grid.lat - lat0) * t)); }
+  const [bx, bz] = trk.point(grid.f - 9 / trk.ds, grid.lat), [gx, gz] = trk.point(grid.f, grid.lat);
+  const tail = spline([e, ...V.map(([x, z]) => ({ x, z })), { x: bx, z: bz }, { x: gx, z: gz }]);
+  for (const p of tail.slice(1)) { P.push(p); vmax.push(EXIT.vForm); }
+  for (let q = Math.max(0, P.length - 10); q < P.length; q++) vmax[q] = 3;
+  const [P2, v2] = smoothFrom(P, vmax, nRev - 1, 24), o0 = S.out[0], o1 = S.out[1]; alignTo(P2, nRev - 1, P2.length - 1, o0, { x: o1.x - o0.x, z: o1.z - o0.z }, 9, false);
+  mkPath(c, P2, v2, { order, kind: 'form', slot, v: 0 }); const E = c.exit; E.revL = E.cum[nRev - 1];
+  { const a = P[nRev - 2], b = P[nRev - 1], Lr = Math.hypot(b.x - a.x, b.z - a.z) || 1; E.hFwd = Math.atan2(o1.z - o0.z, o1.x - o0.x); E.PR = P.slice(0, nRev); for (let q = 1; q <= 4; q++) E.PR.push({ x: b.x + (b.x - a.x) / Lr * q * 0.5, z: b.z + (b.z - a.z) / Lr * q * 0.5 }); E.cumR = cumOf(E.PR); }
+  { const a = along(E.P, E.cum, E.revL), b = along(E.P, E.cum, E.revL + 1.2); E.hFwd = Math.atan2(b[1] - a[1], b[0] - a[0]); } // vändpunkten: backningen landar exakt i riktningen framåt (ingen knyck)
+  const r0 = along(E.PR || E.P, E.cumR || E.cum, 0), r1 = along(E.PR || E.P, E.cumR || E.cum, 1.2), h0 = Math.atan2(r1[1] - r0[1], r1[0] - r0[0]) + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0));
+  return true;
+}
 // Formationen på en bana med egen startväg: backar ut mot planens andra ände, kör ut genom grinden, startvägen ner till banan
 // och sedan längs banan fram till startrutan
 function startFormRoad(c, trk, ex, order, slot, grid) {
@@ -309,6 +439,7 @@ function startFormRoad(c, trk, ex, order, slot, grid) {
   for (const p of R.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vForm); }
   // från startvägens slut längs banan: sidoläget glider över till startrutans
   const e = R[R.length - 1], l = trk.locateFull(e.x, e.z), s0 = l.i + l.f, dS = ((grid.f - s0) % trk.n + trk.n) % trk.n, L = dS * trk.ds, lat0 = Math.max(-trk.hwAt(l.i) + 2, Math.min(trk.hwAt(l.i) - 2, l.lat));
+  if (ex.start.auto && (L < GRID_FREE || L > 160)) return false;
   const V = []; for (let m = 6; m < L - 9; m += 4) { const t = m / L; V.push(trk.point(s0 + dS * t, lat0 + (grid.lat - lat0) * ss(t))); }
   const [bx, bz] = trk.point(grid.f - 9 / trk.ds, grid.lat), [gx, gz] = trk.point(grid.f, grid.lat);
   const tail = spline([e, ...V.map(([x, z]) => ({ x, z })), { x: bx, z: bz }, { x: gx, z: gz }]);
@@ -317,7 +448,8 @@ function startFormRoad(c, trk, ex, order, slot, grid) {
   const [P2, v2] = smoothFrom(P, vmax, nRev - 1, 40), o0 = S.out2[0], o1 = S.out2[1]; alignTo(P2, nRev - 1, P2.length - 1, o0, { x: o1.x - o0.x, z: o1.z - o0.z }, 9, false);
   mkPath(c, P2, v2, { order, kind: 'form', slot, v: 0 }); const E = c.exit; E.revL = E.cum[nRev - 1];
   { const a = P[nRev - 2], b = P[nRev - 1], Lr = Math.hypot(b.x - a.x, b.z - a.z) || 1; E.hFwd = Math.atan2(o1.z - o0.z, o1.x - o0.x); E.PR = P.slice(0, nRev); for (let q = 1; q <= 4; q++) E.PR.push({ x: b.x + (b.x - a.x) / Lr * q * 0.5, z: b.z + (b.z - a.z) / Lr * q * 0.5 }); E.cumR = cumOf(E.PR); }
-  const h0 = along(E.P, E.cum, 0)[2] + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0));
+  { const a = along(E.P, E.cum, E.revL), b = along(E.P, E.cum, E.revL + 1.2); E.hFwd = Math.atan2(b[1] - a[1], b[0] - a[0]); } // vändpunkten: backningen landar exakt i riktningen framåt (ingen knyck)
+  const r0 = along(E.PR || E.P, E.cumR || E.cum, 0), r1 = along(E.PR || E.P, E.cumR || E.cum, 1.2), h0 = Math.atan2(r1[1] - r0[1], r1[0] - r0[0]) + Math.PI; E.hOff = Math.atan2(Math.sin(c.h - h0), Math.cos(c.h - h0));
   return true;
 }
 
@@ -357,3 +489,4 @@ export function stepExit(cars, ex, dt) {
   }
   return ev;
 }
+export const autoStartDbg = () => autoStart.dbg;
