@@ -1,5 +1,5 @@
 {
- "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem).",
+ "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem). zBack = material som ligger i samma plan som lacken och ska skjutas bakåt (annars blinkar de igenom som prickar).",
  "cars": {
   "mazda626": {
    "file": "mazda626_gf.glb",
@@ -180,7 +180,8 @@
    "name": "BMW 116",
    "source": "Uppladdad av spelaren (Sketchfab: Peter Stephan, CC-BY-4.0)",
    "paintMat": "BODY",
-   "flip": true
+   "flip": true,
+   "zBack": ["black_1"]
   },
   "bmw_e30": {
    "file": "bmw_e30.glb",

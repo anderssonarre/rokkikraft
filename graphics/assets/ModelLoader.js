@@ -34,9 +34,22 @@ export async function parseGlb(buf) { const l = await gltfLoader(); return new P
 // Körs en gång per inläst modell (källscenen delas av alla bilar med samma fil): hittar hjulen (på nodnamn, annars
 // där karossen når marken fram och bak), tar bort hjulens trianglar och sparar var hjulen satt. applyVehicleModel
 // flyttar sedan spelets egna hjul dit, så att det aldrig blir två hjul på varandra.
+// Trianglar vars lindning pekar åt motsatt håll mot hörnens normaler: med dubbelsidigt material vänder three.js normalen
+// på baksidan, så de ytorna skuggas som om de pekade in i bilen och syns som svarta fläckar i lacken (t.ex. BMW 116).
+// Lindningen vänds så att den stämmer med normalerna.
+function fixWinding(geo) {
+  const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index; if (!P || !N || !I || geo.userData.wound) return 0; geo.userData.wound = 1;
+  const a = I.array; let n = 0;
+  for (let t = 0; t + 2 < a.length; t += 3) { const i0 = a[t], i1 = a[t + 1], i2 = a[t + 2];
+    const ux = P.getX(i1) - P.getX(i0), uy = P.getY(i1) - P.getY(i0), uz = P.getZ(i1) - P.getZ(i0), vx = P.getX(i2) - P.getX(i0), vy = P.getY(i2) - P.getY(i0), vz = P.getZ(i2) - P.getZ(i0);
+    const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx, nx = N.getX(i0) + N.getX(i1) + N.getX(i2), ny = N.getY(i0) + N.getY(i1) + N.getY(i2), nz = N.getZ(i0) + N.getZ(i1) + N.getZ(i2);
+    if (fx * nx + fy * ny + fz * nz < 0) { a[t + 1] = i2; a[t + 2] = i1; n++; } }
+  if (n) I.needsUpdate = true; return n;
+}
 function prepModel(scene, o) {
   if (scene.userData.fit) return scene.userData.fit;
   const THREE = T(); scene.updateMatrixWorld(true);
+  scene.traverse(m => { if (m.isMesh && m.geometry && [].concat(m.material).some(mt => mt?.side === THREE.DoubleSide)) fixWinding(m.geometry); });
   let b0 = new THREE.Box3().setFromObject(scene), s0 = b0.getSize(new THREE.Vector3());
   const rot = (s0.z > s0.x ? Math.PI / 2 : 0) + (o.rot || 0) * Math.PI / 2 + (o.flip ? Math.PI : 0), RM = new THREE.Matrix4().makeRotationY(rot);
   const meshes = []; scene.traverse(m => { if (m.isMesh && m.geometry?.attributes?.position) meshes.push(m); });
@@ -295,6 +308,10 @@ export async function applyVehicleModel(G, modelId, paint) {
   if (!o.paint && F.tint) root.traverse(m => { if (!m.isMesh || m.userData.glass) return; const sw = mt => { if (!mt || mt.name !== F.tint.mat || !mt.map) return mt; const c = mt.clone(); c.map = tintTexture(mt.map, F.tint.dom, paint); c.userData.paint = 1; return c; };
     m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
   if (o.paint && pick) root.traverse(m => { if (!m.isMesh) return; const sw = mt => mt === pick || (mt && pick.name && mt.name === pick.name) ? paintM : mt; /* laddaren kan klona samma material */ m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
+  // material som ligger i samma plan som lacken (t.ex. BMW 116:s svarta lister under plåten) skjuts lite bakåt i djupbufferten,
+  // annars blinkar de igenom lacken som svarta prickar (manifestets zBack: materialnamn)
+  if (o.zBack?.length) root.traverse(m => { if (!m.isMesh) return; const sw = mt => { if (!mt || !o.zBack.includes(mt.name)) return mt; const c = mt.clone(); c.polygonOffset = true; c.polygonOffsetFactor = 2; c.polygonOffsetUnits = 6; return c; };
+    m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
   // rutor: framruta och främre sidorutor genomskinliga, bakre rutor mörktonade (prepModel har delat upp dem)
   const gm = glassMats();
   root.traverse(m => { if (!m.isMesh || !m.userData.glass) return; const f = m.userData.glass === 'front'; m.material = f ? gm.front : gm.rear; m.castShadow = !f; m.renderOrder = f ? 2 : 0; });
@@ -309,7 +326,8 @@ export async function applyVehicleModel(G, modelId, paint) {
       let flo = sill; for (const dz of [-0.1, 0.1]) { const h = ray(xs[0], yTop, zf + dz, dn, yTop - y0 + 0.1); if (h && h.point.y < yTop - 0.12) flo = Math.max(flo, h.point.y); }
       return { y: Math.max(sill + 0.03, flo + 0.01), xArch }; };
     const drv = await driverScene(); if (G.userData.disposed) return false;
-    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv, floor); if (kit) holder.add(kit); }
+    const inw = new THREE.Vector3(), wall = (x, y, sd) => { inw.set(0, 0, -sd); const h = ray(x, y, sd * 2.5, inw, 2.5); return h ? Math.abs(h.point.z) : null; }; // karossens yttersida på höjden y
+    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv, floor, wall); if (kit) holder.add(kit); }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
   for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
   if (F.wheels && U.liftG) {
@@ -341,14 +359,16 @@ function bentLegs(geo, lift, floorY, fwd = 9) { // fwd: hur långt fram föttern
 }
 // Inredning som syns genom de genomskinliga rutorna: förare med hjälm, ratt, skyddsbur – och instrumentbräda, stolar och golv
 // om modellen saknar egen inredning. Allt placeras efter kupéns mått som prepModel mätte upp ur rutorna.
-function interiorKit(F, s, ground, ceil = () => null, drv = null, floor = null) {
+function interiorKit(F, s, ground, ceil = () => null, drv = null, floor = null, wall = null) {
   const THREE = T(), C = F.cabin, xA = s * (C.xA - F.cx), xB = s * (C.xB - F.cx), belt = ground + s * (C.belt - F.minY), roof = ground + s * (C.roof - F.minY), zh = s * C.zh;
   if (!(roof - belt > 0.25 && roof - belt < 0.85 && xA - xB > 0.5 && zh > 0.45 && zh < 1.0)) return null;
   KM ||= { suit: new THREE.MeshStandardMaterial({ color: 0x1d3f8f, roughness: 0.8 }), helm: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.35, metalness: 0.1 }),
     visor: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1, metalness: 0.6 }), dark: new THREE.MeshStandardMaterial({ color: 0x1a1c1f, roughness: 0.9 }),
     seat: new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.85 }), cage: new THREE.MeshStandardMaterial({ color: 0xc9cdd3, roughness: 0.35, metalness: 0.75 }), glove: new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 }) };
   const g = new THREE.Group(), add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); g.add(m); return m; };
-  const tube = (a, b, r = 0.022) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); if (L < 0.01) return;
+  // burens rör hålls innanför karossen: dörrens yttersida minus plåt och klädsel (11 cm); träffar strålen något långt inne (öppen ruta) gäller det vanliga måttet
+  const inside = p => { if (!wall || Math.abs(p[2]) < 0.2) return p; const sd = Math.sign(p[2]), w = wall(p[0], p[1], sd); return w != null && w > zh * 0.6 && Math.abs(p[2]) > w - 0.11 ? [p[0], p[1], sd * (w - 0.11)] : p; };
+  const tube = (a0, b0, r = 0.022) => { const a = inside(a0), b = inside(b0), A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(); if (L < 0.01) return;
     const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), KM.cage); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(m); };
   const zd = -Math.min(0.42, zh * 0.48), xs = xB + 0.18, hy = Math.min(belt + 0.36, roof - 0.16);
   // föraren: 3D-figuren (driver.glb) med hjälmen där den enkla föraren hade den – annars den enkla föraren
