@@ -17,10 +17,13 @@ export function qualityLevel(setting) {
   const fixed = { low: 0, medium: 1, high: 2, ultra: 3 }[s]; if (fixed !== undefined) return { level: fixed, auto: false };
   let lv; try { lv = +localStorage.getItem('rk_autoQ'); } catch (e) { }
   if (!(lv >= 0 && lv <= 3)) { const mob = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
-    lv = mob ? 0 : cores >= 8 && mem >= 8 ? 2 : cores >= 4 ? 1 : 0; }
+    lv = mob ? (cores >= 8 ? 1 : 0) : cores >= 8 && mem >= 8 ? 2 : cores >= 4 ? 1 : 0; } // nyare mobiler (8 kärnor) börjar på Medium
   return { level: lv, auto: true };
 }
 export function rememberAuto(level) { try { localStorage.setItem('rk_autoQ', String(level)); } catch (e) { } }
+// Auto: högsta nivån som enheten klarat (en nivå som fick sänkas provas inte igen)
+export const autoCap = () => { try { const c = localStorage.getItem('rk_autoQcap'); return c == null ? 3 : Math.max(0, Math.min(3, +c)); } catch (e) { return 3; } };
+export const setAutoCap = c => { try { localStorage.setItem('rk_autoQcap', String(c)); } catch (e) { } };
 
 // ---------- snabba sömlösa brushjälpare (periodiskt 2D-brus + FBM, inga skarvar) ----------
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

@@ -525,3 +525,4 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .sh-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; font-size: .78rem; } .sh-legend span { display: inline-flex; align-items: center; gap: 5px; } .sh-legend i { display: inline-block; width: 16px; height: 13px; border: 1px solid #000; }
 .sh-empty { color: #333; }
 @media print { body * { visibility: hidden !important; } .sheet, .sheet * { visibility: visible !important; } .sheet { position: absolute; left: 0; top: 0; width: 100%; border-radius: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.nu-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

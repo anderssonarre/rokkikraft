@@ -1,6 +1,6 @@
 // Heatet: körfysik, AI, kollisioner, lisälenkki, varningskoder (A1–B9), Vi/Li/K/KA,
 // autentisk 3D In-Car kupévy med roterande mockaratt samt Pro Telemetri-HUD inspirerad av referensbilden.
-import { qualityLevel, rememberAuto } from './gfx.js';
+import { qualityLevel, rememberAuto, autoCap, setAutoCap } from './gfx.js';
 import { SoftBody } from './softbody.js';
 import { rutsFor, RUT_MAX, RUT_PASS } from './ruts.js';
 import { xpInit, xpSusp, xpTorque, xpThermal, xpGrip, bumpAt, puddleAt, ROUGH } from './xphys.js';
@@ -1848,7 +1848,7 @@ export class Race {
     if (this.ruts && this.rutDep) this.ruts.save(); // hjulspåren finns kvar till nästa lopp på banan
     if (this.kForm) { window.removeEventListener('keydown', this.kForm); this.host?.removeEventListener('pointerdown', this.kForm); }
     cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); if (this.kPh) window.removeEventListener('keydown', this.kPh); window.removeEventListener('keyup', this.ku); window.removeEventListener('resize', this.rs);
-    try { const V = this.view; if (this.QL?.auto && V?.fN > 300) { if (V.dyn < 0.72 && this.QL.level > 0) rememberAuto(this.QL.level - 1); else if (V.dyn >= 1 && V.fAvg < 12 && this.QL.level < 3) rememberAuto(this.QL.level + 1); else rememberAuto(this.QL.level); } } catch (e) { } // Auto lär sig enhetens nivå
+    try { const V = this.view; if (this.QL?.auto && V?.fN > 300) { if (V.dyn < 0.72 && this.QL.level > 0) { rememberAuto(this.QL.level - 1); setAutoCap(this.QL.level - 1); } else if (V.dyn >= 1 && V.fAvg < 17.4 && this.QL.level < autoCap()) rememberAuto(this.QL.level + 1); else rememberAuto(this.QL.level); } } catch (e) { } // Auto lär sig enhetens nivå
     try { this.fx?.stop(); } catch (e) { } try { this.ctl?.stopRumble?.(); } catch (e) { }
     try { if (this.ac) this.ac.close(); } catch (e) { } this.dead = true; if (this.net && this.net.race === this) this.net.race = null; if (this.view) this.view.dispose();
   }

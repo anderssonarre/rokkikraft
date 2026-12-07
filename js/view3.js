@@ -1359,7 +1359,7 @@ export class View3 {
     if (this.grass) for (const g of this.grass) g.m.visible = Math.hypot(g.cx - cam.position.x, g.cz - cam.position.z) < 150 + this.level * 40;
     // Auto: dynamisk upplösning för stabil bildfrekvens
     if (this.autoQ) { const dtm = nowMs - (this.fT || nowMs); this.fT = nowMs; if (dtm > 0 && dtm < 500) { this.fAvg = (this.fAvg || 16.7) * 0.95 + dtm * 0.05; this.fN = (this.fN || 0) + 1;
-        if (this.fN > 90 && this.fN % 30 === 0) { const prev = this.dyn; if (this.fAvg > 19.5) this.dyn = Math.max(0.55, this.dyn - 0.08); else if (this.fAvg < 15.2 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); if (prev !== this.dyn) this.resize(); } } }
+        if (this.fN > 90 && this.fN % 30 === 0) { const prev = this.dyn; if (this.fAvg > 19.5) this.dyn = Math.max(0.55, this.dyn - 0.08); else if (this.fAvg < 17.4 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); /* 17,4 ms ≈ full fart på en 60 Hz-skärm */ if (prev !== this.dyn) this.resize(); } } }
     if (this.precip) { const a = this.precip.geometry.attributes.position, wxV = this.wind[0] * 0.9, wzV = this.wind[1] * 0.9;
       for (let i = 0; i < a.count; i++) {
         let x = a.array[i * 3] + wxV * dt, y = a.array[i * 3 + 1] - this.precipV * dt, z = a.array[i * 3 + 2] + wzV * dt;
