@@ -130,6 +130,27 @@ for (const tr of D.TRACKS) {
       else { good(); console.log(`  ✓ ${tr.id.padEnd(13)} med lisälenkki ${r2.t.toFixed(1)} s (${(r2.t - race.t).toFixed(1)} s), utanför ${jOff.toFixed(1)} s`); } }
   } catch (e) { bad(tr.id + ': ' + e.stack.split('\n').slice(0, 2).join(' ')); }
 }
+// Säsong: veckan i finsk tid, samma kalender för alla, 5 sommar- och 2 isbanor, prispengar
+{
+  console.log('\nSäsong');
+  const Z = await import('../js/season.js'), N = await import('../js/net.js'), ice = new Set(D.TRACKS.filter(t => t.surface === 'is').map(t => t.id));
+  const a = Z.seasonNow(new Date('2026-12-06T21:59:00Z')), b = Z.seasonNow(new Date('2026-12-06T22:00:00Z')), c = Z.seasonNow(new Date('2026-12-13T21:30:00Z'));
+  if (a.id !== '2026-11-30' || a.day !== 6 || a.left !== 1 || b.id !== '2026-12-07' || b.day !== 0 || b.year !== 2026 || c.id !== '2026-12-07' || c.day !== 6 || !c.winter || Z.seasonYear('2026-12-14') !== 2027)
+    bad('säsong: veckan/året fel ' + JSON.stringify([a, b, c])); else good();
+  let calOk = true;
+  for (const id of ['2026-12-07', '2027-01-04', '2027-06-21', '2028-02-28']) { const k = Z.seasonCal(id), k2 = Z.seasonCal(id), sum = k.slice(0, 5).map(r => r.track), win = k.slice(5).map(r => r.track);
+    if (JSON.stringify(k) !== JSON.stringify(k2) || k.length !== 7 || new Set(sum).size !== 5 || sum.some(t => ice.has(t)) || win.some(t => !ice.has(t)) || new Set(win).size !== 2 || k.some((r, i) => r.day !== i || !D.TRACKS.some(t => t.id === r.track))) { calOk = false; bad('säsong: kalender ' + id + ' ' + JSON.stringify(k)); } }
+  if (calOk) good();
+  const now = { day: 5 }, cal = Z.seasonCal('2026-12-07');
+  if (Z.roundOpen(cal[0], now) || !Z.roundOpen(cal[5], now) || Z.roundOpen(cal[6], now) || !Z.roundOpen(cal[2], { day: 4 })) bad('säsong: öppettider'); else good();
+  if (Z.prizeFor('super', 1) !== 10000 || Z.prizeFor('super', 2) !== 5000 || Z.prizeFor('super', 3) !== 1000 || Z.prizeFor('super', 4) !== 0 || Z.prizeFor('lady', 1) !== 1000 || Z.prizeFor('vetari', 2) !== 500 || Z.prizeFor('kardaani', 3) !== 100 || Z.prizeFor('junior', 4) !== 0) bad('säsong: prispengar'); else good();
+  const sb = Object.create(N.SeasonBoard.prototype); Object.assign(sb, { season: '2026-12-07', list: new Map(), onUpdate() { }, links: [] });
+  sb.recv({ id: 'p1aaaaaaaa', name: 'A', season: '2026-12-07', pts: { super: 40, vetari: 999 }, n: { super: 2, vetari: 1 }, t: 1 }); sb.recv({ id: 'p2aaaaaaaa', name: 'B', season: '2026-12-07', pts: { super: 50 }, n: { super: 3 }, t: 2 });
+  sb.recv({ id: 'p3aaaaaaaa', name: 'C', season: '2026-11-30', pts: { super: 70 }, n: { super: 3 }, t: 3 }); sb.recv({ id: 'p4aaaaaaaa', name: 'D', season: '2026-12-07', pts: { super: 50 }, n: { super: 2 }, t: 5 });
+  const st = sb.standings('super').map(e => e.name).join(''); clearTimeout(sb.ut);
+  if (st !== 'DBA' || sb.standings('vetari').length) bad('säsong: topplistan ' + st); else good();
+  console.log('  ✓ vecka, kalender, öppettider, prispengar och poängställning');
+}
 // Skydd mot elak data från nätet: allt som kommer via mäklarna tvättas (js/net.js scrub/clean)
 {
   console.log('\nNätskydd');

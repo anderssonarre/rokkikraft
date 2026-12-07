@@ -271,6 +271,33 @@ export class DayBoard {
   close() { this.links.forEach(l => l.close()); }
 }
 
+// ---------- säsongen: poäng per klass för veckans säsong (retained) på rokkikraft/sea1/<säsong>/<id> ----------
+// pts = { klass: poäng }, n = { klass: körda deltävlingar }. Högst 7 deltävlingar och 30 poäng per deltävling räknas.
+const SEASON_CLS = ['vetari', 'kardaani', 'super', 'junior', 'lady', 'senior', 'supersenior'];
+export class SeasonBoard {
+  constructor(season, onUpdate) {
+    this.season = String(season).replace(/[^0-9a-zA-Z-]/g, '').slice(0, 20); this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
+    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/sea1/${this.season}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  recv(m) {
+    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.season !== this.season || typeof m.pts !== 'object' || !m.pts) return;
+    if (+m.t > Date.now() + 864e5) return;
+    const old = this.list.get(m.id); if (old && old.t >= +m.t) return; if (!old && this.list.size >= MAX_LIST) return;
+    const pts = {}, n = {}; for (const c of SEASON_CLS) { const k = Math.round(num(m.n?.[c], 0, 7)), p = Math.round(num(m.pts[c], 0, 210)); if (k > 0 && p <= k * 30) { pts[c] = p; n[c] = k; } }
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), pts, n, t: +m.t || 0 });
+    clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
+  }
+  publish(e) {
+    e = { ...e, season: this.season }; const bytes = packet(0x31, str(`rokkikraft/sea1/${this.season}/${e.id}`), enc.encode(JSON.stringify(e)));
+    this.recv(e); const go = () => { let k = 0; for (const l of this.links) if (l.open) { l.send(bytes); k++; } return k; };
+    if (!go()) { let k = 0; const iv = setInterval(() => { if (go() || ++k > 20) clearInterval(iv); }, 500); }
+  }
+  // ställning i en klass: flest poäng först, vid lika poäng färre körda deltävlingar, sedan den som nådde dit först
+  standings(cls) { return [...this.list.values()].filter(e => e.pts[cls] != null && e.n[cls] > 0).sort((a, b) => b.pts[cls] - a.pts[cls] || a.n[cls] - b.n[cls] || a.t - b.t); }
+  close() { this.links.forEach(l => l.close()); }
+}
+
 // ---------- närvaro & inbjudningar ----------
 // Alla som har spelet öppet skickar ett livstecken var 15:e s på rokkikraft/pres1/<id> och prenumererar på rokkikraft/pres1/+.
 // Inbjudningar går på rokkikraft/pres1/inv: { to: [id…], code, from, name } – mottagarna får en "Gå med"-ruta.

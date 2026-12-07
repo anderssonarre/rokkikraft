@@ -79,8 +79,10 @@ export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk, ids) {
 }
 export const STAGE = { alku: 'Alkuerä', kerailu: 'Keräilyerä', lastcall: 'Last call', semi: 'Semifinaali', final: '-finaali' };
 export const stageName = ev => ev.stage === 'final' ? FINALS[ev.fin] + '-finaali' : STAGE[ev.stage];
-export function evStart(arg) {
-  const [li, id] = arg.split(':'), L = CAREER[+li], e = L.events.find(x => x.id === id);
+// custom: { li, L, e, season, weather, tod } – en tävling utanför karriären (säsongens deltävlingar, js/ui/sasong.js)
+export const EV_HOOKS = { end: [] };
+export function evStart(arg, custom) {
+  let li, L, e; if (custom) ({ li, L, e } = custom); else { const [a, id] = arg.split(':'); li = +a; L = CAREER[li]; e = L.events.find(x => x.id === id); }
   const insp = currentInsp(), rules = insp.rules;
   const cm0 = champCfg().cm || 0;
   if ((!insp.ok && !cm0) || S.lippumies > 0) return;
@@ -98,6 +100,7 @@ export function evStart(arg) {
     li: +li, e, L, cls: insp.cls, rules, laps, O, cm, ch: newChamp({ perStart: cc.perStart, heats: cc.heats, laps, joker: rules.joker, trackLen: trk.len }, ents),
     dmg: cm ? 0 : Math.min(90, bodyOf(activeCar())?.dmg || 0), radLeak: false, exhaustLoose: false, parts: null, needKaatoInsp: false, hist: [], /* bilen kommer till tävlingen med de skador den har */
     cleanDay: true, protestUsed: false, arvat: 0, saleEligible: false, saleDone: false, saleMsg: '', feePaid: rules.fee, usedVoucher, over: null, last: null,
+    season: custom?.season || null, weather: custom?.weather, tod: custom?.tod,
   };
   U.view = 'event';
 }
@@ -115,10 +118,10 @@ export function evRun(heatId, watch) {
     if (!watch) { evAfter(res, h); for (const x of ch.heats) if (!x.res) setResult(ch, x, simHeat(ch, x)); } // övriga heat kördes samtidigt
     ev.lastHeat = h; U.view = 'event'; render();
   };
-  if (watch) { if (!defs.length) return; startRace({ trackId: ev.e.track, laps: ev.laps, opps: defs.slice(1), player: defs[0], spectate: true, grid: 0, gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: true, title: '👁 ' + title, mode: 'heat', onDone: done }); return; }
+  if (watch) { if (!defs.length) return; startRace({ trackId: ev.e.track, laps: ev.laps, opps: defs.slice(1), player: defs[0], spectate: true, grid: 0, gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: true, title: '👁 ' + title, mode: 'heat', weather: ev.weather, tod: ev.tod, onDone: done }); return; }
   startRace({
     trackId: ev.e.track, laps: ev.laps, opps: defs, grid: h.ids.indexOf('me'), gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: ev.rules.sideContact,
-    title, dmg0: ev.dmg, radLeak0: ev.radLeak, parts0: ev.parts, wear0: ev.wear, mud0: ev.mud || 0, mode: 'heat', onDone: done, specLvl: ev.cm || 0,
+    title, dmg0: ev.dmg, radLeak0: ev.radLeak, parts0: ev.parts, wear0: ev.wear, mud0: ev.mud || 0, mode: 'heat', onDone: done, specLvl: ev.cm || 0, weather: ev.weather, tod: ev.tod,
   });
 }
 export function evAfter(res, h) {
@@ -213,7 +216,8 @@ export function evEnd() {
   ev.over = { pos: me.pos, prize: me.prize, pts: me.pts, final: fin ? fin.letter : 'out' }; if (me.pos === 1) achieve('champ');
   me.prize = withBonus(me.prize); S.money += me.prize;
   ev.spTxt = sponsorEval(ev, me); if (ev.spTxt) U.toast = ev.spTxt;
-  const old = S.career.res[ev.e.id]; if (!old || me.pts > old.pts) S.career.res[ev.e.id] = { final: ev.over.final, pos: me.pos, pts: me.pts };
+  if (ev.season) for (const f of EV_HOOKS.end) f(ev, me); // säsongens deltävling: poängen går till säsongen, inte karriären
+  else { const old = S.career.res[ev.e.id]; if (!old || me.pts > old.pts) S.career.res[ev.e.id] = { final: ev.over.final, pos: me.pos, pts: me.pts }; }
   save();
 }
 // Resultattabell: placering, förare, bästa varv (lila = snabbast), total tid, jokervarv, avstånd och tid till bilen framför, straff, pris, poäng
@@ -249,7 +253,7 @@ export function eventView() {
       <p class="dim">${ev.hist.map(x => `${x.stage} ${x.pos}:a${x.flag ? ' (' + x.flag + ')' : ''}`).join(' → ')}</p>`;
     if (ev.saleEligible && !ev.saleDone) h += `<div class="warnbox" style="margin:12px 0"><h3>🔨 Autojen myyntitilaisuus (850 €)</h3><p>Din bil omfattas av myyntivelvoite. Du har <b>${ev.arvat} st</b> egna lotter.</p><div class="row"><button class="btn small" data-act="ev-sale-run">🎲 Genomför lottdragningen</button><button class="btn small ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 €)</button></div></div>`;
     else if (ev.saleMsg) h += `<div class="okbox" style="margin:12px 0">${ev.saleMsg}</div>`;
-    h += `<div class="row"><button class="btn" data-act="ev-close" ${ev.saleEligible && !ev.saleDone ? 'disabled' : ''}>Tillbaka till karriären</button></div></section>`;
+    h += `<div class="row"><button class="btn" data-act="ev-close" ${ev.saleEligible && !ev.saleDone ? 'disabled' : ''}>${ev.season ? 'Tillbaka till säsongen' : 'Tillbaka till karriären'}</button></div></section>`;
     return h + historyPanel(ch);
   }
 
@@ -434,7 +438,7 @@ export const ACT_TAVLING = {
       save();
       toast('🎟 Du avbröt före första heatets startljus – du fick 1 hyvityskuitti (tillgodokvitto) till nästa tävling!');
     }
-    U.ev = null; U.view = 'karriar';
+    U.view = U.ev?.season ? 'sasong' : 'karriar'; U.ev = null;
   },
-  'ev-close'() { U.ev = null; U.view = 'karriar'; window.scrollTo(0, 0); },
+  'ev-close'() { U.view = U.ev?.season ? 'sasong' : 'karriar'; U.ev = null; window.scrollTo(0, 0); },
 };

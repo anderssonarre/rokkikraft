@@ -53,6 +53,7 @@ export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp 
 export const TABS = {
   play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler'], ['dag', '📅', 'Dagens utmaning', 'Samma bana, bil och väder för alla'], ['stad', '🏙️', 'Stadskörning', 'Fri körning med utmaningar som ger pengar']],
   garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle']]; },
+  sasong: () => [['sasong', '📆', 'Säsongen', 'Veckans deltävlingar'], ['sastab', '📊', 'Poängställning', 'Alla spelares poäng per klass'], ['pokaler', '🏆', 'Pokaler', `${(S.trophies || []).length} st i hyllan`]],
   skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
 };
 export const tabBar = (group, cur) => { const T = TABS[group](); return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>`; };

@@ -1,6 +1,5 @@
 // Huvudmenyn.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { CARS, ENGINES } from '../data.js';
 import { curve, carById, fmt, formatCarNum } from '../engine.js';
 import { S, activeCar, bodyOf } from '../state.js';
 import { LESSONS } from '../motorskola.js';
@@ -10,6 +9,7 @@ import { statsPanel, xpPanel } from './tavling.js';
 import { introBanner } from './intro.js';
 import { ACH, hasAch } from './prestationer.js';
 import { LANGS, getLang } from '../i18n.js';
+import { seasonCard } from './sasong.js';
 
 // ---------- meny ----------
 export function menu() {
@@ -17,7 +17,7 @@ export function menu() {
     <div class="row"><button class="btn" data-act="go" data-arg="garage">🚗 Till bilhandeln</button><button class="btn ghost" data-act="go" data-arg="settings">⚙ Inställningar</button><button class="btn ghost" data-act="go" data-arg="komp">📖 Kompendium</button></div></div></section>`;
   const insp = currentInsp(), s = insp.spec, k = curve(s), car = carById(S.active), cs = activeCar();
   const owned = Object.keys(S.cars).length, parts = Object.values(S.cars).reduce((a, c) => a + Object.values(c.upg).reduce((x, y) => x + y, 0), 0);
-  const numStr = formatCarNum(cs.num, insp.cls);
+  const numStr = formatCarNum(cs.num, insp.cls), sc = seasonCard();
   const btn = (arg, icon, tag, title, sub, cls) => `<button class="mcard ${cls}" data-act="go" data-arg="${arg}"><div class="mc-top"><span class="mc-ico">${icon}</span><span class="mc-tag">${tag}</span></div><strong>${title}</strong><span>${sub}</span></button>`;
   return `<section class="hero"><div class="hero-l"><span class="kick">ROKKIRALLI RY SÄÄNTÖKIRJA 21.04.2026</span><h1>Rokki<em>kraft</em></h1>
       <p>Bygg enligt officiella reglementet (kaaret med två dörrsträvor, Nascar-verkko, keulan vahvistus innanför rambenen, max 110 dB), välj klass och kör på bl.a. Tammisaari (Grabbskogin Rata) och Rantasalmi (RUA).</p>
@@ -29,12 +29,12 @@ export function menu() {
     <div class="hero-r"><div id="menuShow" class="menu-show"></div><div class="hero-plate">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div>${bodyOf(cs) ? `<button class="dmg-tag" data-act="go" data-arg="garage">🔨 Karossen ${Math.round(bodyOf(cs).dmg)} % skadad – rikta i garaget</button>` : ''}</div></section>
     <nav class="mgrid">
       ${btn('play', '🏁', `Nivå ${topLevel() + 1}/4`, 'Spela', 'Snabbstart, karriär, dagens utmaning och stadskörning', 'c1')}
+      ${btn('sasong', '📆', sc.tag, 'Säsong', sc.sub, 'c4')}
       ${btn('online', '🌐', ON.room ? `Rum ${ON.room.code}` : 'Rumskod', 'Online', 'Skapa eller gå med i rum och kör mot kompisar', 'c5')}
-      ${btn('prest', '🏅', `${ACH.filter(a => hasAch(a[0])).length}/${ACH.length}`, 'Prestationer', 'Mål som ger pengar – vinn rent, jokern, alla banor …', 'c2')}
-      ${btn('garage', '🔧', `${owned} ${owned === 1 ? 'bil' : 'bilar'} · ${parts} ${parts === 1 ? 'del' : 'delar'}`, 'Garage', 'Dina bilar och delar, besiktning, lack och trimning', 'c3')}
-      ${btn('marknad', '🛒', `${CARS.length} bilar · ${Object.values(ENGINES).filter(e => e.reg).length} motorer`, 'Marknad', 'Köp bilar, motorer, växellådor och trimdelar', 'c1')}
-      ${btn('skola', '🎓', `${LESSONS.filter(l => (S.skola?.[l.id]?.ok || 0) >= 5).length}/${LESSONS.length} klara`, 'Motorskola', 'Motorteknik, kompendium & regler och räknebänken', 'c2')}
+      ${btn('garage', '🔧', `${owned} ${owned === 1 ? 'bil' : 'bilar'} · ${parts} ${parts === 1 ? 'del' : 'delar'}`, 'Garage', 'Bilar och delar, marknad, besiktning, lack och trimning', 'c3')}
       ${btn('top', '🌍', 'Alla spelare', 'Global topplista', 'Speltid, lopp och segrar för alla som spelar', 'c5')}
+      ${btn('prest', '🏅', `${ACH.filter(a => hasAch(a[0])).length}/${ACH.length}`, 'Prestationer', 'Mål som ger pengar – vinn rent, jokern, alla banor …', 'c2')}
+      ${btn('skola', '🎓', `${LESSONS.filter(l => (S.skola?.[l.id]?.ok || 0) >= 5).length}/${LESSONS.length} klara`, 'Motorskola', 'Motorteknik, kompendium & regler och räknebänken', 'c2')}
       ${btn('settings', '⚙️', esc(S.name || 'Du'), 'Inställningar', 'Namn, kontroller, ljud, grafik och upplösning', 'c6')}
     </nav>
     ${introBanner()}${xpPanel()}${statsPanel()}`;
