@@ -9,6 +9,8 @@ import { View3 } from './view3.js';
 import { Controls } from './input.js';
 import { applyVehicleModel, poseModelWheels } from '../graphics/assets/ModelLoader.js';
 import { tr } from './i18n.js';
+import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
+import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
 
 const T = () => window.THREE;
 const BASE = new URL('../', import.meta.url).href;
@@ -49,7 +51,8 @@ function loadGltf() {
 export class City {
   // cfg: { spec, name, paint, bw, num, model, body, aids, settings, traffic: [modellid…], onExit(sum), onEarn(€, text), onEvent(typ, uppgift) }
   constructor(host, cfg) {
-    this.host = host; this.cfg = cfg; this.earned = 0; this.done = 0; this.t = 0; this.dead = false; this.paused = false; this.touch = {}; this.cam = 0; this.coolT = 0;
+    this.host = host; this.cfg = cfg; this.earned = 0; this.done = 0; this.t = 0; this.dead = false; this.paused = false; this.touch = {}; this.coolT = 0;
+    { const st = cfg.settings || {}, k = st.cityCam ?? (st.camera === 4 || st.camera == null ? 3 : 0); this.cam = Number.isInteger(k) && k >= 0 && k < 4 ? k : 0; } // senaste kameran i stan; annars samma som på banorna (förarplatsen)
     host.innerHTML = `<div class="city">
       <canvas class="city-cv"></canvas>
       <div class="c-top"><div class="c-money"><span>I STAN I DAG</span><b id="cEarn">0 €</b><small id="cDone">0 utmaningar</small></div>
@@ -103,7 +106,7 @@ export class City {
     this.drawMapBase();
     this.$('cLoad').remove();
     this.msg(`Välkommen till stan! ${TILES} × ${TILES} stadsdelar – kör in i de färgade pelarna för att starta utmaningar 💰`, 4.5);
-    this.audioInit();
+    this.audioInit(); this.cockInit();
     this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t));
   }
 
@@ -575,25 +578,32 @@ export class City {
       this.acc = (this.acc || 0) + dt; let k = 0; while (this.acc >= DT && k++ < 30) { this.step(DT); this.acc -= DT; } if (this.acc > DT * 4) this.acc = 0;
       this.stepTraffic(dt); this.stepTasks(dt);
     }
-    this.render(dt); this.audio(); if ((this.hudT = (this.hudT || 0) + dt) > 0.08) { this.hudT = 0; this.hud(); }
+    this.render(dt); this.audio(dt); if ((this.hudT = (this.hudT || 0) + dt) > 0.08) { this.hudT = 0; this.hud(); }
   }
   shiftGear(d) { const c = this.player, s = c.spec; if (c.aids?.auto) return; c.gear = clamp(c.gear + d, 1, s.gears.length); c.shiftT = s.shift; }
-  cycleCam() { this.cam = (this.cam + 1) % 3; this.msg(['🎥 Jaktkamera', '🎥 Långt bakom', '🎥 Huven'][this.cam], 1); }
+  cycleCam() { this.cam = (this.cam + 1) % 4; if (this.cfg.settings) this.cfg.settings.cityCam = this.cam; this.msg(['🎥 Jaktkamera', '🎥 Långt bakom', '🎥 Huven', '🎥 Förarplats'][this.cam], 1); }
+  // Förarplatsen: samma kupé som på banorna (instrumentbräda, ratt, bur och ruta från View3), ritad ovanpå staden
+  cockInit() { try { const THREE = T(), ck = this.ck = Object.create(View3.prototype); ck.cock = new THREE.Scene(); ck.cock.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.72)); const cl = new THREE.DirectionalLight(0xffffff, 0.45); cl.position.set(0.5, 1, 0.3); ck.cock.add(cl);
+    View3.prototype.setCockpit.call(ck, [cockpitMesh(), steerWheelMesh(), pendantMesh(), cockpitMesh({ driverView: true })], this.cfg.paint || [0.8, 0.1, 0.1]); } catch (e) { console.warn('Kupén kunde inte byggas', e); this.ck = null; } }
   render(dt) {
     const c = this.player, R = this.R; if (!R || !c) return; (this.vctx ||= { _t: 0 })._t = this.t;
     const v = Math.hypot(c.vx, c.vy); let tgt = c.h; if (v > 3 && c.vx > 0) tgt = c.h + 0.5 * wrapA(Math.atan2(c.vx * Math.sin(c.h) + c.vy * Math.cos(c.h), c.vx * Math.cos(c.h) - c.vy * Math.sin(c.h)) - c.h);
     this.camH += wrapA(tgt - this.camH) * Math.min(1, 4 * dt);
     const ch = Math.cos(this.camH), sh = Math.sin(this.camH), y = c.y || 0;
-    View3.prototype.poseCar.call(this.vctx ||= { _t: 0 }, c.obj, c.x, y, c.z, c.h, 0, 0, c.steer, c.wspin ?? c.wheelSpin, c.brk > 0.1, this.cam !== 2, -(c.bodyRoll || 0) * 0.5, (c.bodyPitch || 0) * 0.5, 0, c);
+    View3.prototype.poseCar.call(this.vctx ||= { _t: 0 }, c.obj, c.x, y, c.z, c.h, 0, 0, c.steer, c.wspin ?? c.wheelSpin, c.brk > 0.1, this.cam < 2, -(c.bodyRoll || 0) * 0.5, (c.bodyPitch || 0) * 0.5, 0, c);
     if (c.obj.userData.glbWheels) poseModelWheels(c.obj.userData, c.steer, c.wspin ?? c.wheelSpin ?? 0);
-    let eye, at;
-    if (this.cam === 2) { eye = [c.x + Math.cos(c.h) * 0.4, y + 1.35, c.z + Math.sin(c.h) * 0.4]; at = [c.x + Math.cos(c.h) * 20, y + 1.0, c.z + Math.sin(c.h) * 20]; }
+    let eye, at, up = [0, 1, 0], cock = null;
+    if (this.cam === 3) { // förarens ögon bakom ratten (som rallyts standardkamera), lite G-kraftsrörelse
+      const m = M4.car(c.x, y + (c.suspY || 0) * 0.45, c.z, c.h, -(c.bodyRoll || 0) * 0.28, (c.bodyPitch || 0) * 0.22), pt = (px, py, pz) => [m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13], m[2] * px + m[6] * py + m[10] * pz + m[14]];
+      const hs = clamp((c.ay || 0) * 0.0044, -0.042, 0.042); eye = pt(-0.30, 1.08, -0.31 + hs); at = pt(25, 0.95, -0.31 + hs); up = [m[4], m[5], m[6]];
+      cock = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, this.ck?.wheelTilt ?? 0.22, c.steer * 0.85)), null, m]; }
+    else if (this.cam === 2) { eye = [c.x + Math.cos(c.h) * 0.4, y + 1.35, c.z + Math.sin(c.h) * 0.4]; at = [c.x + Math.cos(c.h) * 20, y + 1.0, c.z + Math.sin(c.h) * 20]; }
     else { const D = this.cam === 0 ? 7.5 : 13, H = this.cam === 0 ? 2.9 : 5.5; eye = [c.x - ch * D, y + H, c.z - sh * D]; at = [c.x + ch * 3, y + 1.0, c.z + sh * 3];
       // kameran får inte hamna inne i ett hus: dra in den mot bilen
       for (let f = 1; f > 0.2; f -= 0.1) { const ex = c.x - ch * D * f, ez = c.z - sh * D * f; if (!this.blocked(ex, ez)) { eye[0] = ex; eye[2] = ez; break; } } }
     this.shake = Math.max(0, (this.shake || 0) - dt * 3); const s = (this.shake || 0) ** 2 * 0.25;
-    this.camera.position.set(eye[0] + Math.sin(this.t * 61) * s, eye[1] + Math.cos(this.t * 53) * s, eye[2]); this.camera.lookAt(at[0], at[1], at[2]);
-    this.camera.fov = 60 + Math.min(14, v * 0.25); this.camera.updateProjectionMatrix();
+    this.camera.position.set(eye[0] + Math.sin(this.t * 61) * s, eye[1] + Math.cos(this.t * 53) * s, eye[2]); this.camera.up.set(up[0], up[1], up[2]); this.camera.lookAt(at[0], at[1], at[2]);
+    this.camera.fov = this.cam === 3 ? 66 : 60 + Math.min(14, v * 0.25); this.camera.updateProjectionMatrix();
     this.sun.position.set(c.x + 40, y + 70, c.z + 25); this.sun.target.position.set(c.x, y, c.z);
     // bara stadsdelarna nära kameran ritas: inte de som ligger helt i dimman eller helt bakom kameran (de närmaste behövs för skuggorna)
     { const ex = this.camera.position.x, ez = this.camera.position.z, fx = at[0] - eye[0], fz = at[2] - eye[2], fl = Math.hypot(fx, fz) || 1, [hx, hz] = this.chunkHalf;
@@ -601,6 +611,12 @@ export class City {
         let vis = d < VIS; if (vis && d > 45) { vis = false; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (((m.userData.cx + sx * hx - ex) * fx + (m.userData.cz + sz * hz - ez) * fz) / fl > -5) { vis = true; break; } }
         m.visible = vis; } }
     this.resize(); R.render(this.scene, this.camera);
+    const K = this.ck; if (cock && K?.cockParts) { // kupén ovanpå: samma ordning och matriser som i View3.render
+      cock.forEach((mm, i) => { const part = K.cockParts[i]; if (part) { part.visible = !!mm && !(K.cabinOn && i !== 2); if (mm) part.matrix.fromArray(mm); } });
+      if (K.cabinOn) { K.cabinG.visible = true; K.cabinG.matrix.fromArray(cock[3]); K.cabinW.visible = true; K.cabinW.matrix.fromArray(cock[1]); }
+      if (K.cockX) { K.cockX.visible = true; K.cockX.matrix.fromArray(cock[3]); K.cockH.visible = false; }
+      if (K.needles) { const a = u => -2.36 + Math.max(0, Math.min(1, u)) * 4.72, rl = c.spec?.redline || 6500; K.needles[0].rotation.x = -a(v * 3.6 / 200); K.needles[1].rotation.x = -a((c.rpm || 800) / Math.max(4000, rl)); K.needles[2].rotation.x = -a((85 - 40) / 90); if (K.needles[3]) K.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, (c.rpm || 800) / Math.max(4000, rl))); }
+      const ac = R.autoClear; R.autoClear = false; R.clearDepth(); R.render(K.cock, this.camera); R.autoClear = ac; }
   }
   resize() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.R.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); } }
 
@@ -653,19 +669,25 @@ export class City {
     x.save(); x.translate(W / 2, W / 2); x.rotate(c.h); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(7, 0); x.lineTo(-5, 4.5); x.lineTo(-5, -4.5); x.closePath(); x.fill(); x.strokeStyle = '#000'; x.stroke(); x.restore();
   }
 
-  // ---------- ljud: enkel motorton + effekter ----------
+  // ---------- ljud: samma motorljud som på banorna (motortypens egen vågform, se enginesound.js) + däck, växellåda och avgassmällar ----------
   audioInit() {
-    try { const AC = window.AudioContext || window.webkitAudioContext; this.ac = new AC(); const vol = (this.cfg.settings?.vol ?? 50) / 100;
-      this.og = this.ac.createGain(); this.og.gain.value = 0.12 * vol; this.og.connect(this.ac.destination); this.vol = vol;
-      const lp = this.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(this.og); this.lp = lp;
-      this.o1 = this.ac.createOscillator(); this.o1.type = 'sawtooth'; this.o2 = this.ac.createOscillator(); this.o2.type = 'square';
-      const g2 = this.ac.createGain(); g2.gain.value = 0.35; this.o1.connect(lp); this.o2.connect(g2); g2.connect(lp); this.o1.start(); this.o2.start();
+    try { const AC = window.AudioContext || window.webkitAudioContext; const ac = this.ac = new AC(), vol = this.vol = (this.cfg.settings?.vol ?? 50) / 100;
+      const sk = soundKey(this.player.spec), SP = this.snd = soundProfile(sk), wave = engineWave(ac, sk), o1 = ac.createOscillator(), o2 = ac.createOscillator(); o1.setPeriodicWave(wave); o2.setPeriodicWave(wave); o2.detune.value = SP.det;
+      const sh = ac.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * SP.drive); } sh.curve = cv;
+      const g1 = ac.createGain(), g2 = ac.createGain(), lp = this.lp = ac.createBiquadFilter(), lo = ac.createBiquadFilter(), g = this.og = ac.createGain(); g1.gain.value = 0.6; g2.gain.value = 0.45; o1.connect(g1); o2.connect(g2); g1.connect(sh); g2.connect(sh); sh.connect(lp);
+      lo.type = 'peaking'; lo.frequency.value = SP.bassF; lo.gain.value = SP.bassG; lo.Q.value = 0.8; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 1.4; g.gain.value = 0; lp.connect(lo); lo.connect(g); g.connect(ac.destination); o1.start(); o2.start(); this.o1 = o1; this.o2 = o2;
+      const fxG = ac.createGain(); fxG.gain.value = vol; fxG.connect(ac.destination); this.fx = new RallyAudioFX(ac, fxG, { gain: 1, profileKey: sk });
       const resume = () => this.ac?.resume?.(); window.addEventListener('pointerdown', resume, { once: true }); window.addEventListener('keydown', resume, { once: true });
     } catch (e) { this.ac = null; }
   }
-  audio() { if (!this.ac || !this.o1) return; const c = this.player, rpm = Math.max(700, c.rpm || 800), f = rpm / 60 * (c.spec?.cyl || 4) / 2;
-    const tt = this.ac.currentTime; this.o1.frequency.setTargetAtTime(f, tt, 0.03); this.o2.frequency.setTargetAtTime(f * 0.5, tt, 0.03); this.lp.frequency.setTargetAtTime(400 + c.thr * 1600 + rpm * 0.08, tt, 0.05);
-    this.og.gain.setTargetAtTime(this.paused ? 0 : (0.05 + c.thr * 0.08) * this.vol, tt, 0.05); }
+  audio(dt = 1 / 60) { if (!this.ac || !this.o1) return; const c = this.player, SP = this.snd, rpm = Math.max(700, c.rpm || 800), tt = this.ac.currentTime, v = Math.hypot(c.vx, c.vy);
+    this.o1.frequency.setTargetAtTime(rpm / 120, tt, 0.025); this.o2.frequency.setTargetAtTime(rpm / 120, tt, 0.025); this.lp.frequency.setTargetAtTime(SP.lp + rpm * SP.lpRpm + (c.thr || 0) * SP.lpThr, tt, 0.05);
+    this.og.gain.setTargetAtTime(this.paused ? 0 : this.vol * SP.gain * (0.05 + 0.11 * (c.thr || 0)), tt, 0.05);
+    if (this.fx?.ok) { const slide = Math.min(1.5, Math.abs(c.vy) * 0.16 + (c.slip || 0) * 0.75 + (c.lock ? 0.55 : 0)), slipAngle = v > 1.5 ? Math.abs(Math.atan2(c.vy, Math.max(1.5, Math.abs(c.vx)))) : 0;
+      this.fx.update({ speed: v, vx: c.vx, vy: c.vy, rpm, redline: c.spec.redline, throttle: c.thr || 0, gear: c.rev ? 0 : c.gear, surface: 'asfalt', onSurf: true, slide, slipAngle, wheelSpin: c.slip || 0, lock: !!c.lock,
+        airY: c.airY || 0, exhaustLoose: false, backfire: c.backfire || 0, autoBackfire: true, paused: this.paused }, dt);
+      if ((c.landAudio || 0) > 0.15) this.fx.landing(c.landAudio, false); }
+    c.landAudio = 0; c.shiftEv = 0; c.backfireEv = 0; }
   sfx(freq, dur, type = 'sine', vol = 0.3) { if (!this.ac) return; try { const o = this.ac.createOscillator(), g = this.ac.createGain(), t = this.ac.currentTime; o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol * this.vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(this.ac.destination); o.start(t); o.stop(t + dur + 0.02); } catch (e) { } }
 
   // ---------- kontroller, paus och avslut ----------
