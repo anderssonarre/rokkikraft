@@ -68,7 +68,7 @@ export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp 
 // Flikar överst i vyer som hör ihop (Spela, Garage, Motorskola). Varje flik är en egen vy, så knapparna navigerar med 'go'.
 export const TABS = {
   play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler'], ['dag', '📅', 'Dagens utmaning', 'Samma bana, bil och väder för alla'], ['stad', '🏙️', 'Stadskörning', 'Fri körning med utmaningar som ger pengar'], ['nu', '📡', 'Race just nu', 'Titta live på dem som kör – eller flyg fritt']],
-  garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle']]; },
+  garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle'], ['setup', '⚙️', 'Bilinställningar', 'Fjädring, växellåda och bromsar'], ['dack', '🛞', 'Däck', 'Däcksatser, tryck och fälgar']]; },
   sasong: () => [['sasong', '📆', 'Säsongen', 'Lördag 12–18 · söndag 18–24 varje dag'], ['sastab', '📊', 'Poängställning', 'Alla spelares poäng per klass'], ['pokaler', '🏆', 'Pokaler', `${(S.trophies || []).length} st i hyllan`]],
   skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
 };

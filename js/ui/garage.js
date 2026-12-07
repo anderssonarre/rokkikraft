@@ -280,7 +280,7 @@ function garageTab() {
       ${!ok ? `<div class="warnbox" style="margin:8px 0">${insp.issues.map(x => `• ${x}`).join('<br>')}</div>` : ''}
       ${pv ? `<div class="pvbox">Förhandsvisar <b>${pv.u.levels[pv.lvl - 1].name}</b> <button class="btn small ghost" data-act="pv-off">Stäng</button></div>` : ''}
       ${statRows(pv ? pv.s : s, pv ? pv.k : k, pv ? k : null)}
-      <div class="row"><button class="btn" data-act="go" data-arg="setup">🔧 Bilinställningar & däck →</button><button class="btn ghost" data-act="go" data-arg="trim">Trimma motorn →</button><button class="btn ghost" data-act="komp-open" data-arg="kaaret">Ritning: Turvakaaret →</button></div></div>
+      <div class="row"><button class="btn" data-act="go" data-arg="setup">⚙️ Bilinställningar →</button><button class="btn ghost" data-act="go" data-arg="dack">🛞 Däck →</button><button class="btn ghost" data-act="go" data-arg="trim">Trimma motorn →</button><button class="btn ghost" data-act="komp-open" data-arg="kaaret">Ritning: Turvakaaret →</button></div></div>
     <div class="g-curve"><canvas id="curve" width="640" height="380" data-pv="${pv ? '1' : ''}"></canvas><div class="legend"><i class="l1"></i>Moment (Nm)<i class="l2"></i>Effekt (kW)${pv ? '<i class="l3"></i>Före' : '<i class="l3"></i>Original'}</div></div></section>`;
 
   // Klassväljare
@@ -367,6 +367,7 @@ export function trim() {
     <p class="dim">FUELMEP ${fmt(e.fuelmep, 1)} → QMEP ${fmt(e.qmep, 1)} → IMEPg ${fmt(e.imep, 1)} → BMEP ${fmt(e.bmep, 1)} bar</p></section>`;
 }
 // ---------- bilinställningar (justeringar gratis; däck och fälgar kostar) ----------
+export const TYRE_KEYS = ['press', 'rim', 'width']; // visas under fliken Däck
 export const SETUP_UI = [
   ['Kraftfördelning fyrhjulsdrift', 'awdSplit', 25, 65, 1, v => `${v} / ${100 - v}`, 'Andel fram / bak i mittdiffen. Mer bak = bilen svänger in med gasen, mer fram = stabil men understyrd. Bara fyrhjulsdrivna bilar.', 'awd'],
   ['Fjädring', 'spring', 1, 10, 1, v => v <= 3 ? 'mjuk' : v >= 8 ? 'styv' : 'medel', 'Mjukt är bäst på grus och is, styvt på asfalt.'],
@@ -388,16 +389,23 @@ export const SETUP_UI = [
 export function setup() {
   const cs = activeCar(), t = cs.tune, s = spec(), k = curve(s), car = carById(S.active), chip = (cs.upg.chip || 0) > 0;
   const top = s.redline / (s.gears[s.gears.length - 1] * s.final) / 9.5493 * s.rw * 3.6;
-  return `<section class="panel"><span class="kick">GARAGE · JUSTERINGAR GRATIS · DÄCK OCH FÄLGAR KOSTAR</span><h1>Bilinställningar – ${car.name}</h1>
+  return tabBar('garage', 'setup') + `<section class="panel"><span class="kick">GARAGE · JUSTERINGARNA ÄR GRATIS</span><h1>Bilinställningar – ${car.name}</h1>
     <div class="pills"><div><span>Effekt</span><b>${fmt(k.hp)} hk</b><small>${s.engName}</small></div><div><span>Vikt</span><b>${fmt(s.mass - 75)} kg</b><small>${fmt(k.kgHp, 1)} kg/hk</small></div>
       <div><span>0–100 km/h</span><b>${fmt(acc(s), 1)} s</b><small>asfalt</small></div><div><span>Greppbegränsad till</span><b>${fmt(spinTo(s, 1.0))} km/h</b><small>på grus – därefter avgör effekten</small></div><div><span>Fart vid varvstopp i högsta</span><b>${fmt(top)} km/h</b></div><div><span>Grepp fram / bak</span><b>${fmt(s.muF * 100)} / ${fmt(s.muR * 100)} %</b><small>${s.tyre}</small></div></div>
     <p class="dim">Fart vid varvstopp per växel (i utväxlingsordning): ${s.gears.map((g, i) => `<b>${s.gearLabels?.[i] ?? i + 1}${s.gearLabels?.[i] === '5' && s.halfGear ? ' (2½)' : ''}:</b> ${fmt(s.redline / (g * s.final) / 9.5493 * s.rw * 3.6)} km/h`).join(' · ')}. Maxeffekt vid ca ${fmt(k.peakP ? k.peakP.rpm : s.redline * 0.85)} rpm.
       ${s.halfGear ? '' : s.cls === 'super' ? '' : ' Tips: 2½-växel på femmans plats (Garage → Utväxling) håller en klen motor på maxeffekt på rakorna.'}</p>
-    <div class="row wrap"><button class="btn small ghost" data-act="setup-reset">Återställ standard</button><button class="btn small ghost" data-act="go" data-arg="garage">‹ Garaget</button></div></section>
-  <section class="panel"><h2>Däck</h2><div class="cards">${Object.values(TYRES).map(x => `<div class="card ${t.tyre === x.id ? 'sel own' : ''}"><div class="c-top"><span>GREPP ${fmt(x.grip * 100)} %</span><b>${t.tyre === x.id ? 'MONTERADE' : (cs.tyres || []).includes(x.id) ? 'I FÖRRÅDET' : eur(x.price) + '/sats'}</b></div><strong>${x.name}</strong><p>${x.desc}</p>${t.tyre === x.id ? '' : `<button class="btn small" data-act="tyre" data-arg="${x.id}">Montera</button>`}</div>`).join('')}</div></section>
-  <section class="panel"><h2>Chassi, växellåda & bromsar</h2><div class="sliders">${SETUP_UI.filter(r => !r[7] || r[7] === s.drv).map(([n, key, lo, hi, st, f, d]) => `<label><span>${n} <b>${f(t[key] ?? (key === 'awdSplit' ? 45 : lo))}</b></span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[key] ?? (key === 'awdSplit' ? 45 : lo)}" data-in="su:${key}"><small>${d}</small></label>`).join('')}</div></section>
+    <div class="row wrap"><button class="btn small ghost" data-act="setup-reset">Återställ standard</button><button class="btn small ghost" data-act="go" data-arg="dack">Däck och fälgar →</button></div></section>
+  <section class="panel"><h2>Chassi, växellåda & bromsar</h2><div class="sliders">${SETUP_UI.filter(r => (!r[7] || r[7] === s.drv) && !TYRE_KEYS.includes(r[1])).map(([n, key, lo, hi, st, f, d]) => `<label><span>${n} <b>${f(t[key] ?? (key === 'awdSplit' ? 45 : lo))}</b></span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[key] ?? (key === 'awdSplit' ? 45 : lo)}" data-in="su:${key}"><small>${d}</small></label>`).join('')}</div></section>
   <section class="panel"><h2>Chiptrimning</h2><p>${chip ? '✓ Chiptrimmad (+12 % vridmoment).' : 'Omprogrammerad motorstyrning ger ca +12 % vridmoment och effekt.'}</p>
     <div class="row">${chip ? '<button class="btn small ghost" data-act="unmount" data-arg="chip">Återställ originalprogram</button>' : `<button class="btn" data-act="buy" data-arg="chip" ${S.money >= 329 ? '' : 'disabled'}>Chiptrimma (329 €)</button>`}</div></section>`;
+}
+// Däck och fälgar: däcksatserna (kostar), tryck, fälgdiameter och däckbredd
+export function dack() {
+  const cs = activeCar(), t = cs.tune, s = spec(), car = carById(S.active);
+  return tabBar('garage', 'dack') + `<section class="panel"><span class="kick">GARAGE · DÄCKSATSER OCH FÄLGAR KOSTAR, TRYCKET ÄR GRATIS</span><h1>Däck – ${car.name}</h1>
+    <p class="dim">Monterade: <b>${esc(TYRES[t.tyre || 'std']?.name || '')}</b>. Köpta satser ligger kvar i förrådet och kan bytas gratis.</p></section>
+  <section class="panel"><h2>Däck</h2><div class="cards">${Object.values(TYRES).map(x => `<div class="card ${t.tyre === x.id ? 'sel own' : ''}"><div class="c-top"><span>GREPP ${fmt(x.grip * 100)} %</span><b>${t.tyre === x.id ? 'MONTERADE' : (cs.tyres || []).includes(x.id) ? 'I FÖRRÅDET' : eur(x.price) + '/sats'}</b></div><strong>${x.name}</strong><p>${x.desc}</p>${t.tyre === x.id ? '' : `<button class="btn small" data-act="tyre" data-arg="${x.id}">Montera</button>`}</div>`).join('')}</div></section>
+  <section class="panel"><h2>Tryck, fälgar och däckbredd</h2><div class="sliders">${SETUP_UI.filter(r => (!r[7] || r[7] === s.drv) && TYRE_KEYS.includes(r[1])).map(([n, key, lo, hi, st, f, d]) => `<label><span>${n} <b>${f(t[key] ?? (key === 'awdSplit' ? 45 : lo))}</b></span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[key] ?? (key === 'awdSplit' ? 45 : lo)}" data-in="su:${key}"><small>${d}</small></label>`).join('')}</div></section>`;
 }
 export const ACT_GARAGE = {
   'body-fix'() { const cs = activeCar(); if (cs) { delete cs.look; setBody(cs, 0); } if (U.ev && !U.ev.cm) U.ev.dmg = 0; save(); toast('🔨 Plåtarna är riktade – bilen ser ut som när du köpte den.'); },
