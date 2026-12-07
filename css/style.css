@@ -21,9 +21,14 @@ p { margin: .4em 0 .8em; } a { color: var(--hi); cursor: pointer; text-decoratio
   background: rgba(13,15,14,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { font: 900 1.25rem var(--cond); letter-spacing: .14em; } .brand b { color: var(--hi); }
 .back { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: .45em 1em; font: 600 .9rem inherit; cursor: pointer; }
-.songbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 6px 11px; margin-right: 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font: 700 .72rem var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; }
-.songbtn span { overflow: hidden; text-overflow: ellipsis; } .songbtn:hover { border-color: var(--hi); color: var(--hi); }
-@media (max-width: 600px) { .songbtn { max-width: 128px; padding: 5px 9px; margin-right: 6px; font-size: .64rem; } }
+.songbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; width: 100%; padding: 6px 11px; margin: 0; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font: 700 .72rem var(--mono); letter-spacing: .04em; cursor: pointer; white-space: nowrap; }
+.songbtn span { overflow: hidden; text-overflow: ellipsis; flex: 1; text-align: left; } .songbtn i { font-style: normal; opacity: .7; transition: transform .15s; } .songbtn:hover { border-color: var(--hi); color: var(--hi); }
+/* musikens rullgardin: lika bred som knappen */
+.songdd { position: relative; flex: none; width: 200px; margin-right: 10px; } .songdd.open .songbtn { border-color: var(--hi); color: var(--hi); border-radius: 14px 14px 0 0; } .songdd.open .songbtn i { transform: rotate(180deg); }
+.songlist { position: absolute; left: 0; right: 0; top: 100%; z-index: 60; display: flex; flex-direction: column; background: #15191c; border: 1px solid var(--hi); border-top: none; border-radius: 0 0 14px 14px; overflow: hidden; box-shadow: 0 12px 28px rgba(0,0,0,.5); }
+.songlist button { all: unset; box-sizing: border-box; padding: 8px 11px; font: 700 .7rem var(--mono); letter-spacing: .03em; color: var(--ink); cursor: pointer; line-height: 1.25; border-top: 1px solid rgba(255,255,255,.06); }
+.songlist button:hover { background: rgba(255,255,255,.06); color: var(--hi); } .songlist button.on { color: var(--hi); } .songlist button.on::before { content: '♪ '; }
+@media (max-width: 600px) { .songdd { width: 128px; margin-right: 6px; } .songbtn { padding: 5px 9px; font-size: .64rem; } .songlist button { padding: 7px 9px; font-size: .62rem; } }
 .top-title { flex: 1; font: 700 .8rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
 .wallet { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; } .wallet b { font: 700 1.05rem var(--mono); color: var(--hi); } .wallet i { font: normal .7rem var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
 

@@ -45,7 +45,9 @@ class Music {
   stop() { this.want = false; this.halt(); }
 }
 
-export const SONGS = { rsr: ['rolling_swedish_roads.mp3', 'Rolling Swedish Roads'], err: ['ei_riemulla_rajaa.mp3', 'Ei riemulla rajaa'] };
+// låtarna i menyernas rullgardin (ordningen = listans ordning); den valda loopar
+export const SONGS = { rsr: ['rolling_swedish_roads.mp3', 'Rolling Swedish Roads'], err: ['ei_riemulla_rajaa.mp3', 'Ei riemulla rajaa'], turbo: ['turbo_grid.mp3', 'Turbo Grid'],
+  motif: ['menu_motif.mp3', 'Menu Motif'], rec: ['inspelad_lat.mp3', 'Inspelad låt'] };
 export const MUSIC = new Music(SONGS.rsr[0]), SPEC_MUSIC = new Music(SONGS.err[0]);
 // webbläsare tillåter ljud först efter användarens första klick/tangent
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, () => { for (const m of [MUSIC, SPEC_MUSIC]) if (m.want) m.play(); }, { passive: true });

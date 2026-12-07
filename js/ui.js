@@ -33,7 +33,7 @@ export function render() {
   const ss = document.getElementById('sideSheet'), ssPos = ss && [ss.scrollLeft, ss.scrollTop, U.fPage, U.fZoom];
   app().innerHTML = `<header class="topbar">${U.view !== 'menu' && U.view !== 'event' ? '<button class="back" data-act="go" data-arg="menu">‹ Meny</button>' : '<span class="brand">ROKKI<b>KRAFT</b></span>'}
     <span class="top-title">${{ event: 'Tävlingsdag', garage: U.gTab === 'marknad' && activeCar() ? 'Marknad' : 'Garage & Besiktning', trim: 'Trimning', dyno: 'Räknebänken', skola: 'Motorskola', formel: 'Formelpapper', komp: 'Kompendium & Sääntökirja', dag: 'Dagens utmaning', prest: 'Prestationer', stad: 'Stadskörning', sasong: 'Säsong', nu: 'Race just nu', data: 'Data', sastab: 'Säsong – poängställning', pokaler: 'Säsong – pokaler', settings: 'Inställningar', setup: 'Bilinställningar', result: 'Resultat', play: 'Spela', name: 'Byt namn', top: 'Global topplista', karriar: 'Karriär', online: 'Online – rumskod' }[U.view] || ''}</span>
-    <button class="songbtn" data-act="song" title="Byt låt i menyerna">🎵 <span>${(SONGS[S.settings.menuSong] || SONGS.rsr)[1]}</span></button>
+    <div class="songdd ${U.songOpen ? 'open' : ''}"><button class="songbtn" data-act="song-dd" title="Välj musik i menyerna" aria-expanded="${!!U.songOpen}">🎵 <span>${(SONGS[S.settings.menuSong] || SONGS.rsr)[1]}</span><i>▾</i></button>${U.songOpen ? `<div class="songlist" role="listbox">${Object.entries(SONGS).map(([k, [, n]]) => `<button class="${(SONGS[S.settings.menuSong] ? S.settings.menuSong : 'rsr') === k ? 'on' : ''}" data-act="song" data-arg="${k}" role="option">${n}</button>`).join('')}</div>` : ''}</div>
     <span class="wallet">${S.warnings > 0 ? `<i style="color:#ff6a3d">⚠ ${S.warnings}/3 varningar</i>` : ''}${S.vouchers > 0 ? `<i style="color:#5ce080">🎟 ${S.vouchers} hyvityskuitti</i>` : ''}<b>${eur(S.money)}</b><i>${CAREER[topLevel()].name}</i></span></header>
     <main class="view v-${U.view}">${V()}</main>${U.toast ? `<div class="toast">${U.toast}</div>` : ''}${U.achQ?.length ? `<div class="toast achtoast"><span>🏆 PRESTATION UPPLÅST${U.achQ.length > 1 ? ` (+${U.achQ.length - 1} till)` : ''}</span><div>${U.achQ[0]}</div></div>` : ''}${inviteBox()}`;
   if (ssPos && ssPos[2] === U.fPage && ssPos[3] === U.fZoom) { const n = document.getElementById('sideSheet'); if (n) { n.scrollLeft = ssPos[0]; n.scrollTop = ssPos[1]; } }
@@ -56,7 +56,8 @@ export let SR = null;
 // ---------- händelser ----------
 // Knapparnas åtgärder: allmänna här, resten i respektive vy-modul (js/ui/*.js)
 export const ACT = {
-  song() { S.settings.menuSong = S.settings.menuSong === 'err' ? 'rsr' : 'err'; save(); MUSIC.want = true; MUSIC.setFile(SONGS[S.settings.menuSong][0]); MUSIC.play(); },
+  'song-dd'() { U.songOpen = !U.songOpen; },
+  song(a) { U.songOpen = false; if (!SONGS[a]) return; S.settings.menuSong = a; save(); MUSIC.want = true; MUSIC.setFile(SONGS[a][0]); MUSIC.play(); }, // vald låt loopar i menyerna
   go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
   dd(a, el) { (U.dd ||= {})[a] = el?.getAttribute('aria-expanded') !== 'true'; }, // fäll ut / fäll ihop en rubrik
   gtab(a) { U.gTab = a; U.preview = null; window.scrollTo(0, 0); }, // garagets flikar: Garage / Marknad
@@ -82,7 +83,7 @@ export function initUI() {
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[data-sel]')) e.target.select(); }); // markera rumslänken vid klick (ersätter onclick= som säkerhetsregeln stoppar)
-  document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (!f) return; if (f(el.dataset.arg, el) !== false) render(); });
+  document.addEventListener('click', e => { if (U.songOpen && !e.target.closest('.songdd')) { U.songOpen = false; render(); } const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (!f) return; if (f(el.dataset.arg, el) !== false) render(); });
   document.addEventListener('change', e => { const gf = e.target.closest?.('[data-glb]'); if (gf) { glbUpload(gf.dataset.glb, gf.files?.[0]); return; } });
   document.addEventListener('change', e => { const el = e.target.closest('[data-in]'); if (!el) return; if (el.dataset.in.startsWith('su:')) { const key = el.dataset.in.slice(3), cs = activeCar(), v = +el.value;
       // justeringar är gratis, men nya fälgar eller en annan däckbredd kräver nya delar
