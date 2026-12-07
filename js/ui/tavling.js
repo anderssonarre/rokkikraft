@@ -321,7 +321,7 @@ function engineWear(cs) {
   if (!cs || S.active == null) return; const sp = buildSpec(S.active, cs, cs.tune); if (!sp.engRisk || Math.random() >= sp.engRisk) return;
   if (cs.faults?.motor && !cs.faults.motor.fixed) return;
   cs.faults = cs.faults || {}; cs.faults.motor = { found: true, fixed: false, sign: 1 };
-  U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i garaget.`; save();
+  U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i Garage → Bilens skick.`; save();
 }
 export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished) st.wins++; const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
 export function record(track, lap) { if (!S.records[track] || lap < S.records[track]) { S.records[track] = lap; save(); } }
@@ -329,7 +329,7 @@ export function record(track, lap) { if (!S.records[track] || lap < S.records[tr
 function addXpFaults(cs, F) {
   if (!F) return; const add = []; cs.faults ||= {};
   for (const k of ['koppling', 'turbo', 'fjadring']) if (F[k] && !(cs.faults[k] && !cs.faults[k].fixed)) { cs.faults[k] = { found: true, fixed: false, sign: 1, ...(k === 'fjadring' ? { corner: F[k] } : {}) }; add.push(FAULTS[k].name.toLowerCase()); }
-  if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i garaget.`;
+  if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Bilens skick.`;
 }
 export function startRace(o) {
   const cs = activeCar(), insp = currentInsp(), s = o.playerSpec || (o.specLvl ? specCar(o.specLvl) : insp.spec); // spec-läge: alla kör samma bil

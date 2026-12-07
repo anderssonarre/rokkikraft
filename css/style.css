@@ -475,6 +475,9 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 @media (max-width: 900px) { .gtabs.n4 { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
 @media (max-width: 600px) { .gtabs.n4 .gtab { padding: 9px 11px; gap: 8px; } .gtabs.n4 .gtab small { display: none; } .gtabs.n4 .gtab b { font-size: .95rem; letter-spacing: .03em; } .gtabs.n4 .gt-i { font-size: 1.3rem; } }
 .gtabs.n5 { grid-template-columns: repeat(5, 1fr); }
+/* fem flikar på smalare skärmar: inga tomma rutor – 3 + 2 (de två sista delar raden) och på mobilen 2 + 2 + 1 (den sista över hela bredden) */
+@media (max-width: 1100px) and (min-width: 601px) { .gtabs.n5 { grid-template-columns: repeat(6, 1fr) !important; } .gtabs.n5 .gtab { grid-column: span 2; } .gtabs.n5 .gtab:nth-child(n+4) { grid-column: span 3; } }
+@media (max-width: 600px) { .gtabs.n5 .gtab:last-child { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { .gtabs.n5 { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
 @media (max-width: 600px) { .gtabs.n5 { grid-template-columns: repeat(2, 1fr); } .gtabs.n5 .gtab { padding: 9px 11px; gap: 8px; } .gtabs.n5 .gtab small { display: none; } .gtabs.n5 .gtab b { font-size: .86rem; letter-spacing: .03em; } .gtabs.n5 .gt-i { font-size: 1.15rem; } }
 .gtab b { hyphens: auto; } @media (max-width: 600px) { .gtabs.n4 .gtab b { font-size: .86rem; } .gtabs.n4 .gt-i { font-size: 1.15rem; } }
@@ -531,3 +534,6 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .sh-empty { color: #333; }
 @media print { body * { visibility: hidden !important; } .sheet, .sheet * { visibility: visible !important; } .sheet { position: absolute; left: 0; top: 0; width: 100%; border-radius: 0; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .nu-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Garage → Bilens skick: kort rad på garagefliken när bilen behöver lagas */
+.skick-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
