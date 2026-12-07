@@ -2,7 +2,7 @@
 // - Procedurgenererad himmel med sol, horisontglöd och moln
 // - Blinn-Phong + Fresnel-lackshader med solreflektioner, skuggor och ambient occlusion
 // - Detaljerade 3D-rokkirallibilar med runda 16-kantiga hjul, fälgar, bromsskivor, skärmbreddare, störtbur & Nascar-verkko
-// - Autentisk 3D In-Car rally-/rokkirallikupé med flockad bräda, störtbur, sidospeglar, Monit-trippmätare och roterande mockaratt med handskar
+// - Autentisk 3D In-Car rally-/rokkirallikupé med flockad bräda, störtbur, sidospeglar, Monit-trippmätare och roterande mockaratt
 import { SURF } from './data.js';
 
 export const M4 = {
@@ -581,14 +581,13 @@ export function cockpitMesh({ driverView = false } = {}) {
   return m.data();
 }
 
-// ---------- 3D Djup 3-ekrad Mockaratt (Deep-Dish Rally Wheel) + Förarhandskar & Underarmar ----------
+// ---------- 3D Djup 3-ekrad Mockaratt (Deep-Dish Rally Wheel) ----------
 // Ritas i lokal origo (0,0,0) vid [0.16, 0.78, -0.31] och roteras med bilens styrutslag!
-// wheel: false → bara handskarna och underarmarna (till VAZ-kupéns ratt). armRot vrider underarmarna runt greppet (rad) när ratten lutar annorlunda än 0,22
-export function steerWheelMesh({ wheel = true, armRot = 0 } = {}) {
+// Förarens handskar och underarmar byggs med mjuka former i gloves.js och sätts på ratten i View3.setCockpit/loadCabin
+export function steerWheelMesh({ wheel = true } = {}) {
   const m = new MB();
   const suede = [0.09, 0.10, 0.12, 1], spokeMetal = [0.18, 0.20, 0.23, 1], yellow = [0.98, 0.84, 0.08, 1];
-  const blueRing = [0.12, 0.56, 0.94, 1], suitBlack = [0.10, 0.11, 0.13, 1], cuffWhite = [0.92, 0.94, 0.96, 1];
-  const gloveBlack = [0.13, 0.14, 0.16, 1], gloveWhite = [0.90, 0.92, 0.94, 1], gloveNeon = [0.82, 0.94, 0.14, 1];
+  const blueRing = [0.12, 0.56, 0.94, 1];
   const R = 0.160, dish = 0.055, seg = 24;
 
   if (wheel) {
@@ -614,17 +613,6 @@ export function steerWheelMesh({ wheel = true, armRot = 0 } = {}) {
     m.tube(p0, p1, 0.019, 0.019, isTop ? yellow : suede, 8);
   }
 
-  }
-  // 4. Förarens racinghandskar (med vit/neongul handryggsdekal som i foto 1, 2 & 3) + svarta overall-underarmar!
-  for (const sgn of [-1, 1]) {
-    const hz = sgn * (R - 0.005), hy = 0.022, ca = Math.cos(armRot), sa = Math.sin(armRot);
-    const A = p => [p[0] * ca - (p[1] - hy) * sa, hy + p[0] * sa + (p[1] - hy) * ca, p[2]]; // underarmen vrids runt handen
-    m.box(-0.008, hy - 0.01, hz, 0.054, 0.070, 0.050, gloveBlack, 0.01, 0.01);
-    m.box(-0.036, hy - 0.005, hz, 0.008, 0.044, 0.036, gloveWhite);
-    m.box(-0.041, hy + 0.002, hz, 0.005, 0.022, 0.020, gloveNeon);
-    // Vit handledsmudd + svart racingoverall-underarm bakåt mot förarens armbågar
-    m.tube(A([-0.025, hy - 0.01, hz]), A([-0.065, hy - 0.02, hz * 0.92]), 0.034, 0.038, cuffWhite, 8, true);
-    m.tube(A([-0.060, hy - 0.02, hz * 0.92]), A([-0.185, hy - 0.05, hz * 0.78]), 0.044, 0.056, suitBlack, 10, true);
   }
   return m.data();
 }

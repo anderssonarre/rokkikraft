@@ -611,11 +611,8 @@ export class City {
         let vis = d < VIS; if (vis && d > 45) { vis = false; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (((m.userData.cx + sx * hx - ex) * fx + (m.userData.cz + sz * hz - ez) * fz) / fl > -5) { vis = true; break; } }
         m.visible = vis; } }
     this.resize(); R.render(this.scene, this.camera);
-    const K = this.ck; if (cock && K?.cockParts) { // kupén ovanpå: samma ordning och matriser som i View3.render
-      cock.forEach((mm, i) => { const part = K.cockParts[i]; if (part) { part.visible = !!mm && !(K.cabinOn && i !== 2); if (mm) part.matrix.fromArray(mm); } });
-      if (K.cabinOn) { K.cabinG.visible = true; K.cabinG.matrix.fromArray(cock[3]); K.cabinW.visible = true; K.cabinW.matrix.fromArray(cock[1]); }
-      if (K.cockX) { K.cockX.visible = true; K.cockX.matrix.fromArray(cock[3]); K.cockH.visible = false; }
-      if (K.needles) { const a = u => -2.36 + Math.max(0, Math.min(1, u)) * 4.72, rl = c.spec?.redline || 6500; K.needles[0].rotation.x = -a(v * 3.6 / 200); K.needles[1].rotation.x = -a((c.rpm || 800) / Math.max(4000, rl)); K.needles[2].rotation.x = -a((85 - 40) / 90); if (K.needles[3]) K.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, (c.rpm || 800) / Math.max(4000, rl))); }
+    const K = this.ck; if (cock && K?.cockParts) { // kupén ovanpå: samma delar, handskar och underarmar som i View3.render
+      K.poseCockpit(cock, { kmh: v * 3.6, rpm: c.rpm || 800, max: c.spec?.redline || 6500, temp: 85 });
       const ac = R.autoClear; R.autoClear = false; R.clearDepth(); R.render(K.cock, this.camera); R.autoClear = ac; }
   }
   resize() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight; if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.R.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); } }

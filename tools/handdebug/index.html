@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#8ab}canvas{display:block}</style></head><body>
+<script src="../../js/vendor/three.min.js"></script>
+<script type="module">
+// Felsökning av förarhandskarna: ritar kupén (samma som i förarvyn) från valfri vinkel. ?steer=0.5&eye=x,y,z&at=x,y,z&fov=66&hide=body
+import { View3 } from '../../js/view3.js';
+import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from '../../js/gl.js';
+const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, vec = (k, d) => q.has(k) ? q.get(k).split(',').map(Number) : d;
+const THREE = window.THREE, W = num('w', 1000), H = num('h', 700), R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(W, H); document.body.appendChild(R.domElement);
+const ck = Object.create(View3.prototype); ck.cock = new THREE.Scene(); ck.cock.background = new THREE.Color(0x8aaabb);
+ck.cock.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.72)); const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(0.5, 1, 0.3); ck.cock.add(dl);
+View3.prototype.setCockpit.call(ck, [cockpitMesh(), steerWheelMesh(), pendantMesh(), cockpitMesh({ driverView: true })], [0.8, 0.12, 0.1]);
+const cam = new THREE.PerspectiveCamera(num('fov', 66), W / H, 0.02, 50);
+window.draw = (steer = num('steer', 0)) => { const m = M4.car(0, 0, 0, 0, 0, 0), pt = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+  const cock = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, ck.wheelTilt ?? 0.22, steer * 0.85)), null, m], K = ck;
+  K.poseCockpit(cock, { kmh: 80, rpm: 5000, max: 7000, temp: 85 }); if (K.cabinOn && q.has('nocab')) K.cabinG.visible = false; if (q.has('nobody')) K.cockX.visible = false; K.cockH.visible = q.has('helm');
+  const e = vec('eye', pt(-0.30, 1.08, -0.31)), a = vec('at', pt(25, 0.95, -0.31)); cam.position.set(...e); cam.up.set(0, 1, 0); cam.lookAt(...a); cam.updateProjectionMatrix(); R.render(ck.cock, cam); };
+const wait = () => new Promise(r => setTimeout(r, 100)); (async () => { for (let i = 0; i < 80 && !ck.cabinOn; i++) await wait(); await new Promise(r => setTimeout(r, 1200)); draw(); window.ready = true; })();
+</script></body></html>

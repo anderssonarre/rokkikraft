@@ -3,7 +3,8 @@
 import { ensureTerrain } from './terrain.js';
 import { exitNear, EXIT } from './exit.js';
 import { Glare, Windshield, windify, gust, SUN_Y, WIND_U } from './weatherfx.js';
-import { hash, mulberry, steerWheelMesh } from './gl.js';
+import { hash, mulberry } from './gl.js';
+import { buildGloves, buildForearm, poseArms, trimDriverArms, ELBOW_GLB, ELBOW_SIMPLE } from './gloves.js';
 import * as GFX from './gfx.js';
 import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
@@ -1206,7 +1207,8 @@ export class View3 {
   setCockpit(parts, paint) { const THREE = T(); this.buildCockExtra(paint); this.cockParts = parts.map(arr => { const n = arr.length / 10, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { const o = i * 10; pos.set([arr[o], arr[o + 1], arr[o + 2]], i * 3); nor.set([arr[o + 3], arr[o + 4], arr[o + 5]], i * 3); const p = arr[o + 9] < 0.5; col.set(p ? [paint[0] * arr[o + 6], paint[1] * arr[o + 6], paint[2] * arr[o + 6]] : [arr[o + 6], arr[o + 7], arr[o + 8]], i * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = false; m.frustumCulled = false; this.cock.add(m); return m; }); }
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = false; m.frustumCulled = false; this.cock.add(m); return m; });
+    if (this.cockParts[1]) { const gv = this.procGloves = buildGloves({ R: 0.160, rr: 0.019 }); this.cockParts[1].add(gv.group); } } // handskarna på den enkla ratten (innan VAZ-kupén har laddats)
 
   // Kupédetaljer med runda former (samma koordinater som cockpitMesh: x fram, y upp, z höger; föraren sitter vid z ≈ −0.31)
   buildCockExtra(paint) { const THREE = T(), L = (c) => new THREE.MeshLambertMaterial({ color: c }), col = new THREE.Color(paint[0], paint[1], paint[2]);
@@ -1246,10 +1248,12 @@ export class View3 {
     const vis = new THREE.Mesh(new THREE.SphereGeometry(0.134, 20, 10, -0.75, 1.5, Math.PI * 0.40, Math.PI * 0.22), visor); vis.scale.copy(hel.scale); vis.position.copy(hel.position); vis.rotation.y = Math.PI / 2; helm.add(vis);
     // 3D-föraren (driver.glb) ersätter den enkla föraren när den har laddats: hjälmen där den enkla hjälmen satt, händerna vid ratten
     const prim = [...body.children.slice(nB), ...helm.children];
+    // underarmarna (ärm + handskens krage) går från handlederna på ratten till armbågarna, som står still i bilen
+    this.cockArms = [buildForearm(), buildForearm()]; for (const a of this.cockArms) { this.cock.add(a.sleeve); this.cock.add(a.cuff); } this.armElbow = ELBOW_SIMPLE;
     driverScene().then(sc => { if (!sc || this.cockX !== body) return; const d = makeDriver(sc), k = 0.75;
       for (const m of prim) m.parent?.remove(m);
       const at = g => { g.scale.setScalar(k); g.position.set(-0.30 - DRIVER_HEAD.x * k, 1.04 - DRIVER_HEAD.y * k, -0.33); return g; };
-      body.add(at(d.body)); helm.add(at(d.head)); }).catch(() => { });
+      body.add(at(d.body)); helm.add(at(d.head)); trimDriverArms(d.body); this.armElbow = ELBOW_GLB; }).catch(() => { }); // 3D-förarens egna händer sitter inte på ratten: de ersätts av handskarna
     // levande mätare: visare som följer varvtal, fart och temperatur (mätartavlorna sitter i brädan framför ratten)
     const ndM = new THREE.MeshBasicMaterial({ color: 0xff3a1e }); this.needles = [];
     for (const [gz, gr] of [[-0.41, 0.032], [-0.31, 0.042], [-0.21, 0.032]]) { const pv = new THREE.Group(); pv.position.set(0.243, 0.78, gz); const nd = new THREE.Mesh(new THREE.BoxGeometry(0.003, gr * 0.85, 0.004), ndM); nd.position.y = gr * 0.38; pv.add(nd);
@@ -1276,11 +1280,8 @@ export class View3 {
         if (m.name === 'windshield' || m.parent?.name === 'windshield') { const ws = this.cockWs; gotWs = true; if (ws) { ws.geometry = m.geometry; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.frustumCulled = false; } return; } // rutsmutsen täcker hela VAZ-framrutan
         const mt = lam(m.material); if (m.name === 'shell' || m.parent?.name === 'shell') mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85);
         const mesh = new THREE.Mesh(m.geometry, mt); mesh.frustumCulled = false; (m.name === 'wheel' || m.parent?.name === 'wheel' ? whl : cab).add(mesh); });
-      // handskar + underarmar på VAZ-ratten (underarmarna vrids så att de fortfarande går bakåt-nedåt mot armbågarna)
-      const arr = steerWheelMesh({ wheel: false, armRot: tilt - 0.22 }), n = arr.length / 10, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { const o = i * 10; pos.set([arr[o], arr[o + 1], arr[o + 2]], i * 3); nor.set([arr[o + 3], arr[o + 4], arr[o + 5]], i * 3); col.set([arr[o + 6], arr[o + 7], arr[o + 8]], i * 3); }
-      const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); hg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); hg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const hands = new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); hands.frustumCulled = false; whl.add(hands);
+      // handskarna på VAZ-ratten (kransens mittradie 0,1495 m, rörets radie ≈ 0,0155 m, uppmätt i cabin.glb)
+      const gv = this.cabinGloves = buildGloves({ R: 0.1495, rr: 0.0155, x0: -0.0013 }); whl.add(gv.group);
       for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
       if (this.cockWs && !gotWs) this.cockWs.visible = false; // ingen rektangel mitt i rutan om framrutan saknas
       // de rörliga visarna flyttas till VAZ-mätarna: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
@@ -1289,6 +1290,18 @@ export class View3 {
         const n4 = N[2].clone(); put(n4, 0.312, 0.806, -0.133, 0.72); body.add(n4); N[3] = n4; }
       this.wheelTilt = tilt; this.cock.add(cab); this.cock.add(whl); this.cabinOn = true;
     }).catch(() => { });
+  }
+
+  // Kupéns delar på plats: oc = [i-bil-kupé, ratt, doftgran, förarvy] (kolumnvisa matriser eller null). gq = mätarvärden (frivilligt).
+  // Används av render() och av stadskörningen (city.js), som ritar samma kupé ovanpå staden.
+  poseCockpit(oc, gq) {
+    if (gq && this.needles) { const a = u => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
+    if (!oc || !this.cockParts) return;
+    oc.forEach((m, i) => { const p = this.cockParts[i]; if (p) { p.visible = !!m && !(this.cabinOn && i !== 2); if (m) p.matrix.fromArray(m); } });
+    const base = oc[0] || oc[3];
+    if (this.cabinOn) { this.cabinG.visible = !!base; if (base) this.cabinG.matrix.fromArray(base); this.cabinW.visible = !!oc[1]; if (oc[1]) this.cabinW.matrix.fromArray(oc[1]); }
+    if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!oc[0]; if (oc[0]) this.cockH.matrix.fromArray(oc[0]); }
+    poseArms(this.cockArms, oc[1], base, (this.cabinOn ? this.cabinGloves : this.procGloves)?.wrists, this.armElbow);
   }
 
   resize() { const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, target = { '540': 540, '720': 720, '1080': 1080, '1440': 1440 }[this.res];
@@ -1441,10 +1454,8 @@ export class View3 {
       this.cockWs.material.color.setScalar(this.weather === 'sol' ? 0.4 + 0.6 * t * t * (3 - 2 * t) : 0.55); }
     if (this.glare) { const gk = this.glare.update(cam, this.sunDir, dt, inCock && this.wsfx ? this.wsfx.dirt : 0, inCock); R.toneMappingExposure = this.exp0 * (1 - 0.2 * gk); } // ögat/kameran bländas: bilden mörknar lite
     if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
-    if (o.gauges && this.needles) { const gq = o.gauges, a = (u) => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
-    if (o.cockpit && this.cockParts) { o.cockpit.forEach((m, i) => { if (this.cockParts[i]) { this.cockParts[i].visible = !!m && !(this.cabinOn && i !== 2); if (m) this.cockParts[i].matrix.fromArray(m); } });
-      if (this.cabinOn) { const cb = o.cockpit[0] || o.cockpit[3]; this.cabinG.visible = !!cb; if (cb) this.cabinG.matrix.fromArray(cb); this.cabinW.visible = !!o.cockpit[1]; if (o.cockpit[1]) this.cabinW.matrix.fromArray(o.cockpit[1]); }
-      const base = o.cockpit[0] || o.cockpit[3]; if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!o.cockpit[0]; if (o.cockpit[0]) this.cockH.matrix.fromArray(o.cockpit[0]); } R.clearDepth(); R.render(this.cock, cam); }
+    if (o.gauges) this.poseCockpit(null, o.gauges); // visarna i mätarna
+    if (o.cockpit && this.cockParts) { this.poseCockpit(o.cockpit); R.clearDepth(); R.render(this.cock, cam); }
     if (this.glare) this.glare.render(R);
   }
   // ---------- suddig omgivning: banan och det närmaste är skarpt, skogen/kullarna runt banan mjukt suddiga ----------
