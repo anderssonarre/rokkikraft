@@ -133,7 +133,7 @@ export function sasongView() {
   let h = tabs('sasong') + `<section class="panel"><span class="kick">SÄSONGEN ${now.year} · VECKA ${now.week} · ${now.winter ? '❄ VINTERSÄSONG' : '☀ SOMMARSÄSONG'}</span><h1>Säsongen ${now.year}</h1>
     <p>En vecka i verkligheten är ett år i spelet. Varje dag är en tävlingshelg: lördagstävlingen körs 12:00–17:59 och söndagstävlingen 18:00–23:59. Måndag–fredag körs på sommarbanor och lördag–söndag på is.</p>
     <p>Klasserna lottas för varje dag: Super Rock körs både lördag och söndag, de andra klasserna antingen lördag eller söndag. Varje tävling är en hel tävlingsdag med kval, heat och finaler och kan köras en gång i varje klass. När tävlingen stängt jämförs alla förares resultat – en pokal för varje placering, och vid samma placering vinner snabbaste totaltid.</p>
-    <p class="dim">Säsongen slutar söndag 23:59 – om ${fmtLeft(now.left)}.</p>
+    <p class="dim">Datorförarna kör alltid på 100 % i säsongen. Säsongen slutar söndag 23:59 – om ${fmtLeft(now.left)}.</p>
     <div class="pills"><div><span>Dina poäng</span><b>${Object.values(s.pts).reduce((a, b) => a + b, 0)} p</b><small>${total}</small></div>
       <div><span>Körda i ${esc(clsN)}</span><b>${doneIn(s, cls)} / ${nR}</b><small>${cls === 'super' ? 'Super kör lördag och söndag varje dag' : 'en tävling per dag i klassen'}</small></div>
       <div><span>Prispengar Super Rock</span><b>${eur(PRIZES.super[0])}</b><small>Tvåa ${eur(PRIZES.super[1])} · trea ${eur(PRIZES.super[2])}</small></div>
@@ -150,7 +150,7 @@ export function sastabView() {
   const counts = Object.fromEntries(Object.keys(CLASSES).map(c => [c, b ? b.standings(c).length : 0]));
   return tabs('sastab') + `<section class="panel"><div class="lv-head"><h2>Poängställning – säsongen ${now.year}</h2><span>${b && b.connected ? `● ansluten · ${L.length} förare i klassen` : '○ ansluter…'}</span></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${Object.entries(CLASSES).map(([k, n]) => `<button class="chip s ${k === cls ? 'on' : ''}" data-act="sas-cls" data-arg="${k}">${n}${counts[k] ? ` (${counts[k]})` : ''}${k === mineCls ? ' ★' : ''}</button>`).join('')}</div>
-    <p class="dim">Säsongen slutar söndag 23:59 – om ${fmtLeft(now.left)}.</p><p class="dim">Topp 3 med poäng får prispengar: ${(cls === 'super' ? PRIZES.super : PRIZES.other).map(eur).join(' / ')}. Topp 10 får en pokal.</p>
+    <p class="dim">Datorförarna kör alltid på 100 % i säsongen. Säsongen slutar söndag 23:59 – om ${fmtLeft(now.left)}.</p><p class="dim">Topp 3 med poäng får prispengar: ${(cls === 'super' ? PRIZES.super : PRIZES.other).map(eur).join(' / ')}. Topp 10 får en pokal.</p>
     <p>${myPos ? `Din placering: ${myPos} av ${L.length}` : 'Du har inga poäng i den här klassen än.'}</p>
     ${L.length ? `<table class="res"><tr><th>#</th><th>Förare</th><th>Poäng</th><th>Deltävlingar</th><th>Pris</th></tr>${L.slice(0, 100).map((e, i) => `<tr class="${e.id === me ? 'me' : ''}"><td>${i + 1}${e.pts[cls] > 0 ? (i < 3 ? [' 🥇', ' 🥈', ' 🥉'][i] : i < 10 ? ' 🏆' : '') : ''}</td><td>${esc(e.name)}${e.team ? ` <small class="dim">${esc(e.team)}</small>` : ''}</td><td><b>${e.pts[cls]}</b></td><td>${e.n[cls]}</td><td>${prizeFor(cls, i + 1) && e.pts[cls] > 0 ? eur(prizeFor(cls, i + 1)) : '–'}</td></tr>`).join('')}</table>`
       : '<p class="dim">Ingen har poäng i den här klassen ännu den här säsongen.</p>'}</section>`;

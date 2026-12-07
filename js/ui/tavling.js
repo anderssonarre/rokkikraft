@@ -92,8 +92,9 @@ export function evStart(arg, custom) {
   else return;
   save();
   const cc = champCfg(), laps = Math.max(rules.minLaps, L.id === 'mestari' ? 3 : rules.minLaps), trk = getTrack(e.track);
-  const diff = Math.max(0.01, Math.min(1, cc.diff / 100 + [-0.08, 0, 0.05, 0.1][+li]));
+  const diff = custom?.season ? 1 : Math.max(0.01, Math.min(1, cc.diff / 100 + [-0.08, 0, 0.05, 0.1][+li])); // säsongen: datorförarna alltid på 100 %
   const cm = cc.cm || 0, opps = makeOpps(cc.perStart * cc.heats - 1, +li, diff, insp.cls, curve(spec()).hp + 500, cm, 'kar:' + L.id), O = {}; if (S.sponsor?.goal === 'beat' && opps[0] && !opps.some(o => o.name === S.sponsor.rival)) { opps[0].name = S.sponsor.rival; const rl = S.rosters?.['kar:' + L.id]; if (rl?.[0]) { rl[0].name = S.sponsor.rival; save(); } } // sponsorns rival är med // AI: 500 hk mer än du (spec-läge: en spec-nivå högre)
+  if (custom?.season) for (const o of opps) { o.diff = 1; o.skill = 1; } // ingen slumpvariation nedåt i säsongen
   const ents = [{ id: 'me', name: `${S.name || 'Du'}`, me: 1, kgHp: curve(cm ? specCar(cm) : spec()).kgHp, diff: 1 }];
   opps.forEach((o, i) => { const id = 'ai' + i; O[id] = { ...o, nid: id }; ents.push({ id, name: o.name, diff: o.diff, kgHp: curve(o.spec).kgHp / (o.powScale || 1) }); });
   const nums = dayNums(ents, activeCar()?.num || 1); for (const id of Object.keys(O)) O[id].num = nums[id]; // samma startnummer i loppen och i Data
