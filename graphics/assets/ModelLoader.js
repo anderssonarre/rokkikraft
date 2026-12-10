@@ -13,9 +13,13 @@ let manifestP = null, loaderP = null; const cache = new Map();
 export function manifest() {
   return manifestP ??= fetch(BASE + 'assets/models/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { cars: {} }).catch(() => ({ cars: {} }));
 }
+// antal 3D-filer som håller på att laddas (laddningsskärmen väntar tills alla är klara)
+let loading = 0; export const modelLoads = () => loading;
+function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; let left = false; const out = () => { if (!left) { left = true; loading--; } };
+  load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
 function gltfLoader() {
-  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(new (T().GLTFLoader)());
-    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(new (T().GLTFLoader)()); s.onerror = rej; document.head.appendChild(s); });
+  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(counted(new (T().GLTFLoader)()));
+    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(counted(new (T().GLTFLoader)())); s.onerror = rej; document.head.appendChild(s); });
 }
 
 // ---------- egna modeller i IndexedDB ----------

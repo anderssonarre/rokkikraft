@@ -7,6 +7,7 @@ import { getTrack } from '../track.js';
 import { Race, fmtTime } from '../race.js';
 import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, FIN, A_TABLE, NORMAL_PRIZE } from '../champ.js';
 import { MUSIC } from '../music.js';
+import { showLoading } from '../loading.js';
 import { U, app, currentInsp, clsBlock, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
 import { revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
@@ -340,12 +341,19 @@ export function startRace(o) {
   const own = !o.specLvl && !o.playerSpec && !o.spectate && !o.replay && !o.intro, b0 = own ? bodyOf(cs) : null;
   // Race just nu: lopp man själv kör sänds live (inte åskådare, repris eller introduktion; online sänder bara den som leder heatet)
   const cast = !o.spectate && !o.replay && !o.intro && !o.liveFeed && S.settings.liveCast !== false && (!o.net || o.netLead === o.net.id) ? { id: pid(), name: (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 18), team: S.team || '', cls: insp.cls } : null;
+  // laddningsskärmen (affischen + tips) visas medan banan och bilarna laddas. Loppet väntar bakom den – utom online och
+  // live-tittande, som följer klockan. Reprisen startar direkt utan laddningsskärm.
+  const live = !!(o.net || o.liveFeed), L = o.replay ? null : showLoading({ title: o.title || (o.mode === 'time' ? 'Tidskörning' : 'Träningsheat'), sub: getTrack(o.trackId)?.name || '' });
+  const build = () => { if (U.view !== 'race') { L?.close(); return; }
   U.race = new Race(app(), {
     ...o, cast, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
     onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', aids: { ...S.aids } },
   });
+    if (!L) return; const r = U.race; if (!live) r.hold = true; L.onClose = () => { r.hold = false; r.last = performance.now(); };
+    requestAnimationFrame(() => requestAnimationFrame(() => L.done())); }; // klar när de första bilderna är ritade (shaders kompilerade)
+  if (L && !live) requestAnimationFrame(() => requestAnimationFrame(build)); else build(); // låt affischen synas innan banan byggs
 }
 export function quickDone(r, time) {
   if (time && r?.ghost && U.lastGhostKey) { const G = S.ghosts ||= {}, old = G[U.lastGhostKey]; if (!old || r.ghost.t < old.t) { G[U.lastGhostKey] = { t: r.ghost.t, f: r.ghost.f }; save(); } }

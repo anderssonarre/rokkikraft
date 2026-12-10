@@ -10,6 +10,7 @@ import { Controls } from './input.js';
 import { applyVehicleModel, poseModelWheels } from '../graphics/assets/ModelLoader.js';
 import { tr } from './i18n.js';
 import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
+import { showLoading } from './loading.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
 
 const T = () => window.THREE;
@@ -61,7 +62,7 @@ export class City {
       <div class="c-msg" id="cMsg"></div><div class="c-arrow" id="cArrow" hidden>➤</div>
       <canvas class="c-map" id="cMap" width="180" height="180"></canvas>
       <div class="c-speed"><b id="cKmh">0</b><span>km/h</span><small id="cGear">1</small><i id="cDmg">Skador 0 %</i></div>
-      <div class="c-load" id="cLoad">Laddar staden…</div>
+      <div class="c-load" id="cLoad" hidden></div>
       <div class="touch" id="cTouch"><div class="t-l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
         <div class="t-r"><button data-k="hb" class="t-s">HAND</button><button data-k="brk" class="t-b">BROMS</button><button data-k="gas" class="t-g">GAS</button></div></div>
       <div class="pause" id="cPauseBox" hidden><div><h2>Stadskörning</h2><p id="cSum"></p><button class="btn" id="cResume">Fortsätt köra</button><button class="btn ghost" id="cReset">Ställ bilen på vägen (R)</button><button class="btn ghost danger" id="cQuit">Avsluta och åk hem</button></div></div>
@@ -70,7 +71,9 @@ export class City {
     this.cv = host.querySelector('.city-cv');
     if (!matchMedia('(pointer: coarse)').matches && cfg.settings?.touch !== 'on') this.$('cTouch').style.display = 'none';
     this.bind();
-    this.init().catch(e => { console.error(e); this.$('cLoad').textContent = 'Staden kunde inte laddas: ' + e.message; });
+    this.L = showLoading({ title: 'Stadskörning', state: 'Laddar staden och bilen…' }); this.hold = true; // affischen + tips medan staden byggs; stan står still bakom den
+    this.L.onClose = () => { this.hold = false; this.last = performance.now(); if (!this.dead) this.msg(`Välkommen till stan! ${TILES} × ${TILES} stadsdelar – kör in i de färgade pelarna för att starta utmaningar 💰`, 4.5); };
+    this.init().catch(e => { console.error(e); this.L?.close(); const el = this.$('cLoad'); if (el) { el.hidden = false; el.textContent = 'Staden kunde inte laddas: ' + e.message; } });
   }
 
   // ---------- uppstart ----------
@@ -105,9 +108,8 @@ export class City {
     for (const [ti, tj] of [[TI0, TI0], [TI1, TI0], [TI0, TI1], [TI1, TI1]]) this.addGrand(ti, tj);
     this.drawMapBase();
     this.$('cLoad').remove();
-    this.msg(`Välkommen till stan! ${TILES} × ${TILES} stadsdelar – kör in i de färgade pelarna för att starta utmaningar 💰`, 4.5);
     this.audioInit(); this.cockInit();
-    this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t));
+    this.last = performance.now(); this.raf = requestAnimationFrame(t => this.frame(t)); requestAnimationFrame(() => requestAnimationFrame(() => this.L?.done()));
   }
 
   // Gör en stadsdel av modellen: hittar kanten (där vägarna slutar), tar bort modellens stora markplatta och de hus
@@ -574,7 +576,7 @@ export class City {
     try { this.tick(dt, realDt); } catch (e) { if (!this.errShown) { this.errShown = 1; console.error(e); } }
   }
   tick(dt, realDt) {
-    if (!this.paused) {
+    if (!this.paused && !this.hold) {
       this.acc = (this.acc || 0) + dt; let k = 0; while (this.acc >= DT && k++ < 30) { this.step(DT); this.acc -= DT; } if (this.acc > DT * 4) this.acc = 0;
       this.stepTraffic(dt); this.stepTasks(dt);
     }
@@ -700,7 +702,7 @@ export class City {
   togglePause() { this.paused = !this.paused; this.$('cPauseBox').hidden = !this.paused; this.$('cSum').innerHTML = `Du har tjänat <b>${fmt(this.earned)} €</b> på ${this.done} utmaning${this.done === 1 ? '' : 'ar'} den här turen.`; this.last = performance.now(); }
   exit() { if (this.dead) return; const sum = { earned: this.earned, done: this.done, dmg: this.player?.dmg || 0, sec: this.t }; this.destroy(); this.cfg.onExit?.(sum); }
   destroy() {
-    this.dead = true; cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
+    this.dead = true; this.L?.close(); cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); window.removeEventListener('keyup', this.ku);
     try { this.ac?.close(); } catch (e) { } try { this.ctl?.stopRumble?.(); } catch (e) { }
     try { const seen = new Set(); this.scene?.traverse(m => { if (m.geometry && !seen.has(m.geometry)) { seen.add(m.geometry); m.geometry.dispose?.(); } }); this.R?.dispose(); this.R?.forceContextLoss?.(); } catch (e) { }
   }

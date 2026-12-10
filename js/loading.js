@@ -1,0 +1,77 @@
+// Laddningsskärm: affischen (Andersson Motorsport presenterar Rokkikraft) med tips & tricks som byts var 6:e sekund.
+// Visas när ett lopp eller stadskörningen laddas. Stängs när banan och 3D-bilarna är klara (minst några sekunder så att
+// man hinner läsa ett tips) – eller tidigare om man trycker när det står "Tryck för att köra".
+import { tr } from './i18n.js';
+import { modelLoads } from '../graphics/assets/ModelLoader.js';
+
+const POSTER = 'assets/loading/poster.jpg', BLUR = 'assets/loading/poster-blur.jpg';
+
+export const TIPS = [
+  'Jokern (lisälenkki) ska köras en gång varje heat – ta den på det varv där du tappar minst tid.',
+  { k: 'Handbromsen (mellanslag) vrider runt bilen i snäva kurvor. Släpp den innan du ger gas igen.', t: 'Handbromsen (HAND-knappen) vrider runt bilen i snäva kurvor. Släpp den innan du ger gas igen.' },
+  'Bakhjulsdrivna bilar sladdar på gasen. Mata på gasen försiktigt ut ur kurvan så kommer du snabbare framåt.',
+  'Karosskadorna följer med till nästa lopp och tar grepp, styrning och effekt. Rikta plåtarna gratis under Garage → Bilens skick.',
+  'Begagnade bilar kan ha dolda fel. Låt en mekaniker undersöka bilen under Garage → Bilens skick innan du tävlar.',
+  'Däcktryck, fälgar och däcksatser ställer du in under Garage → Däck. Prova ändringarna på ett träningsheat.',
+  'Fjädring, växellåda och bromsar ställer du in under Garage → Bilinställningar.',
+  { k: 'Byt kamera med C. Förarplatsen ger bäst känsla, jaktkameran bäst överblick.', t: 'Byt kamera med kameraknappen uppe på skärmen. Förarplatsen ger bäst känsla, jaktkameran bäst överblick.' },
+  { k: 'Fastnat eller vänt åt fel håll? Tryck R så ställs bilen tillbaka på banan.', t: null },
+  { k: 'Stäng av automatväxlingen och växla själv med E och Q – då håller du varvtalet uppe genom kurvorna.', t: null },
+  'Utan ABS låser hjulen vid full broms och bilen går rakt fram. Bromsa innan kurvan, inte i den.',
+  { k: 'Vindrutetorkarna slår du på med V när det regnar eller dammar.', t: 'Vindrutetorkarna slår du på med torkarknappen uppe på skärmen när det regnar eller dammar.' },
+  { k: 'Tryck T för telemetri: varvtal, gaspådrag och vad motorn gör just nu.', t: 'Tryck på TELEMETRI uppe på skärmen för att se varvtal, gaspådrag och vad motorn gör just nu.' },
+  'Med framhjulsdrift tävlar bilen i Vetari, med bakhjulsdrift i Kardaani. Välj drivning under Marknad → Trimdelar.',
+  'Fyrhjulsdrift är bara tillåten i Super. Kitet ligger kvar i förrådet om du byter tillbaka.',
+  'I säsongen körs lördagsklasserna kl. 12–18 och söndagsklasserna kl. 18–24 varje dag. Super körs i båda passen.',
+  'Bara en ettapokal per klass och dag: vinner flera sina heat avgör den snabbaste totaltiden.',
+  { k: 'Under Race just nu kan du titta på dem som kör live. Tryck G för att flyga fritt runt banan.', t: 'Under Race just nu kan du titta på dem som kör live – och flyga fritt runt banan med Flyg fritt.' },
+  'Ge bilen ett smeknamn och skriv in ditt team – det syns i resultatlistorna och i Data.',
+  'Efter en säsongsdag visar knappen Data alla heat, tider och placeringar.',
+  'Lättare bil går snabbare – men förardörren får aldrig lättas enligt reglerna.',
+  'Sidokontakt är tillåten i rokkiralli, men hårda smällar ger skador som följer med bilen.',
+  'I tidskörningen kör du mot ditt eget bästa varv – kör ikapp spöket för nytt rekord.',
+  'Kör runt i stan för att lära känna bilen utan stress.',
+  'Spela online med kompisar – heaten körs live mot riktiga förare.',
+  'Välj musik i rullgardinsmenyn högst upp. Låten du väljer går på repeat.',
+];
+
+// tips med tangenter har en egen text för pekskärmar (t = null: visas inte på pekskärm, det finns ingen knapp för det)
+const touch = () => matchMedia('(pointer: coarse)').matches;
+const tipText = x => typeof x === 'string' ? x : touch() ? x.t : x.k;
+let order = [], at = 0;
+function nextTip() { for (let n = 0; n < TIPS.length * 2; n++) { if (at >= order.length) { order = TIPS.map((_, i) => i).sort(() => Math.random() - 0.5); at = 0; } const t = tipText(TIPS[order[at++]]); if (t) return t; } return ''; }
+const T = s => tr(s) ?? s;
+
+// laddar affischen i förväg så att den syns direkt när första loppet startar
+export function preloadPoster() { for (const s of [POSTER, BLUR]) { const i = new Image(); i.src = s; } }
+
+// title = vad som laddas (t.ex. "Träningsheat"), sub = banan. Returnerar { done(), close(), onClose }.
+export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, max = 15000 } = {}) {
+  document.getElementById('rkLoad')?.remove();
+  const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
+  el.innerHTML = `<div class="rl-bg" style="background-image:url(${BLUR})"></div>
+    <div class="rl-art"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing"></div>
+    <div class="rl-panel"><div class="rl-what"><b></b><span></span></div>
+      <div class="rl-tip"><span class="rl-kick"></span><p></p></div>
+      <div class="rl-bar"><i></i></div><div class="rl-state"></div></div>`;
+  const q = s => el.querySelector(s);
+  q('.rl-what b').textContent = T(title || 'Laddar'); q('.rl-what span').textContent = sub ? T(sub) : '';
+  q('.rl-kick').textContent = T('💡 Tips & tricks'); q('.rl-state').textContent = T(state);
+  document.body.appendChild(el);
+  const tipEl = q('.rl-tip p'), showTip = () => { tipEl.classList.remove('in'); void tipEl.offsetWidth; tipEl.textContent = T(nextTip()); tipEl.classList.add('in'); };
+  showTip();
+  const t0 = performance.now(); let quiet = 0, closed = false;
+  const api = {
+    ready: false, onClose: null,
+    done() { api.ready = true; },
+    close() { if (closed) return; closed = true; clearInterval(iv); clearInterval(tipIv); el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = api.onClose; api.onClose = null; f?.(); },
+  };
+  const tipIv = setInterval(showTip, 6500);
+  const iv = setInterval(() => {
+    const age = performance.now() - t0, idle = api.ready && modelLoads() === 0; quiet = idle ? quiet + 1 : 0;
+    if (quiet >= 3 && !el.classList.contains('ready')) { el.classList.add('ready'); q('.rl-state').textContent = T('Klart – tryck för att köra'); }
+    if (age > max || (quiet >= 3 && age >= min)) api.close();
+  }, 150);
+  el.addEventListener('pointerdown', () => { if (el.classList.contains('ready')) api.close(); });
+  return api;
+}

@@ -1862,8 +1862,9 @@ export class Race {
     if (this.net) this.netTick();
     if (this.cast) this.castTick();
     { const tn = performance.now(), sdt = this.steerT ? Math.min(0.5, (tn - this.steerT) / 1000) : 0; this.steerT = tn; if (!this.paused || this.net) this.steerRamp(sdt); } // ratten följer riktiga klockan
-    if (this.replay) { if (!this.paused && !this.photo) { this.playReplay(dt); this.particlesStep(dt); this.audio(dt); } this.render(dt); if (this.snapReq) this.snap(); this.hud(dt); return; }
-    if (!this.paused || this.net) { this.acc += dt; let k = 0; while (this.acc >= DT && k++ < 14 * sp) { this.step(DT); this.acc -= DT; if (this.done) return; } if (this.acc > DT * 4) this.acc = 0; this.particlesStep(dt); this.audio(dt); }
+    if (this.replay) { if (!this.paused && !this.hold && !this.photo) { this.playReplay(dt); this.particlesStep(dt); this.audio(dt); } this.render(dt); if (this.snapReq) this.snap(); this.hud(dt); return; }
+    // hold = laddningsskärmen visas: loppet väntar (online går alltid vidare)
+    if ((!this.paused && !this.hold) || this.net) { this.acc += dt; let k = 0; while (this.acc >= DT && k++ < 14 * sp) { this.step(DT); this.acc -= DT; if (this.done) return; } if (this.acc > DT * 4) this.acc = 0; this.particlesStep(dt); this.audio(dt); }
     if (this.state === 'run' && !this.done) this.recTick();
     this.render(dt); this.hud(dt);
   }
