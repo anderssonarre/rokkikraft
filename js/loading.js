@@ -42,6 +42,8 @@ const tipText = x => typeof x === 'string' ? x : touch() ? x.t : x.k;
 let order = [], at = 0;
 function nextTip() { for (let n = 0; n < TIPS.length * 2; n++) { if (at >= order.length) { order = TIPS.map((_, i) => i).sort(() => Math.random() - 0.5); at = 0; } const t = tipText(TIPS[order[at++]]); if (t) return t; } return ''; }
 const T = s => tr(s) ?? s;
+// full adress: en url() i en CSS-variabel räknas annars från stilmappen (css/) där variabeln används
+const abs = u => new URL(u, document.baseURI).href;
 
 // laddar affischen i förväg så att den syns direkt när första loppet startar
 export function preloadPoster() { for (const s of [POSTER, WIDE, BLUR, WBLUR]) { const i = new Image(); i.src = s; } }
@@ -50,7 +52,7 @@ export function preloadPoster() { for (const s of [POSTER, WIDE, BLUR, WBLUR]) {
 export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, max = 15000 } = {}) {
   document.getElementById('rkLoad')?.remove();
   const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
-  el.innerHTML = `<div class="rl-bg" style="--bg:url(${BLUR});--bgw:url(${WBLUR})"></div>
+  el.innerHTML = `<div class="rl-bg" style="--bg:url(${abs(BLUR)});--bgw:url(${abs(WBLUR)})"></div>
     <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${WIDE}"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
     <div class="rl-panel"><div class="rl-what"><b></b><span></span></div>
       <div class="rl-tip"><span class="rl-kick"></span><p></p></div>

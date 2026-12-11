@@ -888,9 +888,9 @@ export const TRACKS = [
     width: 13.5,
     info: [
       'Hyvinkään Vauhtipuisto (Rata D), Hikiäntie 1508, 05801 Hyvinkää',
-      'Radan pituus 1 450 m · 35 % asfalttia (~508 m) / 65 % soraa (~942 m)',
-      '50 m asfalterad lähtöliittymä från Varikko/Katsastus förbi Katsomo',
-      'Lång teknisk bana med 9 domarposter (1–9 + Päälippupiste P) och Lisälenkki vid ap',
+      'Radan pituus 1 450 m · 42 % asfalttia (~611 m) / 58 % soraa (~839 m)',
+      'Startformationsområde vid startlinjen, utkörning i norra hörnet till depån',
+      'Lång teknisk bana med 9 domarposter (1–9 + Päälippupiste P) och Lisälenkki runt innerslingans topp',
     ],
     // Exakt profil enligt "HYVINKÄÄN VAUHTIPUISTO Rata D 2010: 1450 m / 35 % asf. / 50 m lähtöliittymä":
     // Moturs varv från slutet av 50 m lähtöliittymä -> asfalterad ytterkurva vid post 1 -> grusraka förbi post 2 ->
@@ -1107,7 +1107,7 @@ for (const t of TRACKS) {
   const g = GEO[t.id.replace(/-is$/, '')]; if (!g) continue;
   const winter = t.surface === 'is';
   t.waypoints = winter ? g.waypoints.map(p => [p[0], p[1], p[2]]) : g.waypoints;
-  t.customJoker = g.customJoker; t.elev = g.elev; t.startChute = null;
+  t.customJoker = g.customJoker; t.elev = g.elev; t.startChute = g.startChute || null; // startområde vid banan (Hyvinkää: formationsrutan)
   t.posts = g.posts || t.posts; t.buildings = g.buildings || t.buildings; t.paddock = g.paddock || null;
 }
 
@@ -1275,7 +1275,7 @@ export const KOMP = [
       '<b>Kouvola – Tykkimäen Moottorirata (Tehontie 51, 45200 Kouvola)</b>: Byggd 1979, Rokkiralli sedan år 2000. Banlängd <b>1 060 m</b>, bredd <b>12–18 m</b>, höjdskillnad <b>20 m</b> och underlag <b>42 % grus (sora) / 58 % asfalt</b>! Starten (<b>Lähtö</b>) går rakt norrut förbi <b>Maali</b> på västra asfaltrakan, klättrar på grus förbi <b>Radalta poistuminen</b> till den asfalterade nordspetsen, följer östra grussträckan ned till sydöstra asfalthårnålen och in på den tekniska inre slingan där den röda <b>Sakkolenkki</b> delar sig och möter huvudspåret vid <b>Betonikaide</b>.',
       '<b>Daytona Circuit Akaa (Syrjäintie 21, 37800 Akaa)</b>: Banlängd <b>ca 1 km (1 000 m)</b> med <b>100 % asfalt</b> och en bredd som varierar mellan <b>8 m och 16 m</b>!',
       '<b>Joutsa – JoSeMoRan Moottorirata (Röksäntie 169)</b>: Banlängd <b>800–1 000 m (900 m)</b>, jämn bredd <b>12 m</b> och underlag <b>60 % asfalt / 40 % grus (sora)</b>. Starten (<b>Lähtö</b> med <i>Lähdön järjestely</i> framför <b>Varikko</b>) leder ut på östra rakan förbi <b>Maali (post 6)</b> och <b>Tuomaristo</b> upp till den röda <b>Sakkolenkki</b> före <b>post 1</b>, vidare runt nordvästkurvan (<b>post 2</b>), mellersta rakan (<b>post 3</b>) och sydvästra slingan (<b>post 4 & 5</b>).',
-      '<b>Hyvinkää – Hyvinkään Vauhtipuisto (Rata D, Hikiäntie 1508, 05801 Hyvinkää)</b>: Banlängd <b>1 450 m</b> med <b>35 % asfalt / 65 % grus</b> och en <b>50 m asfalterad lähtöliittymä</b> från <b>Varikko / Katsastus / Toimisto</b> förbi <b>Katsomo</b>. Banan har 9 numrerade poster samt <b>Päälippupiste (P)</b>: asfalterad ytterkurva vid post 1, grusraka förbi post 2, asfalterad sydhårnål vid post 3, klättring förbi post 4 till östra slingan med asfalthårnål vid post 5 & 6, tillbaka förbi post 7 in i mellersta partiet med <b>Lisälenkki (ap)</b> och ut på målrakan förbi 🏁 och P runt nordöstra vändningen vid post 8 & 9.'
+      '<b>Hyvinkää – Hyvinkään Vauhtipuisto (Rata D, Hikiäntie 1508, 05801 Hyvinkää)</b>: Banlängd <b>1 450 m</b> med <b>42 % asfalt / 58 % grus</b>. Banan körs moturs från startlinjen: asfaltdiagonalen upp mot norra hörnet, grusrakan västerut i svag uppförsbacke, nedför västra sidan och runt södra slingan, upp genom innerslingan där lisälenkkin går runt norr om toppen, ner längs innerdiagonalen och runt östra asfalthårnålen tillbaka till målet. Startformationsområdet ligger vid startlinjen mellan banan och depån, och utkörningen tar av i norra hörnet förbi funktionären som visar straffen.'
     ] },
   { id: 'kghk', title: 'Vikt per hästkraft', formula: 'kg/hk = m / P',
     body: ['Det viktigaste talet på en rokkibil. Accelerationen bestäms av drivkraft delat med massa, så 10 kg mindre är lika mycket värt som ungefär 1 % mer effekt på en 1 000 kg-bil.',

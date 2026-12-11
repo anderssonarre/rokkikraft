@@ -127,7 +127,8 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
   let iOff = -1, bo = 1e9; const hw0 = trk.hwAt(i0);
   for (let k = iTurn; k < P.length; k++) { const dx = P[k].x - O.x, dz = P[k].z - O.z, al = Math.abs(dx * T0.x + dz * T0.z), lat = Math.abs(dx * N0.x + dz * N0.z); if (lat > hw0 + 4 && lat < 75 && al + 0.15 * lat < bo) { bo = al + 0.15 * lat; iOff = k; } }
   if (iOff < 0 || bo > 35) iOff = Math.min(P.length - 1, iTurn + 20);
-  { const cP = cumOf(P), lim = cP[P.length - 1] - 22; while (iOff > iTurn + 4 && cP[iOff] > lim) iOff--; } // funktionären står en bit före planen: bilen hinner rätta upp sig innan den svänger in
+  if (hint.official) { const [ox, oz] = hint.official; let bk = iOff, bdk = 1e9; for (let k = iTurn; k < P.length; k++) { const d = Math.hypot(P[k].x - ox, P[k].z - oz); if (d < bdk) { bdk = d; bk = k; } } iOff = bk; } // banan anger var funktionären står
+  if (!hint.official) { const cP = cumOf(P), lim = cP[P.length - 1] - 22; while (iOff > iTurn + 4 && cP[iOff] > lim) iOff--; } // funktionären står en bit före planen: bilen hinner rätta upp sig innan den svänger in
   const po = P[iOff], pn = P[Math.min(P.length - 1, iOff + 1)], pp = P[Math.max(0, iOff - 1)], tx = pn.x - pp.x, tz = pn.z - pp.z, tl = Math.hypot(tx, tz) || 1;
   // utåt = bort från banan
   let nx = -tz / tl, nz = tx / tl; if ((po.x - O.x) * nx + (po.z - O.z) * nz < 0) { nx = -nx; nz = -nz; }
