@@ -4,7 +4,8 @@
 import { tr } from './i18n.js';
 import { modelLoads } from '../graphics/assets/ModelLoader.js';
 
-const POSTER = 'assets/loading/poster.jpg', BLUR = 'assets/loading/poster-blur.jpg';
+// stående bild för stående skärm, bred bild (16:9) för liggande skärm och dator
+const POSTER = 'assets/loading/poster.jpg', WIDE = 'assets/loading/poster-wide.jpg', BLUR = 'assets/loading/poster-blur.jpg', WBLUR = 'assets/loading/poster-wide-blur.jpg';
 
 export const TIPS = [
   'Jokern (lisälenkki) ska köras en gång varje heat – ta den på det varv där du tappar minst tid.',
@@ -43,14 +44,14 @@ function nextTip() { for (let n = 0; n < TIPS.length * 2; n++) { if (at >= order
 const T = s => tr(s) ?? s;
 
 // laddar affischen i förväg så att den syns direkt när första loppet startar
-export function preloadPoster() { for (const s of [POSTER, BLUR]) { const i = new Image(); i.src = s; } }
+export function preloadPoster() { for (const s of [POSTER, WIDE, BLUR, WBLUR]) { const i = new Image(); i.src = s; } }
 
 // title = vad som laddas (t.ex. "Träningsheat"), sub = banan. Returnerar { done(), close(), onClose }.
 export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, max = 15000 } = {}) {
   document.getElementById('rkLoad')?.remove();
   const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
-  el.innerHTML = `<div class="rl-bg" style="background-image:url(${BLUR})"></div>
-    <div class="rl-art"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing"></div>
+  el.innerHTML = `<div class="rl-bg" style="--bg:url(${BLUR});--bgw:url(${WBLUR})"></div>
+    <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${WIDE}"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
     <div class="rl-panel"><div class="rl-what"><b></b><span></span></div>
       <div class="rl-tip"><span class="rl-kick"></span><p></p></div>
       <div class="rl-bar"><i></i></div><div class="rl-state"></div></div>`;
@@ -58,13 +59,16 @@ export function showLoading({ title = '', sub = '', state = 'Laddar banan och bi
   q('.rl-what b').textContent = T(title || 'Laddar'); q('.rl-what span').textContent = sub ? T(sub) : '';
   q('.rl-kick').textContent = T('💡 Tips & tricks'); q('.rl-state').textContent = T(state);
   document.body.appendChild(el);
+  // följ den synliga delen av skärmen (om sidan är inzoomad eller lite bredare än telefonen hamnar inget utanför)
+  const vv = window.visualViewport, fit = () => { if (vv) Object.assign(el.style, { left: vv.offsetLeft + 'px', top: vv.offsetTop + 'px', width: vv.width + 'px', height: vv.height + 'px', right: 'auto', bottom: 'auto' }); };
+  fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
   const tipEl = q('.rl-tip p'), showTip = () => { tipEl.classList.remove('in'); void tipEl.offsetWidth; tipEl.textContent = T(nextTip()); tipEl.classList.add('in'); };
   showTip();
   const t0 = performance.now(); let quiet = 0, closed = false;
   const api = {
     ready: false, onClose: null,
     done() { api.ready = true; },
-    close() { if (closed) return; closed = true; clearInterval(iv); clearInterval(tipIv); el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = api.onClose; api.onClose = null; f?.(); },
+    close() { if (closed) return; closed = true; clearInterval(iv); clearInterval(tipIv); vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit); el.classList.add('out'); setTimeout(() => el.remove(), 450); const f = api.onClose; api.onClose = null; f?.(); },
   };
   const tipIv = setInterval(showTip, 6500);
   const iv = setInterval(() => {
