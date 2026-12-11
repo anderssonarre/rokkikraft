@@ -4,8 +4,10 @@
 import { tr } from './i18n.js';
 import { modelLoads } from '../graphics/assets/ModelLoader.js';
 
-// stående bild för stående skärm, bred bild (16:9) för liggande skärm och dator
-const POSTER = 'assets/loading/poster.jpg', WIDE = 'assets/loading/poster-wide.jpg', BLUR = 'assets/loading/poster-blur.jpg', WBLUR = 'assets/loading/poster-wide-blur.jpg';
+// stående bild för stående skärm, breda bilder (16:9) för liggande skärm och dator – de breda turas om, en ny vid varje laddning
+const POSTER = 'assets/loading/poster.jpg', BLUR = 'assets/loading/poster-blur.jpg';
+const WIDES = ['', '2', '3', '4'].map(n => ({ img: `assets/loading/poster-wide${n}.jpg`, blur: `assets/loading/poster-wide${n}-blur.jpg` }));
+let wi = Math.floor(Math.random() * WIDES.length); // bilden som visas vid nästa laddning
 
 export const TIPS = [
   'Jokern (lisälenkki) ska köras en gång varje heat – ta den på det varv där du tappar minst tid.',
@@ -45,15 +47,17 @@ const T = s => tr(s) ?? s;
 // full adress: en url() i en CSS-variabel räknas annars från stilmappen (css/) där variabeln används
 const abs = u => new URL(u, document.baseURI).href;
 
-// laddar affischen i förväg så att den syns direkt när första loppet startar
-export function preloadPoster() { for (const s of [POSTER, WIDE, BLUR, WBLUR]) { const i = new Image(); i.src = s; } }
+// laddar affischen i förväg så att den syns direkt när loppet startar (bara den bild som visas nästa gång, inte alla)
+const landscape = () => matchMedia('(orientation: landscape)').matches;
+export function preloadPoster() { const w = WIDES[wi]; for (const s of landscape() ? [w.img, w.blur, BLUR] : [POSTER, BLUR, w.blur]) { const i = new Image(); i.src = s; } }
 
 // title = vad som laddas (t.ex. "Träningsheat"), sub = banan. Returnerar { done(), close(), onClose }.
 export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, max = 15000 } = {}) {
   document.getElementById('rkLoad')?.remove();
+  const W = WIDES[wi]; wi = (wi + 1) % WIDES.length;
   const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
-  el.innerHTML = `<div class="rl-bg" style="--bg:url(${abs(BLUR)});--bgw:url(${abs(WBLUR)})"></div>
-    <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${WIDE}"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
+  el.innerHTML = `<div class="rl-bg" style="--bg:url(${abs(BLUR)});--bgw:url(${abs(W.blur)})"></div>
+    <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${W.img}"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
     <div class="rl-panel"><div class="rl-what"><b></b><span></span></div>
       <div class="rl-tip"><span class="rl-kick"></span><p></p></div>
       <div class="rl-bar"><i></i></div><div class="rl-state"></div></div>`;
@@ -66,6 +70,7 @@ export function showLoading({ title = '', sub = '', state = 'Laddar banan och bi
   fit(); vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
   const tipEl = q('.rl-tip p'), showTip = () => { tipEl.classList.remove('in'); void tipEl.offsetWidth; tipEl.textContent = T(nextTip()); tipEl.classList.add('in'); };
   showTip();
+  setTimeout(preloadPoster, 4000); // nästa bild i förväg medan den här visas
   const t0 = performance.now(); let quiet = 0, closed = false;
   const api = {
     ready: false, onClose: null,
