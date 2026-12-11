@@ -46,8 +46,16 @@ export function ensureTerrain(trk) {
   // rumsligt index över alla körbara ytor: huvudbanan, lisälenkkin och startfållan
   const grid = new Map(), add = (x, z, hw, y, idx = -1) => { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(x, z, hw, y, idx); };
   for (let i = 0; i < n; i++) add(X[i], Z[i], trk.HW[i], Y[i], i);
-  // lisälenkkin: egen mittlinje; höjden följer huvudspårets höjd mellan anslutningarna
-  { const J = trk.joker, JY = J.JY = new Float32Array(J.JM); for (let k = 0; k < J.JM; k++) { JY[k] = trk.yAt(J.iOf(k)); if (k > 0 && k < J.JM - 1) add(J.JX[k], J.JZ[k], J.w / 2, JY[k], w(Math.round(J.iOf(k)))); } }
+  // lisälenkkin: egen mittlinje. Höjden = huvudspårets höjd bredvid (viktat medel av de närmaste banpartierna), så att
+  // lisälenkkin ligger i samma nivå som huvudspåret den går intill hela vägen – och exakt på huvudspårets höjd vid avtaget och påfarten
+  { const J = trk.joker, M = J.JM, JY = J.JY = new Float32Array(M), H = new Float32Array(M);
+    for (let k = 0; k < M; k++) { let sw = 0, sy = 0; for (let i = 0; i < n; i++) { const d2 = (X[i] - J.JX[k]) ** 2 + (Z[i] - J.JZ[k]) ** 2; if (d2 > 2500) continue; const wq = 1 / (d2 + 4) ** 2; sw += wq; sy += wq * Y[i]; }
+      H[k] = sw > 0 ? sy / sw : trk.yAt(J.iOf(k)); }
+    const e0 = trk.yAt(J.iOf(0)) - H[0], e1 = trk.yAt(J.iOf(M - 1)) - H[M - 1];
+    for (let k = 0; k < M; k++) { const u = k / (M - 1); H[k] += e0 * (1 - u) + e1 * u; }
+    for (let pass = 0; pass < 3; pass++) { const B = H.slice(); for (let k = 1; k < M - 1; k++) { let s = 0, c = 0; for (let q = -3; q <= 3; q++) { const j = k + q; if (j >= 0 && j < M) { s += B[j]; c++; } } H[k] = s / c; } }
+    const m = MAX_SLOPE * J.jds; for (let it = 0; it < 4; it++) { for (let k = 1; k < M; k++) H[k] = Math.min(H[k - 1] + m, Math.max(H[k - 1] - m, H[k])); for (let k = M - 2; k >= 0; k--) H[k] = Math.min(H[k + 1] + m, Math.max(H[k + 1] - m, H[k])); }
+    for (let k = 0; k < M; k++) { JY[k] = H[k]; if (k > 0 && k < M - 1) add(J.JX[k], J.JZ[k], J.w / 2, JY[k], -2 - k); } } // -2-k: lisälenkkins punkt k (-1 = startfållan)
   const ch = trk.startChute;
   if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0), near = trk.locateFull(ch.x1, ch.z1), yj = Y[near.i]; trk.chuteY = yj;
     for (let d = 0; d <= L; d += 2) add(ch.x0 + (ch.x1 - ch.x0) * d / L, ch.z0 + (ch.z1 - ch.z0) * d / L, (ch.w || 14) / 2, yj); }
@@ -63,7 +71,7 @@ export function ensureTerrain(trk) {
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
     return bd; };
   const bdTrack = (x, z) => { const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL); let bd = 1e9; // som bdAt men utan startfållan (depåvägen får korsa den)
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { if (c[q + 4] < 0) continue; const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const c = grid.get((gx + a) + ',' + (gz + b)); if (!c) continue; for (let q = 0; q < c.length; q += 5) { if (c[q + 4] === -1) continue; const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2]; if (d < bd) bd = d; } }
     return bd; };
   let EXR = null; try { EXR = trk.exit = buildExit(trk, bdAt, bdTrack); } catch (e) { console.warn('Utkörningsvägen kunde inte läggas:', e); trk.exit = null; }
   // höjd i en godtycklig punkt + avstånd till närmaste bankant (negativt = på banan)
@@ -74,10 +82,13 @@ export function ensureTerrain(trk) {
       for (let q = 0; q < c.length; q += 5) { const d = Math.hypot(x - c[q], z - c[q + 1]) - c[q + 2];
         { const wq = 1 / Math.max(0.5, d) ** 4; sw += wq; swy += wq * c[q + 3]; } // viktat medel av alla närliggande banpartier
         // på själva banan vinner banans egna punkter över startfållan (som har konstant höjd) – annars blir det kanter där de överlappar
-        const better = d < bd ? !(bi >= 0 && bd <= 0 && c[q + 4] < 0) : (c[q + 4] >= 0 && bi < 0 && d <= 0);
+        const better = d < bd ? !(bi !== -1 && bd <= 0 && c[q + 4] === -1) : (c[q + 4] !== -1 && bi === -1 && d <= 0);
         if (better) { bd = d; by = c[q + 3]; bi = c[q + 4]; bx = c[q]; bz = c[q + 1]; } } }
     // Banans höjd interpoleras längs banan mellan provpunkterna (var 2 m) – annars går bilen "i trappor" i backarna
-    if (bi >= 0) { // projicera på segmentet mellan provpunkten och grannen åt rätt håll (samma segment oavsett vilken punkt som är närmast)
+    if (bi <= -2) { // lisälenkkin: dess egen höjd, interpolerad längs dess mittlinje
+      const J = trk.joker, kk = -2 - bi, f = Math.min(J.JM - 1, Math.max(0, kk + ((x - J.JX[kk]) * J.JTX[kk] + (z - J.JZ[kk]) * J.JTZ[kk]) / J.jds)), k0 = Math.min(J.JM - 2, Math.floor(f));
+      by = J.JY[k0] + (J.JY[k0 + 1] - J.JY[k0]) * (f - k0); }
+    else if (bi >= 0) { // projicera på segmentet mellan provpunkten och grannen åt rätt håll (samma segment oavsett vilken punkt som är närmast)
       // läget mellan två "snittplan" (vinkelräta mot banan i varje provpunkt) – kontinuerligt även i kurvor och vid sidan av mittlinjen.
       // På insidan av snäva kurvor är närmaste provpunkt ofta fel segment, så vi letar det segment vars snitt verkligen omsluter punkten.
       let found = false, bestLat = 1e9;

@@ -121,7 +121,10 @@ def run(C, src, dst, dbg=None):
     h = np.concatenate([[0], np.cumsum(gr[:-1] * ds)]); h -= h.min(); elev = gaussian_filter1d(h, 1.0, mode='wrap').round(2)
 
     # ---- lisälenkki: mitt mellan de gula kanterna, från avtaget till påfarten (i färdriktningen) ----
-    Jpx, _ = centre(C['JOKER'], False, YEL, smax=C.get('JSMAX', 26), step=2.0, wmin=C.get('JWMIN', 10))
+    if C.get('JFIXED'):   # punkterna är redan mittlinjen (t.ex. ritad för hand ovanpå kontrollbilden) – används som de är
+        Jpx = crom(np.asarray(C['JOKER'], float), False, 2.0)
+    else:
+        Jpx, _ = centre(C['JOKER'], False, YEL, smax=C.get('JSMAX', 26), step=2.0, wmin=C.get('JWMIN', 10))
     J = toG(Jpx); J, JL = resample(J, 3.0, False)
     jsurf = C.get('JSURF', 'grus')
     if jsurf == 'auto':   # lisälenkkins underlag: det som är målat mest längs den
