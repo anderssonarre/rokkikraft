@@ -127,7 +127,7 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
   let iOff = -1, bo = 1e9; const hw0 = trk.hwAt(i0);
   for (let k = iTurn; k < P.length; k++) { const dx = P[k].x - O.x, dz = P[k].z - O.z, al = Math.abs(dx * T0.x + dz * T0.z), lat = Math.abs(dx * N0.x + dz * N0.z); if (lat > hw0 + 4 && lat < 75 && al + 0.15 * lat < bo) { bo = al + 0.15 * lat; iOff = k; } }
   if (iOff < 0 || bo > 35) iOff = Math.min(P.length - 1, iTurn + 20);
-  if (hint.official) { const [ox, oz] = hint.official; let bk = iOff, bdk = 1e9; for (let k = iTurn; k < P.length; k++) { const d = Math.hypot(P[k].x - ox, P[k].z - oz); if (d < bdk) { bdk = d; bk = k; } } iOff = bk; } // banan anger var funktionären står
+  if (hint.official) { const [ox, oz] = hint.official; let bk = iOff, bdk = 1e9; for (let k = 8; k < P.length - 2; k++) { const d = Math.hypot(P[k].x - ox, P[k].z - oz); if (d < bdk) { bdk = d; bk = k; } } iOff = bk; if (iTurn >= iOff - 2) iTurn = Math.max(2, iOff - 6); } // banan anger var funktionären står (kan stå innan vägen vänt helt)
   if (!hint.official) { const cP = cumOf(P), lim = cP[P.length - 1] - 22; while (iOff > iTurn + 4 && cP[iOff] > lim) iOff--; } // funktionären står en bit före planen: bilen hinner rätta upp sig innan den svänger in
   const po = P[iOff], pn = P[Math.min(P.length - 1, iOff + 1)], pp = P[Math.max(0, iOff - 1)], tx = pn.x - pp.x, tz = pn.z - pp.z, tl = Math.hypot(tx, tz) || 1;
   // utåt = bort från banan
@@ -142,13 +142,15 @@ function fromHint(trk, hint, { f0, i0, T0, N0, O, H, yAt }) {
   let S0 = null; if (hint.start?.length > 1) { S0 = hint.start.map(([x, z]) => ({ x, z })); const q = ((S0[0].x - F.x) * F.ux + (S0[0].z - F.z) * F.uz) >= 0 ? 1 : -1;
     F.es2 = q; F.E2 = { x: F.x + F.ux * q * (F.L / 2 + 2), z: F.z + F.uz * q * (F.L / 2 + 2) }; }
   const ex = finish(trk, rb, F, { pts: P.slice(iOff + 1), es, E }, yAt); ex.hinted = true;
-  if (S0) ex.start = startRoad(trk, F, S0);
+  if (S0) ex.start = startRoad(trk, F, S0, !!hint.startSide);
   return ex;
 }
 // startvägen: från planens grind (rakt ut 8 m) längs de ritade punkterna till banan; höjden går mjukt från planen till banan
-function startRoad(trk, F, S0) {
+// side = vägen får gå längs planens långsida (Tammisaari): då behålls alla ritade punkter som ligger utanför planen
+function startRoad(trk, F, S0, side = false) {
   const q = F.es2, G = F.E2, G1 = { x: G.x + F.ux * q * 8, z: G.z + F.uz * q * 8 }, last = S0[S0.length - 1];
-  const Q = S0.filter(p => Math.hypot(p.x - G1.x, p.z - G1.z) > 6 && ((p.x - F.x) * F.ux + (p.z - F.z) * F.uz) * q > F.L / 2 + 6);
+  const outside = p => { const a = (p.x - F.x) * F.ux + (p.z - F.z) * F.uz, b = (p.x - F.x) * F.vx + (p.z - F.z) * F.vz; return a * q > F.L / 2 + 6 || (side && Math.abs(b) > F.W / 2 + 1.5); };
+  const Q = S0.filter(p => Math.hypot(p.x - G1.x, p.z - G1.z) > 6 && outside(p));
   const P = smoothPath(spline([G, G1, ...Q.filter(p => p !== last), last]), 40), cum = cumOf(P), n = P.length, Lp = cum[n - 1];
   const l = trk.locateFull(last.x, last.z), ty = trk.yAt ? trk.yAt(l.i + l.f) : 0, fy = F.y;
   for (let k = 0; k < n; k++) { const lk = trk.locateFull(P[k].x, P[k].z), raw = trk.yAt ? trk.yAt(lk.i + lk.f) : 0, t = ss(cum[k] / Lp), off = Math.abs(lk.lat) - trk.hwAt(lk.i);
