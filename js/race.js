@@ -378,11 +378,18 @@ export function phys(c, dt, trk) {
 }
 
 export function trackStep(c, trk, t, useJoker = true) {
-  const n = trk.n, loc = trk.locate(c.x, c.z, c.i), nf = loc.i + loc.f;
+  const n = trk.n, j = trk.joker, jl = trk.jokerLocate ? trk.jokerLocate(c.x, c.z) : null;
+  let loc = trk.locate(c.x, c.z, c.i);
+  // Läget på huvudspåret söks kring förra läget. På en lisälenkki som går långt från huvudspåret (Ekenäs spiral) kan sökningen
+  // fastna på fel del av banan – då tror spelet vid utfarten att bilen är 80 m utanför vägen och knuffar den bakåt.
+  // Därför söker vi också kring den punkt på huvudspåret som motsvarar läget på lisälenkkin, och i hela banan om läget ser orimligt ut.
+  if (jl && jl.dist < j.w / 2 + 14 && j.iOf) { const b = trk.locate(c.x, c.z, Math.round(j.iOf(jl.k))); if (Math.abs(b.lat) < Math.abs(loc.lat) - 0.5) loc = b; }
+  if (Math.abs(loc.lat) > (trk.hwAt ? trk.hwAt(loc.i) : trk.hw) + trk.verge + 4 && trk.locateFull) { const g = trk.locateFull(c.x, c.z); if (Math.abs(g.lat) < Math.abs(loc.lat) - 1) loc = g; }
+  const nf = loc.i + loc.f;
   let d = nf - c.pf; if (d < -n / 2) d += n; else if (d > n / 2) d -= n;
   const prevIdx = c.i; c.prog += d; c.pf = nf; c.i = loc.i; c.lat = loc.lat;
   c.onSurf = trk.onSurface(loc.i, loc.lat);
-  const j = trk.joker, jl = trk.jokerLocate ? trk.jokerLocate(c.x, c.z) : null, prevJk = c.jk;
+  const prevJk = c.jk;
   // läget på lisälenkkins egen mittlinje (k = punkt längs jokern, d = sidoavstånd från dess mitt)
   if (jl && jl.dist < j.w / 2 + 14) { c.jk = jl.k; c.jkD = jl.d; } else { c.jk = null; c.jkD = null; }
   const onJ = c.jk != null && c.jk > 0.3 && c.jk < j.JM - 1.3 && Math.abs(c.jkD) < j.w / 2 + 1.5;
