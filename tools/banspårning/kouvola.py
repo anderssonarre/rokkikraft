@@ -27,6 +27,11 @@ BOX = dict(a=(350, 255), b=(438, 255), w=62, label='LÄHTÖALUE')
 POSTS = [('1', (780, 224), -12), ('2', (1005, 275), -12), ('3', (1150, 500), -12), ('4', (1298, 750), -12), ('5', (940, 838), -12), ('6', (625, 745), 12),
          ('7', (1015, 560), -12), ('8', (890, 445), -12), ('9', (620, 630), 12), ('P', (491, 245), -11)]
 BUILDINGS = [('TOIMISTO / KATSASTUS', (172, 300), 14, 40, 4.0, [0.82, 0.8, 0.74, 1]), ('KIOSKI', (100, 210), 10, 8, 3.2, [0.6, 0.35, 0.3, 1])]
-GRADE = 0.088       # Tykkimäki har 20 m höjdskillnad: backarna ligger där de är ritade men är brantare än på de andra banorna
+GRADE = 0.088       # används inte längre – höjden kommer ur 3D-skanningen (ELEV nedan)
+# Höjdprofilen uppmätt ur 3D-skanningen "Tykkimäen Moottorirata - Kouvola" (Sketchfab: Timo Korkalainen, CC-BY-4.0), 13.12.2026:
+# skanningen passades in mot flygbilden (skala, vridning, läge) och marken under mittlinjen lästes av i varje vägpunkt (luckor under träd interpolerade).
+# Formen stämmer med de ritade backarna (korrelation 0,94) men höjdskillnaden längs banan är ca 11 m.
+ELEV = [2.8, 2.7, 2.6, 2.6, 2.5, 2.5, 2.4, 2.4, 2.3, 2.3, 2.3, 2.2, 2.2, 2.2, 2.2, 2.1, 2.1, 2.1, 2.1, 2.1, 2, 2, 2, 1.9, 1.9, 1.8, 1.7, 1.7, 1.6, 1.6, 1.6, 1.4, 1.2, 1, 0.8, 0.6, 0.4, 0.4, 0.4, 0.4, 0.5, 0.7, 1, 1.3, 1.7, 2.1, 2.6, 3.2, 3.7, 4.2, 4.7, 5.1, 5.5, 5.9, 6.3, 6.7, 7, 7.3, 7.6, 7.9, 8.2, 8.5, 8.8, 9, 9.2, 9.3, 9.5, 9.8, 10, 10.1, 10.1, 10, 9.9, 9.9, 9.9, 10, 10.2, 10.5, 10.8, 11.1, 11.2, 11.1, 10.8, 10.5, 10.3, 10, 9.7, 9.5, 9.2, 8.8, 8.5, 8, 7.5, 6.9, 6.2, 5.6, 4.9, 4.4, 4, 3.6, 3.3, 3, 2.8, 2.6, 2.5, 2.4, 2.4, 2.5, 2.6, 2.6, 2.7, 2.8, 2.9, 3.1, 3.2, 3.3, 3.3, 3.1, 2.9, 2.6, 2.3, 2.1, 1.8, 1.6, 1.4, 1.1, 0.9, 0.8, 0.6, 0.4, 0.3, 0.2, 0.1, 0, 0, 0, 0.1, 0.2, 0.3, 0.4, 0.3, 0.3, 0.2, 0.2, 0.3, 0.4, 0.5, 0.7, 0.9, 1, 1.2, 1.2, 1.3, 1.3, 1.3, 1.3, 1.1, 0.9, 0.8, 0.7, 0.7, 0.8, 0.8, 0.9, 1.1, 1.3, 1.5, 1.5, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 2.9, 2.9]
 run(dict(LENGTH=LENGTH, GRADE=GRADE, GREY=(128, 130, 133), MAIN=MAIN, JOKER=JOKER, EXIT=EXIT, START=START, FINISH=FINISH, OFFICIAL=OFFICIAL, DEPOT=DEPOT, BOX=BOX,
-         POSTS=POSTS, BUILDINGS=BUILDINGS, START_SIDE=True, JSURF='auto', SMAX=40, WMIN=12, JSMAX=26, SURF_R=6, WCLIP=(10.5, 17.5)), sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+         POSTS=POSTS, BUILDINGS=BUILDINGS, START_SIDE=True, JSURF='auto', ELEV=ELEV, SMAX=40, WMIN=12, JSMAX=26, SURF_R=6, WCLIP=(10.5, 17.5)), sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+

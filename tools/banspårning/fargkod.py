@@ -119,6 +119,8 @@ def run(C, src, dst, dbg=None):
     ds = L / nW; up = (slope > 0).sum() * ds; dn = (slope < 0).sum() * ds
     gr = np.where(slope > 0, GRADE, np.where(slope < 0, -GRADE * up / max(dn, 1e-6), 0.0))
     h = np.concatenate([[0], np.cumsum(gr[:-1] * ds)]); h -= h.min(); elev = gaussian_filter1d(h, 1.0, mode='wrap').round(2)
+    if C.get('ELEV') is not None:   # uppmätt höjdprofil (t.ex. ur en 3D-skanning av banan) går före backarna i färgkoden
+        assert len(C['ELEV']) == nW, f"ELEV har {len(C['ELEV'])} värden men banan {nW} vägpunkter"; elev = np.asarray(C['ELEV'], float).round(2)
 
     # ---- lisälenkki: mitt mellan de gula kanterna, från avtaget till påfarten (i färdriktningen) ----
     if C.get('JFIXED'):   # punkterna är redan mittlinjen (t.ex. ritad för hand ovanpå kontrollbilden) – används som de är
@@ -150,6 +152,7 @@ def run(C, src, dst, dbg=None):
     for nm, px, lat in C['POSTS']: x, z = side_pt(px, lat); out['posts'].append(dict(n=nm, x=round(float(x), 1), z=round(float(z), 1)))
     out['buildings'] = []
     for nm, px, sx, sz, sy, col in C['BUILDINGS']: c = toG(px); out['buildings'].append(dict(name=nm, x=round(float(c[0]), 1), z=round(float(c[1]), 1), sx=sx, sz=sz, sy=sy, col=col))
+    out['px2m'] = [float(S_PX), float(cen_m[0]), float(cen_m[1])]   # spelets x/z = px · S_PX − cen (för att lägga in t.ex. en 3D-skanning av banan)
     json.dump(out, open(dst, 'w'))
     asp = np.array([s == 'asfalt' for s in surf])
     print(f'längd {L:.0f} m ({S_PX:.3f} m/px), {nW} punkter, asfalt {asp.mean() * 100:.0f} % ({asp.sum() * L / nW:.0f} m), bredd {Wm.min()}–{Wm.max()} m (median {np.median(Wm)}), lisälenkki {JL:.0f} m')

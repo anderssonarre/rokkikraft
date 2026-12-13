@@ -72,6 +72,10 @@ export function makeCar(def, trk, slot, isPlayer, gridRows = 2, totalCars = 6) {
 // Stabilitetshjälp (dämpning av överskottsgirning, 1/s): base = alltid, slide = under sladd (minskas av gas → går att hålla brett), center = extra när ratten är rak
 export const ASSIST = { base: 0.3, slide: 2.5, holdK: 1, center: 3, kb: 2.0 };
 export const RW = { sp: 0.3, fl: 0.7, wd: 0.5 };
+// Svetsad diff (lukkoperä) på bakhjulsdriven spelarbil: bakvagnen släpper väldigt lätt på gas i kurva och bilen driftar mer.
+// wd = hur lätt bakhjulen tappar sidogrepp av drivkraften, fl = lägsta sidogreppet som finns kvar när de spinner,
+// yaw = hur mycket den låsta axeln bromsar girningen (förut 0,6), keep/loss = driftfart (se DRIFT), scrub = innerhjulet skrubbar i kurva
+export const WELD = { wd: 2.4, fl: 0.4, yaw: 0.15, keep: 0.95, loss: 0.18, scrub: 0.1 };
 // Drivlinans karaktär (samma bil, samma effekt). Framhjulsdrift: ca 3 % mer kurvgrepp och man känner hur framhjulen drar bilen genom kurvan på gas,
 // men ca 1,5 % långsammare på raka. Bakhjulsdrift: snabbast på raka (vikten flyttas bak när man gasar). Fyrhjulsdrift: mitt emellan på båda – sammanlagt lika bra.
 // lat/latA/latI = sidogrepp på grus/asfalt/is, drive = drivkraft, trac/tracA = dragkraftsgräns på grus–is/asfalt, pull = hur mycket drivande framhjul drar in
@@ -260,10 +264,13 @@ export function phys(c, dt, trk) {
     // och "plogar" när man överdriver, bakvagnen följer med. Bakhjulsdrift: bakaxeln är mjukare och släpper lättare.
     const rearB = (fwd ? 1.2 : awd ? 1.15 : 1) * (s.fourlink && !fwd ? 1.12 : 1), rearG = (fwd ? 1.1 : awd ? 1.08 : 1.05) * (s.fourlink && !fwd ? 1.05 : 1), frontG = 1;
     // Svetsad diff på drivaxeln: gas eller motorbroms mitt i kurvan gör att båda hjulen tappar sidogrepp samtidigt
-    let wl = 1; if (welded && !awd && Math.abs(c.vx) > 4) { const u = Math.abs(fwd ? Fxf : Fxr) / Math.max(1, fwd ? capF : capR); wl = 1 / (1 + (s.fourlink ? 0.9 : 1) * RW.wd * u * u * (0.25 + latUse)); }
+    const weldR = welded && !fwd && !awd && !c.ai; // svetsad bakaxel på spelarens bil: driftigare (AI:n kör som förut)
+    let wl = 1; if (welded && !awd && Math.abs(c.vx) > 4) { const u = Math.abs(fwd ? Fxf : Fxr) / Math.max(1, fwd ? capF : capR);
+      wl = weldR ? 1 / (1 + (s.fourlink ? 0.9 : 1) * WELD.wd * u * (0.03 + latUse)) * (1 - WELD.scrub * latUse) // redan lite gas i kurvan räcker för att bakvagnen ska gå
+        : 1 / (1 + (s.fourlink ? 0.9 : 1) * RW.wd * u * u * (0.25 + latUse)); }
     c.tsq = 0; // ingen momentstyrning – bilen ska gå rakt på fullgas
     let Fyf = latF(af, capF, Fxf, (fwd || awd ? latD : 1) * (fwd ? wl : 1) * (lockF ? 0.3 : 1) * frontG * frontFlick * latK);
-    let Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : RW.fl);
+    let Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : weldR ? WELD.fl : RW.fl);
     // Framhjulen drar: med gas och rattutslag drar de drivande framhjulen in nosen mot rattens håll och bakvagnen följer efter.
     // Bara så länge de greppar (försvinner när de spinner), och inget alls rakt fram – bilen går fortfarande rakt på fullgas.
     let pullF = 0;
@@ -288,14 +295,14 @@ export function phys(c, dt, trk) {
       if (!c.ai && vv > 5 && groundContact > 0.3 && c.thr > 0.1 && c.brk < 0.1 && !c.hb && c.vx > 0) { // spelare (AI:n kör som förut)
         const bd = Math.abs(Math.atan2(c.vy, c.vx)), dW = clamp((bd - 0.08) / 0.18, 0, 1); // från ca 5° snett (vanlig kurvtagning påverkas inte)
         if (dW > 0) { const ux = c.vx / vv, uy = c.vy / vv, along = axn * ux + ayn * uy, drive = Math.max(0, ((Fxf * cd + Fxr) * ux + Fxf * sd * uy) / m), scrub = Math.min(0, along - drive);
-          const keep = 1 - DRIFT.keep * dW * Math.min(1, c.thr * 1.25), nA = drive * (1 - DRIFT.loss * dW) + scrub * keep, d = nA - along;
+          const D = weldR ? WELD : DRIFT, keep = 1 - D.keep * dW * Math.min(1, c.thr * 1.25), nA = drive * (1 - D.loss * dW) + scrub * keep, d = nA - along;
           axn += ux * d; ayn += uy * d; } } }
     let Mz = a * (Fyf * cd + Fxf * sd) - b * Fyr + splitMz;
     if (c.xp) { const X = c.X, D = X.d, Dm = X.dmg; // skadad fjädring: hjulvinkeln ändras när hörnet fjädrar (bump steer) → bilen blir orolig på gupp
       const bs = (D[0] * Dm[0] - D[1] * Dm[1]) + 0.6 * (D[2] * Dm[2] - D[3] * Dm[3]); if (bs) Mz += clamp(bs, -0.05, 0.05) * m * G * L * 0.9 * Math.min(1, Math.abs(c.vx) / 10); }
     if (welded && !fwd && !awd && groundContact > 0.3) { // låst axel motverkar girning så länge hjulen greppar (understyr in i kurvan) – sedan släpper det
       const tw = 0.74, need = Math.abs(c.r) * tw / Math.max(3, Math.abs(c.vx)), grip = Math.max(0, capR - Math.abs(Fxr)) * 0.5;
-      Mz -= Math.sign(c.r) * Math.min(1, need / 0.05) * grip * tw * 0.6;
+      Mz -= Math.sign(c.r) * Math.min(1, need / 0.05) * grip * tw * (weldR ? WELD.yaw : 0.6);
     }
     if (fwd && Fbf > 0 && !c.hb) {
       // Rak inbromsning stabiliseras, men vänsterfotsbroms + styrutslag tillåter kontrollerad rallyrotation

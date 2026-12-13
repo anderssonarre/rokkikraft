@@ -20,22 +20,22 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett', 'ka', 'datsun100a', 'corsa_b', 'fiesta_xr2i'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'fiesta_xr2i', 'corolla_runx', 'xsara_picasso'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'corolla_runx', 'racing_puma', 'xsara_picasso', 'passat_variant'],
+    ['sunny', 'mazda3', 'kadett', 'ka', 'datsun100a', 'corsa_b', 'fiesta_xr2i', 'mazda121', 'mazda626_gd'],
+    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'fiesta_xr2i', 'corolla_runx', 'xsara_picasso', 'mazda121', 'mazda626_gd'],
+    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'corolla_runx', 'racing_puma', 'xsara_picasso', 'passat_variant', 'mini_cooper', 'lancia_fulvia'],
     ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant'],
   ],
   kardaani: [
     ['v343', 'sierra', 'lada2107', 'corolla_dx'],
     ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116'],
-    ['sierra', 'v940', 'passat_kardaani', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90'],
-    ['v940', 'passat_kardaani', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90'],
+    ['sierra', 'v940', 'passat_kardaani', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110'],
+    ['v940', 'passat_kardaani', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos'],
   ],
   super: [
     ['starlet_super', 'ascona_super', 'saab9000'],
     ['starlet_super', 'ascona_super', 'saab9000', 'sierra_super'],
-    ['ascona_super', 'saab9000', 'sierra_super', 'volvo_v8_super'],
-    ['ascona_super', 'sierra_super', 'volvo_v8_super', 'starlet_super'],
+    ['ascona_super', 'saab9000', 'sierra_super', 'volvo_v8_super', 'renault5_turbo', 'lancia_delta', 'toyota_celica', 'escort_cosworth'],
+    ['ascona_super', 'sierra_super', 'volvo_v8_super', 'starlet_super', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200'],
   ],
 };
 // AI-förare: slumpade namn och bilar. Bilen byggs med spelarens chassi-/däckinställningar och effekten skalas mot

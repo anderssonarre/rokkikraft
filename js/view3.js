@@ -10,6 +10,18 @@ import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimS
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
+// Mark ur en 3D-skanning av banan (trackgeo: ground): flygfoto (img) och bitmaskar i 2 m-rutor för var skanningen täcker (cov),
+// var det står träd (trees) och var det växer gräs (veg). Avkodas en gång per bana.
+function groundMasks(trk) {
+  const G = trk.ground; if (!G) return null; if (trk._gm) return trk._gm;
+  const dec = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  const M = { G, n: G.n, cell: G.cell, cov: dec(G.cov), trees: dec(G.trees), veg: dec(G.veg) };
+  const bit = (A, i, j) => i < 0 || j < 0 || i >= M.n || j >= M.n ? 0 : (A[(j * M.n + i) >> 3] >> (7 - ((j * M.n + i) & 7))) & 1;
+  M.at = (A, x, z) => bit(A, Math.floor((x - G.x0) / M.cell), Math.floor((z - G.z0) / M.cell));
+  M.covAt = (x, z) => { const fx = (x - G.x0) / M.cell - 0.5, fz = (z - G.z0) / M.cell - 0.5, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; // mjuk kant
+    return (bit(M.cov, i, j) * (1 - u) + bit(M.cov, i + 1, j) * u) * (1 - v) + (bit(M.cov, i, j + 1) * (1 - u) + bit(M.cov, i + 1, j + 1) * u) * v; };
+  return (trk._gm = M);
+}
 const SPONSORS = ['HITSIPILLI RACING', 'TEAM SORAKUOPPA', 'NAVETTA MOTORSPORT', 'PÄRINÄPOJAT', 'KURARALLI', 'RAUTAKANKI RT', 'LÖYSÄ PULTTI', 'SAUNAN TAKA RACING', 'ROKKIKRAFT'];
 
 // Modellstil per bil: proportioner och typiska drag (utan emblem). nose: box = upprätt, wedge = sluttande kil, shark = framåtlutad nos
@@ -36,6 +48,27 @@ const STYLE = {
   starlet_super: { L: 3.7, H: 1.38, nose: 'box', W: 1.54, lights: 'rect', grille: 'bars', tails: 'tall', tailT: 'hatch', round: 0.14 },
   datsun100a: { L: 3.61, H: 1.38, nose: 'box', W: 1.49, lights: 'round', grille: 'bars', tails: 'wide', tailT: 'hatch', round: 0.2 },
   fiesta_xr2i: { L: 3.80, H: 1.33, nose: 'wedge', W: 1.63, lights: 'rect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.25 },
+  mini_cooper: { L: 3.104, H: 1.36, nose: 'wedge', W: 1.50, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  lancia_fulvia: { L: 3.954, H: 1.24, nose: 'wedge', W: 1.64, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  bmw_m3_e30: { L: 4.341, H: 1.40, nose: 'wedge', W: 1.70, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  fiat_131: { L: 3.999, H: 1.33, nose: 'wedge', W: 1.76, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  escort_rs1800: { L: 4.161, H: 1.42, nose: 'wedge', W: 1.75, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  porsche_911: { L: 4.152, H: 1.27, nose: 'wedge', W: 1.79, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  alpine_a110: { L: 3.818, H: 1.13, nose: 'wedge', W: 1.63, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  lancia_stratos: { L: 3.661, H: 1.11, nose: 'wedge', W: 1.81, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  renault5_turbo: { L: 3.666, H: 1.33, nose: 'wedge', W: 1.78, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  audi_quattro: { L: 4.243, H: 1.37, nose: 'wedge', W: 1.85, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  lancia_s4: { L: 3.956, H: 1.50, nose: 'wedge', W: 1.96, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  peugeot_205: { L: 3.868, H: 1.53, nose: 'wedge', W: 1.85, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  ford_rs200: { L: 4.037, H: 1.37, nose: 'wedge', W: 1.80, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  lancia_delta: { L: 3.902, H: 1.45, nose: 'wedge', W: 1.77, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  toyota_celica: { L: 4.405, H: 1.34, nose: 'wedge', W: 1.82, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  escort_cosworth: { L: 4.250, H: 1.43, nose: 'wedge', W: 1.78, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  subaru_impreza: { L: 4.206, H: 1.34, nose: 'wedge', W: 1.74, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  lancer_evo: { L: 4.397, H: 1.43, nose: 'wedge', W: 1.76, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
+  peugeot_206: { L: 4.005, H: 1.37, nose: 'wedge', W: 1.77, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'hatch', round: 0.3 },
+  mazda121: { L: 3.80, H: 1.55, nose: 'wedge', W: 1.65, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', deck: 0.75, round: 0.42 },
+  mazda626_gd: { L: 4.515, H: 1.37, nose: 'wedge', W: 1.69, lights: 'rect', grille: 'slat', tails: 'wide', tailT: 'hatch', round: 0.22 },
   corsa_b: { L: 3.73, H: 1.42, nose: 'wedge', W: 1.61, lights: 'rect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.4 },
   corolla_runx: { L: 4.18, H: 1.47, nose: 'wedge', lights: 'slim', grille: 'trapezoid', tails: 'tall', tailT: 'hatch', round: 0.32 },
   racing_puma: { L: 3.98, H: 1.34, nose: 'wedge', W: 1.74, lights: 'round', grille: 'slot', tails: 'round', tailT: 'hatch', round: 0.42 },
@@ -73,6 +106,27 @@ const BP = {
   starlet_super: { L: 3.68, W: 1.52, H: 1.38, wb: 2.30, fo: 0.62, belt: 0.85, hoodF: 0.78, ws: 1.05, rf: 1.60, rr: 3.26, cb: 3.58 },
   datsun100a: { L: 3.61, W: 1.49, H: 1.38, wb: 2.335, fo: 0.62, belt: 0.86, hoodF: 0.72, ws: 1.10, rf: 1.70, rr: 2.70, cb: 3.30 },
   fiesta_xr2i: { L: 3.80, W: 1.63, H: 1.33, wb: 2.446, fo: 0.68, belt: 0.88, hoodF: 0.70, ws: 1.12, rf: 1.78, rr: 3.05, cb: 3.55 },
+  mini_cooper: { L: 3.104, W: 1.50, H: 1.36, wb: 2.000, fo: 0.49, belt: 0.84, hoodF: 0.68, ws: 1.13, rf: 1.59, rr: 2.39, cb: 2.85 },
+  lancia_fulvia: { L: 3.954, W: 1.64, H: 1.24, wb: 2.328, fo: 0.81, belt: 0.77, hoodF: 0.62, ws: 1.56, rf: 2.09, rr: 3.02, cb: 3.70 },
+  bmw_m3_e30: { L: 4.341, W: 1.70, H: 1.40, wb: 2.591, fo: 0.75, belt: 0.87, hoodF: 0.70, ws: 1.58, rf: 2.17, rr: 3.21, cb: 4.09 },
+  fiat_131: { L: 3.999, W: 1.76, H: 1.33, wb: 2.435, fo: 0.62, belt: 0.83, hoodF: 0.67, ws: 1.40, rf: 1.96, rr: 2.93, cb: 3.75 },
+  escort_rs1800: { L: 4.161, W: 1.75, H: 1.42, wb: 2.478, fo: 0.68, belt: 0.88, hoodF: 0.71, ws: 1.48, rf: 2.05, rr: 3.04, cb: 3.91 },
+  porsche_911: { L: 4.152, W: 1.79, H: 1.27, wb: 2.241, fo: 0.91, belt: 0.79, hoodF: 0.64, ws: 1.62, rf: 2.14, rr: 3.03, cb: 3.90 },
+  alpine_a110: { L: 3.818, W: 1.63, H: 1.13, wb: 2.098, fo: 0.84, belt: 0.70, hoodF: 0.57, ws: 1.51, rf: 2.00, rr: 2.84, cb: 3.57 },
+  lancia_stratos: { L: 3.661, W: 1.81, H: 1.11, wb: 2.090, fo: 0.86, belt: 0.69, hoodF: 0.56, ws: 1.53, rf: 2.01, rr: 2.84, cb: 3.41 },
+  renault5_turbo: { L: 3.666, W: 1.78, H: 1.33, wb: 2.411, fo: 0.63, belt: 0.83, hoodF: 0.67, ws: 1.40, rf: 1.96, rr: 2.92, cb: 3.42 },
+  audi_quattro: { L: 4.243, W: 1.85, H: 1.37, wb: 2.207, fo: 1.09, belt: 0.85, hoodF: 0.69, ws: 1.79, rf: 2.30, rr: 3.18, cb: 3.99 },
+  lancia_s4: { L: 3.956, W: 1.96, H: 1.50, wb: 2.352, fo: 0.77, belt: 0.93, hoodF: 0.75, ws: 1.52, rf: 2.07, rr: 3.01, cb: 3.71 },
+  peugeot_205: { L: 3.868, W: 1.85, H: 1.53, wb: 2.552, fo: 0.73, belt: 0.95, hoodF: 0.77, ws: 1.54, rf: 2.13, rr: 3.15, cb: 3.62 },
+  ford_rs200: { L: 4.037, W: 1.80, H: 1.37, wb: 2.620, fo: 0.74, belt: 0.85, hoodF: 0.69, ws: 1.58, rf: 2.18, rr: 3.23, cb: 3.79 },
+  lancia_delta: { L: 3.902, W: 1.77, H: 1.45, wb: 2.462, fo: 0.78, belt: 0.90, hoodF: 0.72, ws: 1.57, rf: 2.13, rr: 3.12, cb: 3.65 },
+  toyota_celica: { L: 4.405, W: 1.82, H: 1.34, wb: 2.519, fo: 0.98, belt: 0.83, hoodF: 0.67, ws: 1.79, rf: 2.37, rr: 3.37, cb: 4.16 },
+  escort_cosworth: { L: 4.250, W: 1.78, H: 1.43, wb: 2.561, fo: 0.81, belt: 0.89, hoodF: 0.72, ws: 1.63, rf: 2.22, rr: 3.24, cb: 4.00 },
+  subaru_impreza: { L: 4.206, W: 1.74, H: 1.34, wb: 2.431, fo: 0.89, belt: 0.83, hoodF: 0.67, ws: 1.66, rf: 2.22, rr: 3.20, cb: 3.96 },
+  lancer_evo: { L: 4.397, W: 1.76, H: 1.43, wb: 2.630, fo: 0.87, belt: 0.89, hoodF: 0.72, ws: 1.71, rf: 2.32, rr: 3.37, cb: 4.15 },
+  peugeot_206: { L: 4.005, W: 1.77, H: 1.37, wb: 2.468, fo: 0.80, belt: 0.85, hoodF: 0.69, ws: 1.59, rf: 2.16, rr: 3.14, cb: 3.75 },
+  mazda121: { L: 3.80, W: 1.65, H: 1.55, wb: 2.40, fo: 0.67, belt: 0.97, hoodF: 0.73, ws: 0.85, rf: 1.62, rr: 2.85, cb: 3.40 },
+  mazda626_gd: { L: 4.515, W: 1.69, H: 1.37, wb: 2.48, fo: 1.00, belt: 0.93, hoodF: 0.78, ws: 1.28, rf: 1.95, rr: 3.45, cb: 4.35 },
   corsa_b: { L: 3.73, W: 1.61, H: 1.42, wb: 2.443, fo: 0.66, belt: 0.90, hoodF: 0.72, ws: 1.05, rf: 1.75, rr: 3.05, cb: 3.55 },
   corolla_runx: { L: 4.18, W: 1.695, H: 1.47, wb: 2.60, fo: 0.82, belt: 0.95, hoodF: 0.74, ws: 1.30, rf: 2.05, rr: 3.45, cb: 3.95 },
   racing_puma: { L: 3.98, W: 1.74, H: 1.34, wb: 2.446, fo: 0.80, belt: 0.92, hoodF: 0.66, ws: 1.28, rf: 1.90, rr: 3.05, cb: 3.70 },
@@ -381,8 +435,10 @@ export class View3 {
   buildTerrain() { const THREE = T(), trk = this.trk, b = trk.bbox, w = this.winter, margin = 620, cell = this.P.cell;
     const nx = Math.ceil((b.x1 - b.x0 + 2 * margin) / cell), nz = Math.ceil((b.z1 - b.z0 + 2 * margin) / cell), ox = b.x0 - margin, oz = b.z0 - margin;
     const pos = new Float32Array((nx + 1) * (nz + 1) * 3), col = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), o = {}; let k = 0;
+    const GM = w ? null : groundMasks(trk), gw = GM ? new Float32Array((nx + 1) * (nz + 1)) : null; // flygfotot bara på sommaren
     const grassA = w ? [0.93, 0.95, 0.98] : [0.30, 0.47, 0.20], grassB = w ? [0.86, 0.90, 0.96] : [0.40, 0.52, 0.22], dirt = w ? [0.90, 0.93, 0.97] : [0.50, 0.42, 0.30], rock = w ? [0.62, 0.66, 0.72] : [0.42, 0.44, 0.47], snow = [0.96, 0.97, 1.0];
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++, k++) { const x = ox + i * cell, z = oz + j * cell; trk.heightAt(x, z, o);
+      if (gw) { const t = Math.min(1, Math.max(0, (o.d - 3.5) / 6)); gw[k] = GM.covAt(x, z) * t * t * (3 - 2 * t); } // inte närmast vägen: där är spelets egen vägkant
       const y = o.d < 0 ? o.h - 0.22 : o.h - Math.max(0, 0.22 * (1 - o.d / 3)); pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uv[k * 2] = x / 18; uv[k * 2 + 1] = z / 18;
       const nz2 = 0.5 + 0.5 * Math.sin(x * 0.045 + Math.sin(z * 0.03) * 2) * Math.sin(z * 0.052 + 1.3); let c = [grassA[0] + (grassB[0] - grassA[0]) * nz2, grassA[1] + (grassB[1] - grassA[1]) * nz2, grassA[2] + (grassB[2] - grassA[2]) * nz2];
       const near = Math.max(0, 1 - o.d / (trk.verge + 3.5)); if (near > 0) c = c.map((v, q) => v + (dirt[q] - v) * Math.min(1, near * 1.4));
@@ -441,6 +497,15 @@ export class View3 {
     const mat = this.P.std
       ? new THREE.MeshStandardMaterial({ vertexColors: true, map: tt.map, normalMap: tt.normal, normalScale: new THREE.Vector2(w ? 0.8 : 1.05, w ? 0.8 : 1.05), ...(tt.rough ? { roughnessMap: tt.rough } : {}), roughness: wet ? 0.72 : w ? 0.88 : 0.96, metalness: 0, envMapIntensity: wet ? 0.42 : w ? 0.28 : 0.22 })
       : new THREE.MeshLambertMaterial({ vertexColors: true, map: tt.map });
+    if (gw) { // skanningens flygfoto ovanpå terrängen (detaljtexturen ger fortfarande struktur på nära håll)
+      g.setAttribute('gw', new THREE.BufferAttribute(gw, 1)); const G = GM.G, UG = { uGround: { value: null }, uGRect: { value: new THREE.Vector4(G.x0, G.z0, 1 / G.size, 1 / G.size) }, uGMix: { value: 0 } };
+      new THREE.TextureLoader().load(G.img, tex => { tex.flipY = false; tex.anisotropy = this.aniso || 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true; UG.uGround.value = tex; UG.uGMix.value = 1; });
+      mat.customProgramCacheKey = () => 'rk-ground';
+      mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, UG);
+        sh.vertexShader = 'attribute float gw;\nvarying float vGW;\nvarying vec2 vGPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGW = gw; vGPos = (modelMatrix * vec4(transformed, 1.0)).xz;');
+        sh.fragmentShader = 'uniform sampler2D uGround;\nuniform vec4 uGRect;\nuniform float uGMix;\nvarying float vGW;\nvarying vec2 vGPos;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float gwm = vGW * uGMix; if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, (vGPos - uGRect.xy) * uGRect.zw).rgb, vec3(2.2));
+    float det = clamp(dot(texelColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); }
 
   // remsa längs banan mellan två sidoavstånd (funktioner av index)
@@ -505,9 +570,13 @@ export class View3 {
 
   // Skog i rutor (chunkar) för frustum-culling + LOD: nära = flera våningar barr med skuggor, långt bort = en enkel kon
   buildForest() { const THREE = T(), trk = this.trk, b = trk.bbox, rnd = mulberry(hash(trk.id + 'forest')), w = this.winter, o = {}, N = this.P.trees;
-    const spruce = [], birch = []; let tries = 0;
+    const spruce = [], birch = []; let tries = 0; const GM = groundMasks(trk);
+    if (GM) { const G = GM.G; for (let j = 0; j < GM.n; j++) for (let i = 0; i < GM.n; i++) { // skanningens träd
+      if (!GM.at(GM.trees, G.x0 + (i + 0.5) * GM.cell, G.z0 + (j + 0.5) * GM.cell) || rnd() > 0.42) continue;
+      const x = G.x0 + (i + rnd()) * GM.cell, z = G.z0 + (j + rnd()) * GM.cell; trk.heightAt(x, z, o); if (o.d < trk.verge + 4 || this.nearExit(x, z, 4)) continue;
+      (rnd() < 0.6 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); if (spruce.length + birch.length >= N * 0.6) break; } }
     while (spruce.length + birch.length < N && tries++ < N * 12) { const x = b.x0 - 330 + rnd() * (b.x1 - b.x0 + 660), z = b.z0 - 330 + rnd() * (b.z1 - b.z0 + 660); trk.heightAt(x, z, o);
-      if (o.d < trk.verge + 7 || o.h > 52 || this.nearExit(x, z, 4)) continue; if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
+      if (o.d < trk.verge + 7 || o.h > 52 || this.nearExit(x, z, 4)) continue; if (GM && GM.covAt(x, z) > 0.3) continue; // inom skanningen: bara de verkliga träden ovan if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
       (rnd() < 0.72 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); }
     // trädtopparnas höjd i ett rutnät (4 m) – används för att se om solen skyms av skogen (bländningen)
     { const c = 4, x0 = b.x0 - 340, z0 = b.z0 - 340, nx = Math.ceil((b.x1 - b.x0 + 680) / c), nz = Math.ceil((b.z1 - b.z0 + 680) / c), top = new Float32Array(nx * nz), den = new Uint8Array(nx * nz);
@@ -567,8 +636,8 @@ export class View3 {
       F.near = nearOK ? near : [im]; F.far = nearOK ? [im] : []; F.st = -1; });
   }
   // gräs-tuvor längs banan (inte på vägen), i rutor för culling
-  buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, mat = windify(grassMaterial(this.winter), WIND_U, 1.0, 0.7), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
-    for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, lat = sd * (trk.hwAt(i) + trk.verge * 0.3 + Math.pow(rnd(), 1.6) * 34), x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); if (o.d < 1.2 || trk.bulge?.(i) && Math.abs(lat) < 12) continue;
+  buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const GMg = this.winter ? null : groundMasks(trk); const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, mat = windify(grassMaterial(this.winter), WIND_U, 1.0, 0.7), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
+    for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, lat = sd * (trk.hwAt(i) + trk.verge * 0.3 + Math.pow(rnd(), 1.6) * 34), x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); if (o.d < 1.2 || trk.bulge?.(i) && Math.abs(lat) < 12) continue; if (GMg && GMg.covAt(x, z) > 0.5 && !GMg.at(GMg.veg, x, z)) continue; // skanning: inga grästuvor på sand och asfalt
       const kk = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(kk)) chunks.set(kk, { l: [], cx: (Math.floor(x / CH) + 0.5) * CH, cz: (Math.floor(z / CH) + 0.5) * CH }); chunks.get(kk).l.push([x, this.meshH(x, z) - 0.04, z, 0.6 + rnd() * 0.9, rnd() * 6.28, rnd()]); k++; }
     for (const c of chunks.values()) { const m = new THREE.InstancedMesh(geo, mat, c.l.length); c.l.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.set(0, t[4], 0); d.scale.set(t[3], t[3] * (0.8 + t[5] * 0.6), t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, col.setRGB(0.8 + t[5] * 0.35, 0.85 + t[5] * 0.25, 0.75 + t[5] * 0.2)); });
       m.geometry = geo.clone(); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.cx, c.l[0][1], c.cz), CH * 0.75 + 30); m.receiveShadow = true; m.userData.chunk = 1; this.scene.add(m); (this.grass ||= []).push({ m, cx: c.cx, cz: c.cz }); } }

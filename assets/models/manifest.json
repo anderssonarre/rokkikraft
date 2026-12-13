@@ -181,7 +181,9 @@
    "source": "Uppladdad av spelaren (Sketchfab: Peter Stephan, CC-BY-4.0)",
    "paintMat": "BODY",
    "flip": true,
-   "zBack": ["black_1"]
+   "zBack": [
+    "black_1"
+   ]
   },
   "bmw_e30": {
    "file": "bmw_e30.glb",
@@ -195,6 +197,175 @@
    "name": "BMW 3 Series (E90) 2004–2012",
    "source": "Uppladdad av spelaren (Sketchfab: DEMON_SCARY1235, CC-BY-4.0)",
    "paintMat": "body_color",
+   "flip": true
+  },
+  "mazda121": {
+   "file": "mazda_121.glb",
+   "name": "Mazda 121",
+   "source": "Uppladdad av spelaren (Sketchfab: teenlin3, CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "teenlin3 (https://sketchfab.com/teenlin3)",
+   "paint": false
+  },
+  "mazda626_gd": {
+   "file": "mazda_626_gd_hatch.glb",
+   "name": "Mazda 626 1988 Hatch",
+   "source": "Uppladdad av spelaren (Sketchfab: teenlin3, CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "teenlin3 (https://sketchfab.com/teenlin3)",
+   "paint": false
+  },
+  "mini_cooper": {
+   "file": "rally_mini_cooper.glb",
+   "name": "Mini Cooper S 1275 1965",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "lancia_fulvia": {
+   "file": "rally_lancia_fulvia.glb",
+   "name": "Lancia Fulvia Coupé HF 1.6 1969",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "bmw_m3_e30": {
+   "file": "rally_bmw_m3_e30.glb",
+   "name": "BMW M3 E30 Gr. A 1988",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "fiat_131": {
+   "file": "rally_fiat_131.glb",
+   "name": "Fiat 131 Abarth Rally 1978",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "escort_rs1800": {
+   "file": "rally_escort_rs1800.glb",
+   "name": "Ford Escort RS1800 Mk2 1979",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "porsche_911": {
+   "file": "rally_porsche_911.glb",
+   "name": "Porsche 911 SC RS 1984",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "alpine_a110": {
+   "file": "rally_alpine_a110.glb",
+   "name": "Alpine-Renault A110 1800 1973",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "lancia_stratos": {
+   "file": "rally_lancia_stratos.glb",
+   "name": "Lancia Stratos HF 1975",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "renault5_turbo": {
+   "file": "rally_renault5_turbo.glb",
+   "name": "Renault 5 Maxi Turbo 1985",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "audi_quattro": {
+   "file": "rally_audi_quattro.glb",
+   "name": "Audi Sport quattro S1 E2 1985",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "lancia_s4": {
+   "file": "rally_lancia_s4.glb",
+   "name": "Lancia Delta S4 1986",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "peugeot_205": {
+   "file": "rally_peugeot_205.glb",
+   "name": "Peugeot 205 T16 Evo 2 1986",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "ford_rs200": {
+   "file": "rally_ford_rs200.glb",
+   "name": "Ford RS200 Evolution 1986",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "lancia_delta": {
+   "file": "rally_lancia_delta.glb",
+   "name": "Lancia Delta HF Integrale 1992",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "toyota_celica": {
+   "file": "rally_toyota_celica.glb",
+   "name": "Toyota Celica GT-Four ST185 1993",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "escort_cosworth": {
+   "file": "rally_escort_cosworth.glb",
+   "name": "Ford Escort RS Cosworth 1994",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "subaru_impreza": {
+   "file": "rally_subaru_impreza.glb",
+   "name": "Subaru Impreza WRC 1997",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "lancer_evo": {
+   "file": "rally_lancer_evo.glb",
+   "name": "Mitsubishi Lancer Evolution VII WRC 2002",
+   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
+   "paint": false
+  },
+  "peugeot_206": {
+   "file": "rally_peugeot_206.glb",
+   "name": "Peugeot 206 Rally",
+   "source": "Uppladdad av spelaren (Sketchfab: amogusstrikesback2, CC-BY-4.0)",
+   "license": "CC-BY-4.0",
+   "author": "amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2)",
+   "paint": false,
    "flip": true
   }
  },

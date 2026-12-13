@@ -116,7 +116,7 @@ export function sponsorEval(ev, me) {
 function carCard(c) {
   const own = S.cars[c.id], ss = own ? spec(c.id) : stockSpec(c.id), kk = curve(ss);
   return `<div class="card car ${S.active === c.id ? 'sel' : ''} ${own ? 'own' : ''}"><div class="c-top"><span>${CLASSES[c.cls].toUpperCase()} · ${fmt(ss.Vd, 1)} L ${ss.cyl}-CYL</span><b>${own ? (S.active === c.id ? 'VALD' : 'ÄGD') : eur(c.price)}</b></div>
-    <strong>${c.name}</strong><em>”${c.nick}” – ${c.tag}</em><p>${c.desc}</p>
+    <strong>${c.name}</strong><em>”${c.nick}” – ${c.tag}</em><p>${c.desc}</p>${!own && c.price < 850 && c.cls !== 'super' ? '<p class="warnbox">🔧 Gatbil i originalskick – måste byggas och gå igenom alkukatsastus innan första start (som startbilen).</p>' : ''}
     <ul><li><b>${ss.engName}</b></li><li>${fmt(kk.hp)} hk · ${fmt(kk.peakT.T)} Nm</li><li>${fmt(ss.mass)} kg (reg. ${c.regMass} kg) · ${fmt(kk.kgHp, 1)} kg/hk</li><li>Varvgräns ${fmt(ss.redline)} rpm${ss.boost ? ' · turbo ' + fmt(ss.boost, 2) + ' bar' : ' · sugmotor'}</li></ul>
     ${own ? (S.active === c.id ? '' : `<button class="btn small" data-act="car-pick" data-arg="${c.id}">Välj bil</button>`) : `<button class="btn small" data-act="car-buy" data-arg="${c.id}" ${S.money >= c.price ? '' : 'disabled'}>Köp (${eur(c.price)})</button>`}</div>`;
 }
@@ -188,7 +188,6 @@ function engTraits(e) {
   if (e.heat) t.push(`🌡 Blir varm: ${fmt((e.heat - 1) * 100)} % mer värme – kylning behövs`);
   if (e.long) t.push('📏 Lång motor: mer vikt på framaxeln (mer understyrning)');
   if (e.resp) t.push('⚡ Direkt gasrespons: gasen svarar snabbare');
-  if (e.trimMax) t.push(`🔧 Trimtak ca ${fmt(e.trimMax)} hk – mer än så går inte att trimma ut`);
   if (e.fee) t.push(`🔩 Anpassning (adapter/koppling/fästen) ${eur(e.fee)} ingår i priset`);
   if (e.v8r) t.push(`V8-betyg (av 10): hållbarhet ${e.v8r[0]}, budget ${e.v8r[1]}, installation ${e.v8r[2]}, trimpotential ${e.v8r[3]}`);
   return t;
@@ -478,10 +477,12 @@ export const ACT_GARAGE = {
     const c = carById(a);
     if (S.money >= c.price && !S.cars[a]) {
       S.money -= c.price;
-      // Myyntiluokka-bilar köps tävlingsklara för 850 € (som på myyntitilaisuus); Super-bilar köps färdigbyggda
-      S.cars[a] = { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, tyres: ['std'], upg: c.cls === 'super' ? { superkit: 1 } : {}, paint: pick(PAINTS).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: defaultTune() };
+      // Myyntiluokka-bilar köps tävlingsklara för 850 € (som på myyntitilaisuus); Super-bilar köps färdigbyggda.
+      // Billigare bilar än 850 € är gatbilar i originalskick: de måste byggas och gå igenom alkukatsastus precis som startbilen.
+      const street = c.price < 850 && c.cls !== 'super';
+      S.cars[a] = { build: street ? {} : { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, tyres: ['std'], upg: c.cls === 'super' ? { superkit: 1 } : {}, paint: pick(PAINTS).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: defaultTune() };
       S.active = a; U.preview = null; save();
-      toast(`${c.name} köpt för ${eur(c.price)} – tävlingsklar med katsastuskortti.`);
+      toast(street ? `${c.name} köpt för ${eur(c.price)} i gatskick – bygg den och gå igenom alkukatsastus i garaget innan första start.` : `${c.name} köpt för ${eur(c.price)} – tävlingsklar med katsastuskortti.`);
       window.scrollTo(0, 0);
     }
   },

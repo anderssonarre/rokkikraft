@@ -94,7 +94,7 @@ export function buildSpec(carId, cs, tune) {
   if (cs?.perks?.cool250) s.cool = Math.max(s.cool, 250);
   if (cs?.perks?.grip2) s.gripX = Math.max(s.gripX || 1, 2);
   // trimpotential: motorn kan inte trimmas över sitt tak (drivlineregistrets "Trim max")
-  if (s.trimMax && !cs?.perks?.hpT && !cs?.perks?.hp3000 && !cs?.perks?.stage3) { const h0 = curve(s).hp; if (h0 > s.trimMax) { s.tqS *= s.trimMax / h0; s.trimCapped = 1; } }
+  // Trimtaket (registrets trimMax) är borttaget 13.12.2026: alla motorer man kan köpa går att trimma fritt
   // dolda/kända fel på begagnade bilar (se FAULTS i data.js) – påverkar bilen tills de lagas
   const F = cs?.faults || {};
   if (F.motor && !F.motor.fixed) { s.tqS *= 0.8; s.cool = (s.cool || 0) * 0.9; }
