@@ -8,3 +8,11 @@ Källa: "Tykkimäen Moottorirata - Kouvola" (Sketchfab: Timo Korkalainen, CC-BY-
 4. `ground.py` – flygfotot i spelets koordinater (`assets/tracks/kouvola_mark.jpg`) och bitmaskar för täckning, träd och gräs (2 m-rutor) → `ground` i trackgeo.
 
 I spelet: `view3.js` lägger fotot på terrängen (inte närmast vägen och inte på vintern), sätter träd där skanningen har träd och grästuvor bara där det är grönt.
+
+# Övriga banor ur flygbilderna (13.12.2026)
+
+`flygbild_mark.py <banor> <ut.json>` gör samma sak ur Arvids flygbilder: Apple Kartor-skärmbilderna (mappning ur
+`/tmp/trk/geo.json`: px = (spel + cen) / s) eller de färgkodade kartorna (fargkod-JSON:ens `px2m`). Statusrad, sökfält,
+knappar och färgmarkeringar maskas bort (där syns spelets egen mark), skog = mörkt, grönt och strukturerat, gräs = grönt.
+Hyvinkää använder en äldre skärmbild utan färgkod som passats in på den färgkodade kartan (`flygbild_inpassning.py`, SIFT).
+Höjderna är oförändrade (bara Kouvola har uppmätt höjd).

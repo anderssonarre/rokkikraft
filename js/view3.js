@@ -15,8 +15,8 @@ const T = () => window.THREE;
 function groundMasks(trk) {
   const G = trk.ground; if (!G) return null; if (trk._gm) return trk._gm;
   const dec = b64 => { const s = atob(b64), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
-  const M = { G, n: G.n, cell: G.cell, cov: dec(G.cov), trees: dec(G.trees), veg: dec(G.veg) };
-  const bit = (A, i, j) => i < 0 || j < 0 || i >= M.n || j >= M.n ? 0 : (A[(j * M.n + i) >> 3] >> (7 - ((j * M.n + i) & 7))) & 1;
+  const M = { G, nx: G.nx ?? G.n, nz: G.nz ?? G.n, sx: G.sx ?? G.size, sz: G.sz ?? G.size, cell: G.cell, cov: dec(G.cov), trees: dec(G.trees), veg: dec(G.veg) };
+  const bit = (A, i, j) => i < 0 || j < 0 || i >= M.nx || j >= M.nz ? 0 : (A[(j * M.nx + i) >> 3] >> (7 - ((j * M.nx + i) & 7))) & 1;
   M.at = (A, x, z) => bit(A, Math.floor((x - G.x0) / M.cell), Math.floor((z - G.z0) / M.cell));
   M.covAt = (x, z) => { const fx = (x - G.x0) / M.cell - 0.5, fz = (z - G.z0) / M.cell - 0.5, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j; // mjuk kant
     return (bit(M.cov, i, j) * (1 - u) + bit(M.cov, i + 1, j) * u) * (1 - v) + (bit(M.cov, i, j + 1) * (1 - u) + bit(M.cov, i + 1, j + 1) * u) * v; };
@@ -498,13 +498,14 @@ export class View3 {
       ? new THREE.MeshStandardMaterial({ vertexColors: true, map: tt.map, normalMap: tt.normal, normalScale: new THREE.Vector2(w ? 0.8 : 1.05, w ? 0.8 : 1.05), ...(tt.rough ? { roughnessMap: tt.rough } : {}), roughness: wet ? 0.72 : w ? 0.88 : 0.96, metalness: 0, envMapIntensity: wet ? 0.42 : w ? 0.28 : 0.22 })
       : new THREE.MeshLambertMaterial({ vertexColors: true, map: tt.map });
     if (gw) { // skanningens flygfoto ovanpå terrängen (detaljtexturen ger fortfarande struktur på nära håll)
-      g.setAttribute('gw', new THREE.BufferAttribute(gw, 1)); const G = GM.G, UG = { uGround: { value: null }, uGRect: { value: new THREE.Vector4(G.x0, G.z0, 1 / G.size, 1 / G.size) }, uGMix: { value: 0 } };
+      g.setAttribute('gw', new THREE.BufferAttribute(gw, 1)); const G = GM.G, UG = { uGround: { value: null }, uGRect: { value: new THREE.Vector4(G.x0, G.z0, 1 / GM.sx, 1 / GM.sz) }, uGMix: { value: 0 } };
       new THREE.TextureLoader().load(G.img, tex => { tex.flipY = false; tex.anisotropy = this.aniso || 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true; UG.uGround.value = tex; UG.uGMix.value = 1; });
       mat.customProgramCacheKey = () => 'rk-ground';
       mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, UG);
         sh.vertexShader = 'attribute float gw;\nvarying float vGW;\nvarying vec2 vGPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGW = gw; vGPos = (modelMatrix * vec4(transformed, 1.0)).xz;');
         sh.fragmentShader = 'uniform sampler2D uGround;\nuniform vec4 uGRect;\nuniform float uGMix;\nvarying float vGW;\nvarying vec2 vGPos;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  { float gwm = vGW * uGMix; if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, (vGPos - uGRect.xy) * uGRect.zw).rgb, vec3(2.2));
+  { vec2 guv = (vGPos - uGRect.xy) * uGRect.zw; float gwm = vGW * uGMix * smoothstep(0.0, 0.07, min(min(guv.x, 1.0 - guv.x), min(guv.y, 1.0 - guv.y))); // mjuk övergång vid fotots kanter
+    if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, guv).rgb, vec3(2.2));
     float det = clamp(dot(texelColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); }
 
@@ -571,10 +572,12 @@ export class View3 {
   // Skog i rutor (chunkar) för frustum-culling + LOD: nära = flera våningar barr med skuggor, långt bort = en enkel kon
   buildForest() { const THREE = T(), trk = this.trk, b = trk.bbox, rnd = mulberry(hash(trk.id + 'forest')), w = this.winter, o = {}, N = this.P.trees;
     const spruce = [], birch = []; let tries = 0; const GM = groundMasks(trk);
-    if (GM) { const G = GM.G; for (let j = 0; j < GM.n; j++) for (let i = 0; i < GM.n; i++) { // skanningens träd
-      if (!GM.at(GM.trees, G.x0 + (i + 0.5) * GM.cell, G.z0 + (j + 0.5) * GM.cell) || rnd() > 0.42) continue;
-      const x = G.x0 + (i + rnd()) * GM.cell, z = G.z0 + (j + rnd()) * GM.cell; trk.heightAt(x, z, o); if (o.d < trk.verge + 4 || this.nearExit(x, z, 4)) continue;
-      (rnd() < 0.6 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); if (spruce.length + birch.length >= N * 0.6) break; } }
+    if (GM) { const G = GM.G, cells = []; // skanningens/flygbildens skog: rutorna i slumpad ordning så att träden sprids över hela skogen
+      for (let j = 0; j < GM.nz; j++) for (let i = 0; i < GM.nx; i++) if (GM.at(GM.trees, G.x0 + (i + 0.5) * GM.cell, G.z0 + (j + 0.5) * GM.cell)) cells.push(i, j);
+      const nc = cells.length / 2, take = Math.min(nc, Math.round(N * 0.6 / 0.8), Math.round(nc * GM.cell * GM.cell / 14)); // högst ett träd per ca 14 m²
+      for (let q = 0; q < take; q++) { const r = q + Math.floor(rnd() * (nc - q)); [cells[2 * q], cells[2 * r]] = [cells[2 * r], cells[2 * q]]; [cells[2 * q + 1], cells[2 * r + 1]] = [cells[2 * r + 1], cells[2 * q + 1]];
+        const x = G.x0 + (cells[2 * q] + rnd()) * GM.cell, z = G.z0 + (cells[2 * q + 1] + rnd()) * GM.cell; trk.heightAt(x, z, o); if (o.d < trk.verge + 4 || this.nearExit(x, z, 4)) continue;
+        (rnd() < 0.6 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); if (spruce.length + birch.length >= N * 0.6) break; } }
     while (spruce.length + birch.length < N && tries++ < N * 12) { const x = b.x0 - 330 + rnd() * (b.x1 - b.x0 + 660), z = b.z0 - 330 + rnd() * (b.z1 - b.z0 + 660); trk.heightAt(x, z, o);
       if (o.d < trk.verge + 7 || o.h > 52 || this.nearExit(x, z, 4)) continue; if (GM && GM.covAt(x, z) > 0.3) continue; // inom skanningen: bara de verkliga träden ovan if (Math.sin(x * 0.02) * Math.sin(z * 0.017 + 1) < -0.35 && rnd() < 0.8) continue;      // gläntor
       (rnd() < 0.72 ? spruce : birch).push([x, this.meshH(x, z), z, 0.75 + rnd() * 0.8, rnd() * 6.28, rnd()]); }
