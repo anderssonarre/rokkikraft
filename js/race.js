@@ -86,6 +86,18 @@ export const DRV = {
   awd: { lat: 0.935, latA: 0.97, drive: 1, trac: 0.67, tracA: 0.71, pull: 0.5, ai: 1 },
 };
 export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st === 'asfalt' ? d.latA : st === 'is' ? d.latI ?? 1 : d.lat; };
+// Drift / powerslide (spelarens bakhjuls- och fyrhjulsdrivna bil; AI:n och framhjulsdrift som förut). När bilen redan glider
+// (a0–a1 rad glidvinkel, ca 10–17°) och man gasar kör bilen som en riktig bil i en powerslide:
+// - drivkraften begränsas bara av däckens hela grepp och bakhjulens sidogrepp sjunker enligt friktionscirkeln ända ner till fl
+//   (i stället för RW.fl) → gasen styr vinkeln: mer gas = bredare, släpp gasen = bakhjulen greppar igen och bilen rätar upp sig
+// - hold = sekunder som driften 'sitter kvar' när vinkeln tillfälligt minskar, spin = hur mycket bakhjulen får spinna
+// - lock = hur mycket av fartberoendet i styrningen som tas bort när man motstyr (riktiga förare har fullt motlås)
+// - awd = fyrhjulsdrift: mittdiffen skickar grundfördelningen × awd fram (mer bak) i stället för att dra bilen rak med framhjulen
+// - automatlådan håller kvar växeln nästan till varvstoppet så att driften inte dör av en uppväxling
+// Antispinn PÅ = driftläge (som "Drift Mode" i moderna bilar): motorn stryps inte i sladden, men när vinkeln (plus hur fort den
+// växer, tau s framåt) går över b1 + b1g × gas rad tar antispinnen ner drivkraften gradvis till min när den är b2 rad större, så att
+// bilen håller vinkeln (ca 27° på halvgas–30° på fullgas) i stället för att snurra. Antispinn AV = ingen hjälp, man doserar gasen själv.
+export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lock: 0.6, b1: 0.1, b1g: 0.25, b2: 0.3, tau: 0.3, min: 0.25, awd: 0.8 };
 export const DRIFT = { keep: 0.85, loss: 0.3 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfOf ? trk.surfOf(c) : trk.surf;
@@ -145,7 +157,8 @@ export function phys(c, dt, trk) {
 
   // lätta bilar har en liten fördel i kurvorna (lastkänslighet), skador försämrar väghållningen
   const mu = surf.mu * s.mu * (s.gripX || 1) * (c.gripF || 1) * (c.onSurf ? 1 : 0.72 + 0.12 * s.susp) * (s.surfK ? s.surfK[st] || 1 : 1) * Math.pow(1150 / m, 0.12) * (1 - Math.max(0, (c.dmg || 0) - 30) * 0.0025) * (c.rutG || 1), crr = c.onSurf ? surf.crr : 0.09 - 0.03 * s.susp; /* rutG: djupa hjulspår håller bilen */
-  const v = Math.hypot(c.vx, c.vy), delta = (c.steer + (c.tsq || 0) + (c.pull || 0)) * 0.52 * (s.steerK || 1) * (1 - Math.max(0, (c.dmg || 0) - 50) * 0.002) / (1 + v * 0.035) * (s.steerX ? s.steerX / (1 + v * 0.03) : 1); // greppkoden: lugnare styrning, mer ju fortare
+  const v = Math.hypot(c.vx, c.vy), csW = !c.ai && (c.psL || 0) > 0 && c.steer * c.vy > 0 ? c.psL * POWERSLIDE.lock : 0, vS = v * (1 - csW); // motstyrning i drift: nästan fullt rattutslag även i fart
+  const delta = (c.steer + (c.tsq || 0) + (c.pull || 0)) * 0.52 * (s.steerK || 1) * (1 - Math.max(0, (c.dmg || 0) - 50) * 0.002) / (1 + vS * 0.035) * (s.steerX ? s.steerX / (1 + vS * 0.03) : 1); // greppkoden: lugnare styrning, mer ju fortare
   c.steerVis = delta;
   const steerRate = (c.steer - (c.prevSteer ?? c.steer)) / Math.max(dt, 1e-4);
   c.steerVel = (c.steerVel || 0) + (clamp(steerRate, -12, 12) - (c.steerVel || 0)) * Math.min(1, 18 * dt);
@@ -205,6 +218,9 @@ export function phys(c, dt, trk) {
       if (X.clCut > 0.02) rpm = Math.min(s.redline, rpm * (1 + X.clCut * 0.5)); }
     if (c.thr < 0.05 && c.vx > 1) Fd -= (0.97 + 0.15 * rpm / 1000) * 1e5 * s.Vd * 1e-3 / 12.566 * gr / s.rw * (1 - cl);
     const wk = trk.wetK ? (st === 'asfalt' ? trk.wetK[0] : trk.wetK[1]) : 1;
+    const psOn = !c.ai && !fwd && c.vx > 4 && c.thr > 0.25 && groundContact > 0.3, psRaw = psOn ? clamp((Math.abs(Math.atan2(c.vy, c.vx)) - POWERSLIDE.a0) / (POWERSLIDE.a1 - POWERSLIDE.a0), 0, 1) : 0;
+    const psW = c.psL = psOn ? Math.max(psRaw, (c.psL || 0) - dt / POWERSLIDE.hold) : Math.max(0, (c.psL || 0) - dt * 6); // hur mycket bilen driftar (sitter kvar en stund)
+    if (!c.ai) { const bN = Math.abs(Math.atan2(c.vy, Math.max(0.5, Math.abs(c.vx)))); c.psBd = (c.psBd || 0) + ((bN - (c.psB ?? bN)) / dt - (c.psBd || 0)) * Math.min(1, dt * 20); c.psB = bN; } // hur fort vinkeln växer (rad/s)
     const capF = mu * wk * FzfEff * (s.muF || 1) * (c.tgF || 1), capR = mu * wk * FzrEff * (s.muR || 1) * (c.tgR || 1), muE = mu * wk; // tgF/tgR = däcktemperatur (avancerad däckmodell, annars 1)
     // Differential. Öppen diff: i kurva avlastas innerhjulet och det spinner först → mindre drivkraft ut ur kurvan.
     // Svetsad diff (lukkoperä): båda hjulen drar alltid fullt, men axeln vill gå rakt och släpper plötsligt.
@@ -215,17 +231,23 @@ export function phys(c, dt, trk) {
     const LX = 1 + 0.18 * (1 - latUse); // bara rakt fram – i kurvor är allt som förut
     const tk = st === 'asfalt' ? dk.tracA : dk.trac, capD = tk * LX * (awd ? (capF + capR) * (welded ? 1 : 1 - 0.2 * latUse) : (fwd ? capF : capR) * (welded ? 1 : 1 - 0.4 * latUse)) * (1 + 0.08 * fl);
     let slip = 0, latD = 1;
+    // i en drift begränsas drivkraften bara av däckens hela grepp – hur mycket sidogrepp som blir kvar sköts av friktionscirkeln (latF)
+    const cS = psW > 0 ? capD + (tk * LX * (awd ? capF + capR : capR) * (1 + 0.08 * fl) - capD) * psW : capD;
     if (capD <= 1) {
       slip = c.thr > 0.1 ? Math.min(2, c.thr * 1.4) : 0;
       Fd = 0;
     } else if (c.aids.tc) {
       // antispinn: lämnar sidogrepp kvar på bakaxeln så bilen inte blir instabil på raksträckor
       const nf = Math.abs(shape(af)), nr = Math.abs(shape(ar)), need = Math.abs(shape(fwd ? af : ar)), lim = awd ? tk * (0.95 * capF * Math.sqrt(Math.max(0.08, 1 - 0.92 * nf * nf)) + 0.86 * capR * Math.sqrt(Math.max(0.05, 1 - 0.95 * nr * nr))) : capD * (fwd ? 0.97 : 0.94) * Math.sqrt(Math.max(0.08, 1 - 0.92 * need * need));
-      if (Fd > lim) Fd = lim;
-    } else if (Fd > capD) {
+      if (psW > 0) { // i en drift: antispinnen släpper fram kraften (bakhjulen får spinna lite) – som en riktig bil utan att strypa motorn
+        const P = POWERSLIDE, cut = 1 - (1 - P.min) * clamp((c.psB + P.tau * c.psBd - P.b1 - P.b1g * c.thr) / P.b2, 0, 1); // driftläget: drar ner kraften först när bilen är på väg att snurra
+        const lim2 = (lim + (cS * P.spin - lim) * psW) * cut; if (Fd > lim2) Fd = lim2;
+        if (Fd > cS) { slip = Math.min(2, Fd / cS - 1); Fd = cS * (st === 'grus' ? 0.97 - 0.03 * Math.min(1, slip) : 0.92 - 0.1 * Math.min(1, slip)); latD = 1 / (1 + (awd ? 2.6 : RW.sp) * slip); }
+      } else if (Fd > lim) Fd = lim;
+    } else if (Fd > cS) {
       // hjulspinn: på löst grus gräver däcket och tappar lite drivkraft, på asfalt/is mer; sidogreppet försvinner
-      slip = Math.min(2, Fd / capD - 1);
-      Fd = capD * (st === 'grus' ? 0.97 - 0.03 * Math.min(1, slip) : 0.92 - 0.1 * Math.min(1, slip));
+      slip = Math.min(2, Fd / cS - 1);
+      Fd = cS * (st === 'grus' ? 0.97 - 0.03 * Math.min(1, slip) : 0.92 - 0.1 * Math.min(1, slip));
       latD = 1 / (1 + (fwd ? 1.4 : awd ? 2.6 : RW.sp) * slip);
     }
     if (Fd < -capD) Fd = -capD;
@@ -247,7 +269,7 @@ export function phys(c, dt, trk) {
         splitMz = clamp((bR - bL) * X.tw / 2, -0.12 * m * G * L, 0.12 * m * G * L) * sg; } }
     let dF = fwd ? Fd : 0, dR = fwd ? 0 : Fd;
     // aktiv mittdiff: mer kraft till axeln som har greppmarginal kvar
-    if (awd) { const sF = capF * (1 - 0.9 * Math.abs(shape(af))) + 1, sR = capR * (1 - 0.9 * Math.abs(shape(ar))) + 1, kF = Fd < 0 ? 0.7 : Math.min(0.75, (s.awdF ?? 0.45) * 2 * sF / (sF + sR)); dF = Fd * kF; dR = Fd * (1 - kF); const rMax = capR * 0.8; if (Math.abs(dR) > rMax) { dF += dR - Math.sign(dR) * rMax; dR = Math.sign(dR) * rMax; } if (Math.abs(dF) > capF) { dR += dF - Math.sign(dF) * capF; dF = Math.sign(dF) * capF; } }
+    if (awd) { const sF = capF * (1 - 0.9 * Math.abs(shape(af))) + 1, sR = capR * (1 - 0.9 * Math.abs(shape(ar))) + 1, kF0 = Fd < 0 ? 0.7 : Math.min(0.75, (s.awdF ?? 0.45) * 2 * sF / (sF + sR)), kF = kF0 + ((s.awdF ?? 0.45) * POWERSLIDE.awd - kF0) * (Fd > 0 && POWERSLIDE.awd ? psW : 0); /* i en drift: grundfördelningen (lite mer bak) i stället för att mittdiffen drar rakt med framhjulen */ dF = Fd * kF; dR = Fd * (1 - kF); const rMax = capR * 0.8; if (Math.abs(dR) > rMax) { dF += dR - Math.sign(dR) * rMax; dR = Math.sign(dR) * rMax; } if (Math.abs(dF) > capF) { dR += dF - Math.sign(dF) * capF; dF = Math.sign(dF) * capF; } }
     const Fxf = dF - sg * Fbf, Fxr = dR - sg * Fbr;
     const latF = (al, cap, Fx, sc, kB = 1, fl0 = 0.12) => {
       if (cap <= 1) return 0;
@@ -270,7 +292,7 @@ export function phys(c, dt, trk) {
         : 1 / (1 + (s.fourlink ? 0.9 : 1) * RW.wd * u * u * (0.25 + latUse)); }
     c.tsq = 0; // ingen momentstyrning – bilen ska gå rakt på fullgas
     let Fyf = latF(af, capF, Fxf, (fwd || awd ? latD : 1) * (fwd ? wl : 1) * (lockF ? 0.3 : 1) * frontG * frontFlick * latK);
-    let Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : weldR ? WELD.fl : RW.fl);
+    let Fyr = latF(ar, capR, Fxr, (fwd ? 1 : latD * wl) * (lockR ? 0.35 : 1) * rearG * rearFlick * latK, rearB, fwd || awd ? 0.12 : (weldR ? WELD.fl : RW.fl) + (Math.min(weldR ? WELD.fl : RW.fl, POWERSLIDE.fl) - (weldR ? WELD.fl : RW.fl)) * psW); // i drift: drivkraften tar mer av bakhjulens sidogrepp
     // Framhjulen drar: med gas och rattutslag drar de drivande framhjulen in nosen mot rattens håll och bakvagnen följer efter.
     // Bara så länge de greppar (försvinner när de spinner), och inget alls rakt fram – bilen går fortfarande rakt på fullgas.
     let pullF = 0;
@@ -341,7 +363,7 @@ export function phys(c, dt, trk) {
     // växling (skadad växellåda: de högsta växlarna kan försvinna och växlingarna blir långsammare)
     if (c.gearLoss && c.gear > s.gears.length - c.gearLoss) { c.gear = s.gears.length - c.gearLoss; c.shiftT = s.shift; }
     if (c.aids.auto && c.shiftT <= 0) {
-      if (c.gear < s.gears.length - (c.gearLoss || 0) && wheelRpm > c.upRpm && slip < 0.3 && groundContact > 0.5) {
+      if (c.gear < s.gears.length - (c.gearLoss || 0) && wheelRpm > ((c.psL || 0) > 0.3 ? Math.max(c.upRpm, s.redline - 250) : c.upRpm) && slip < 0.3 && groundContact > 0.5) { // i en drift hålls växeln nästan till varvstoppet
         c.gear++; c.shiftT = s.shift * (1 + (c.gearDmg || 0) * 0.015); c.shiftEv = 1;
         if (c.rpm > 4400) { c.backfire = Math.max(c.backfire || 0, 0.72); c.backfireEv = Math.max(c.backfireEv || 0, 0.72); }
       } else if (c.gear > 1 && (wheelRpm < s.idle * 1.5 || (c.thr > 0.6 && Math.abs(c.vy) < 0.15 * Math.abs(c.vx) || c.brk > 0.2) && wheelRpm * s.gears[c.gear - 2] / s.gears[c.gear - 1] < c.upRpm * (0.55 + 0.25 * c.thr))) {
