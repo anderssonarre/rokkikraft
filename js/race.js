@@ -103,6 +103,9 @@ export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st ==
 // Antispinn AV = ingen hjälp, man doserar gasen själv (fullgas i sladden med en stark bil snurrar den).
 export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lock: 0.8, b1: 0.1, b1g: 0.3, bcs: 0.85, b2: 0.25, tau: 0.3, r0: 0.1, rw: 0.5, min: 0.1, awd: 0.5, ts: 0.7, cap: 1.15, capW: 0.25, capK: 4, lockX: 0.4 };
 // dir = gasens 'driftfart' verkar dit bilen pekar (bakhjulen trycker bilen runt kurvan, 1) i stället för rakt fram i färdriktningen (0)
+// Banans gränser: jump = hur långt (punkter à 2 m) läget får flytta sig när hela banan söks; out = m utanför kanten där terrängen tar stopp;
+// drag = terrängens broms per steg (max); scrub = fart som försvinner per steg när bilen glider längs en osynlig gräns
+export const TRACKWALL = { jump: 30, out: 22, drag: 0.004, scrub: 0.004 };
 export const DRIFT = { keep: 0.85, loss: 0.3, dir: 1 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfOf ? trk.surfOf(c) : trk.surf;
@@ -422,7 +425,24 @@ export function trackStep(c, trk, t, useJoker = true) {
   // fastna på fel del av banan – då tror spelet vid utfarten att bilen är 80 m utanför vägen och knuffar den bakåt.
   // Därför söker vi också kring den punkt på huvudspåret som motsvarar läget på lisälenkkin, och i hela banan om läget ser orimligt ut.
   if (jl && jl.dist < j.w / 2 + 14 && j.iOf) { const b = trk.locate(c.x, c.z, Math.round(j.iOf(jl.k))); if (Math.abs(b.lat) < Math.abs(loc.lat) - 0.5) loc = b; }
-  if (Math.abs(loc.lat) > (trk.hwAt ? trk.hwAt(loc.i) : trk.hw) + trk.verge + 4 && trk.locateFull) { const g = trk.locateFull(c.x, c.z); if (Math.abs(g.lat) < Math.abs(loc.lat) - 1) loc = g; }
+  // Läget får aldrig hoppa till en annan del av banan (två körfält som går nära varandra med ett dike emellan): hela banan söks bara
+  // för att hitta tillbaka i närheten av där bilen var (eller av motsvarande punkt på lisälenkkin). Annars kunde R / nedräkningen utanför
+  // vägen flytta bilen till fel del av banan och varvet räknas fel.
+  const near = (a, b) => { let q = Math.abs(a - b) % n; return Math.min(q, n - q) <= TRACKWALL.jump; }, nearJ = jl && jl.dist < j.w / 2 + 14 && j.iOf;
+  let gAll = null;
+  if (Math.abs(loc.lat) > (trk.hwAt ? trk.hwAt(loc.i) : trk.hw) + trk.verge + 4 && trk.locateFull) { const g = gAll = trk.locateFull(c.x, c.z); if (Math.abs(g.lat) < Math.abs(loc.lat) - 1 && (near(g.i, c.i) || nearJ && near(g.i, Math.round(j.iOf(jl.k))))) loc = g; }
+  // Osynlig vägg i diket mellan två delar av banan som går nära varandra: mitt emellan dem (lika långt till båda) tar det stopp –
+  // mjukt, utan smäll eller skada. Gäller inte vid lisälenkkin (den har egna regler, se nedan).
+  if (!nearJ && trk.locateFull && Math.abs(loc.lat) > (trk.hwAt ? trk.hwAt(loc.i) : trk.hw)) {
+    const g = gAll || trk.locateFull(c.x, c.z);
+    if (!near(g.i, loc.i) && Math.abs(g.lat) < Math.abs(loc.lat)) {
+      const pO = trk.point(loc.i + loc.f), pG = trk.point(g.i + g.f), dx = pO[0] - pG[0], dz = pO[1] - pG[1], L = Math.hypot(dx, dz) || 1, nx = dx / L, nz = dz / L;
+      const sd = (c.x - (pO[0] + pG[0]) / 2) * nx + (c.z - (pO[1] + pG[1]) / 2) * nz; // < 0: bilen har passerat mittlinjen mot den andra delen
+      if (sd < 0) { c.x -= nx * sd; c.z -= nz * sd; const ch = Math.cos(c.h), sh = Math.sin(c.h); let wx = c.vx * ch - c.vy * sh, wz = c.vx * sh + c.vy * ch; const vn = wx * nx + wz * nz;
+        if (vn < 0) { wx -= vn * nx; wz -= vn * nz; const k = 1 - TRACKWALL.scrub; wx *= k; wz *= k; c.vx = wx * ch + wz * sh; c.vy = -wx * sh + wz * ch; c.r *= 0.85; }
+        loc = trk.locate(c.x, c.z, loc.i); }
+    }
+  }
   const nf = loc.i + loc.f;
   let d = nf - c.pf; if (d < -n / 2) d += n; else if (d > n / 2) d -= n;
   const prevIdx = c.i; c.prog += d; c.pf = nf; c.i = loc.i; c.lat = loc.lat;
@@ -452,7 +472,17 @@ export function trackStep(c, trk, t, useJoker = true) {
       else if (crossed(gOut)) { c.gateChecked = true; if (!inside(gOut)) { c.coneDown = true; c.coneEvent = 'outside'; } }
     }
   }
-  const [l, r] = trk.limits(loc.i), lo = l - trk.verge + 0.9, hi = r + trk.verge - 0.9, OUT = 9; // OUT m utanför kanten finns en hård gräns
+  // Lisälenkkin (egen väg) får bara köras in i vid infarten och ut ur vid utfarten. Kör man in från sidan, baklänges från utfarten
+  // eller ut ur den före utfarten (över diket/ön till huvudvägen) blir det Li – som att köra utanför konerna.
+  if (useJoker && c.isPlayer && j.path && j.gates) {
+    const [gIn, gOut] = j.gates, onJr = c.jk != null && Math.abs(c.jkD) < j.w / 2 + 0.3, inCorr = onJr && c.jk > gIn.k + 1 && c.jk < gOut.k - 1; let ev = '';
+    if (inCorr) { if (!c.jIn && c.jSt !== 'pre') ev = 'jIn'; c.jIn = true; c.jSt = 'J'; }
+    else if (c.jk != null && Math.abs(c.jkD) < j.w / 2 + 3 && c.jk <= gIn.k + 1) c.jSt = 'pre'; // vid in- och utfarten går lisälenkkin och huvudvägen ihop
+    else if (c.jk != null && Math.abs(c.jkD) < j.w / 2 + 3 && c.jk >= gOut.k - 1) c.jSt = 'post';
+    else if (trk.locateFull) { const gm = gAll || trk.locateFull(c.x, c.z); if (Math.abs(gm.lat) < trk.hwAt(gm.i) + 0.3) { if (c.jSt === 'J') ev = 'jOut'; c.jSt = null; c.jIn = false; } }
+    if (ev && !c.coneDown) { c.coneDown = true; c.coneEvent = ev; c.liWhy = 'cut'; }
+  }
+  const [l, r] = trk.limits(loc.i), lo = l - trk.verge + 0.9, hi = r + trk.verge - 0.9, OUT = TRACKWALL.out; // OUT m utanför kanten tar terrängen stopp (mjukt, ingen krock)
   let hit = 0;
   // Mjuk kant: bilen tar sig över vallen och ut i terrängen (bromsas av gräs/grus) – efter 3 s utanför återställs den till vägens mitt
   let out = loc.lat > hi ? loc.lat - hi : loc.lat < lo ? lo - loc.lat : 0, sgn0 = loc.lat > hi ? 1 : -1;
@@ -465,14 +495,13 @@ export function trackStep(c, trk, t, useJoker = true) {
   if (out > 0) {
     const ch = Math.cos(c.h), sh = Math.sin(c.h), nx = nX * sgn0, nz = nZ * sgn0, vn = (c.vx * ch - c.vy * sh) * nx + (c.vx * sh + c.vy * ch) * nz;
     if (!c.offRoad && vn > 4) { hit = vn; c.offHit = true; } else c.offHit = false; // fart in i vallen (används för kaato i över 150 km/h)
-    c.offRoad = true; const drag = 1 - Math.min(0.0025, out * 0.0004); c.vx *= drag; c.vy *= drag; // terrängen bromsar
+    c.offRoad = true; const drag = 1 - Math.min(TRACKWALL.drag, out * 0.0004); c.vx *= drag; c.vy *= drag; // terrängen bromsar (mer ju längre ut)
   } else { c.offRoad = false; c.offHit = false; }
   if (out > OUT) {
     const sgn = sgn0, over = out - OUT, nx = nX * sgn, nz = nZ * sgn;
     c.x -= nx * over; c.z -= nz * over;
     const ch = Math.cos(c.h), sh = Math.sin(c.h); let wx = c.vx * ch - c.vy * sh, wz = c.vx * sh + c.vy * ch; const vn = wx * nx + wz * nz;
-    if (vn > 0) { wx -= 1.25 * vn * nx; wz -= 1.25 * vn * nz; wx *= 0.93; wz *= 0.93; c.vx = wx * ch + wz * sh; c.vy = -wx * sh + wz * ch; c.r *= 0.6; hit = vn; c.offHit = false; }
-    if (vn > 2.5) addDent(c, nx, nz, vn);
+    if (vn > 0) { wx -= vn * nx; wz -= vn * nz; const k = 1 - TRACKWALL.scrub; wx *= k; wz *= k; c.vx = wx * ch + wz * sh; c.vy = -wx * sh + wz * ch; c.r *= 0.85; c.offHit = false; } // ingen smäll, ingen skada
   }
   return hit;
 }
@@ -1053,7 +1082,10 @@ export class Race {
       const cur = this.camCar || this.player, i = (this.cars.indexOf(cur) + d + this.cars.length) % this.cars.length; this.camCar = this.cars[i]; this.camH = this.camCar.h; this.watchCam(); return; }
     if (this.spectate) { const i = (this.cars.indexOf(this.player) + d + this.cars.length) % this.cars.length; this.player = this.cars[i]; this.camH = this.player.h; this.watchCam(); return; } const c = this.player; if (this.state !== 'run' || c.shiftT > 0) return; const g = c.gear + d; if (g >= 1 && g <= c.spec.gears.length - (c.gearLoss || 0)) { c.gear = g; c.shiftT = ((c.clutch || 0) > 0.5 ? 0.06 : c.spec.shift) * (1 + (c.gearDmg || 0) * 0.015); c.shiftEv = 1; if (c.rpm > 4000) { c.backfire = Math.max(c.backfire || 0, 0.72); c.backfireEv = Math.max(c.backfireEv || 0, 0.72); } } }
   resize() { if (this.R) this.view.resize(); }
-  resetCar(c, centre) { const trk = this.trk, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw, [x, z, h] = trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
+  resetCar(c, centre) { const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
+    // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
+    const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
+    const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
   // BeamNG-läge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
   // intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret
   sbEffects(c) {
@@ -1567,6 +1599,10 @@ export class Race {
       } else if (c.coneEvent === 'outside') {
         c.coneEvent = '';
         this.msg('Li – KÖRDE UTANFÖR KONEN!<br><small>Lisälenkkin ska köras mellan konerna i början och slutet → flyttas sist av målgångna</small>', 3.2, 'warn');
+      } else if (c.coneEvent === 'jIn' || c.coneEvent === 'jOut') {
+        const inn = c.coneEvent === 'jIn'; c.coneEvent = '';
+        this.msg(inn ? 'Li – KÖRDE IN I LISÄLENKKIN FEL VÄG!<br><small>In i lisälenkkin bara vid infarten (mellan konerna) → flyttas sist av målgångna</small>'
+          : 'Li – KÖRDE UT UR LISÄLENKKIN FÖRE UTFARTEN!<br><small>Ut ur lisälenkkin bara vid utfarten (mellan konerna) → flyttas sist av målgångna</small>', 3.4, 'warn');
       }
 
       { const v = Math.hypot(c.vx, c.vy), st = trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface; // lera/smuts byggs upp: grus, regn och terräng ger mest
@@ -1612,7 +1648,7 @@ export class Race {
       if (lapNow > lapBefore && c.finished) { for (const o of this.cars) if (o !== c) (c.behind = c.behind || {})[this.cars.indexOf(o)] = Math.max(0, (this.cfg.laps * n - o.prog) * trk.ds); }
       if (c.isPlayer && this.useJoker && c.jokerDone && !c.jokerShown) {
         c.jokerShown = true;
-        this.msg(c.coneDown ? 'LISÄLENKKI KÖRD (men keila kaatui → Li)' : 'LISÄLENKKI KÖRD ✓', 1.8, c.coneDown ? 'warn' : 'go');
+        this.msg(c.coneDown ? (c.liWhy === 'cut' ? 'LISÄLENKKI KÖRD (men fel in/ut → Li)' : 'LISÄLENKKI KÖRD (men keila kaatui → Li)') : 'LISÄLENKKI KÖRD ✓', 1.8, c.coneDown ? 'warn' : 'go');
       }
       // Motorvärme, däcktemperatur och slitage (spelaren)
       if (c.isPlayer) {
@@ -1721,7 +1757,7 @@ export class Race {
   penTags(c) { const nm = k => (CODES.find(x => x[0] === k) || MARKS.find(x => x[0] === k))?.[1] || '', T = [];
     for (const k of String(c.sanction || '').split(' ').filter(Boolean)) T.push([k, nm(k)]);
     if (c.jump) T.push(['LI', 'Vilppilähtö']);
-    if (this.useJoker && (!c.jokerDone || c.coneDown)) T.push(['Li', c.jokerDone ? 'Keila kaatunut' : 'Lisälenkki ajamatta']);
+    if (this.useJoker && (!c.jokerDone || c.coneDown)) T.push(['Li', c.liWhy === 'cut' ? 'Lisälenkki oikaistu' : c.jokerDone ? 'Keila kaatunut' : 'Lisälenkki ajamatta']);
     return T; }
 
   // Kollisionsljud + gamepad-rumble + kameraskak: starkare ju hårdare smällen är
@@ -1771,7 +1807,7 @@ export class Race {
       const hasLi = this.useJoker && (!c.jokerDone || c.coneDown) && !c.retired;
       if (c.kaato) tags.push('KA');
       else if (c.retired) tags.push('K');
-      if (hasLi) tags.push(c.coneDown && c.jokerDone ? 'KEILA KAATUI' : 'EJ AJA LISÄLENKKI');
+      if (hasLi) tags.push(c.coneDown && c.liWhy === 'cut' ? 'LISÄLENKKI OIKAISTU' : c.coneDown && c.jokerDone ? 'KEILA KAATUI' : 'EJ AJA LISÄLENKKI');
       if (c.jump) tags.push('LI');
       if (c.sanction) tags.push(c.sanction);
       const flag = tags.join(' ');
