@@ -94,10 +94,13 @@ export const drvLat = (s, st) => { const d = DRV[s.drv] || DRV.rwd; return st ==
 // - lock = hur mycket av fartberoendet i styrningen som tas bort när man motstyr (riktiga förare har fullt motlås)
 // - awd = fyrhjulsdrift: mittdiffen skickar grundfördelningen × awd fram (mer bak) i stället för att dra bilen rak med framhjulen
 // - automatlådan håller kvar växeln nästan till varvstoppet så att driften inte dör av en uppväxling
-// Antispinn PÅ = driftläge (som "Drift Mode" i moderna bilar): motorn stryps inte i sladden, men när vinkeln (plus hur fort den
-// växer, tau s framåt) går över b1 + b1g × gas rad tar antispinnen ner drivkraften gradvis till min när den är b2 rad större, så att
-// bilen håller vinkeln (ca 27° på halvgas–30° på fullgas) i stället för att snurra. Antispinn AV = ingen hjälp, man doserar gasen själv.
-export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lock: 0.6, b1: 0.1, b1g: 0.25, b2: 0.3, tau: 0.3, min: 0.25, awd: 0.8 };
+// Antispinn PÅ = driftläge (som "Drift Mode" i moderna bilar): motorn stryps inte i sladden. Antispinnen tar ner drivkraften gradvis
+// (till min) först när vinkeln plus hur fort den växer (tau s framåt) går över målvinkeln b1 + b1g × gas + bcs × instyrning (rad),
+// eller när vinkeln växer fortare än r0 rad/s (fullt vid r0 + rw). Instyrningen utjämnas över ts s, så tangenttryck räknas som ett medelvärde.
+// Ratten rakt/lite motstyrning på fullgas ≈ 30°, styr in i kurvan för mer vinkel: ca 55° på halva och upp mot 75–80° med ratten
+// fullt inåt. Över cap rad (ca 66°) bromsar stabiliteten själva snurren (fullt capW rad senare) så att bilen stannar där i stället för att snurra.
+// Antispinn AV = ingen hjälp, man doserar gasen själv (fullgas i sladden med en stark bil snurrar den).
+export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lock: 0.8, b1: 0.1, b1g: 0.3, bcs: 0.85, b2: 0.25, tau: 0.3, r0: 0.1, rw: 0.5, min: 0.1, awd: 0.5, ts: 0.7, cap: 1.15, capW: 0.25, capK: 4 };
 export const DRIFT = { keep: 0.85, loss: 0.3 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfOf ? trk.surfOf(c) : trk.surf;
@@ -220,7 +223,7 @@ export function phys(c, dt, trk) {
     const wk = trk.wetK ? (st === 'asfalt' ? trk.wetK[0] : trk.wetK[1]) : 1;
     const psOn = !c.ai && !fwd && c.vx > 4 && c.thr > 0.25 && groundContact > 0.3, psRaw = psOn ? clamp((Math.abs(Math.atan2(c.vy, c.vx)) - POWERSLIDE.a0) / (POWERSLIDE.a1 - POWERSLIDE.a0), 0, 1) : 0;
     const psW = c.psL = psOn ? Math.max(psRaw, (c.psL || 0) - dt / POWERSLIDE.hold) : Math.max(0, (c.psL || 0) - dt * 6); // hur mycket bilen driftar (sitter kvar en stund)
-    if (!c.ai) { const bN = Math.abs(Math.atan2(c.vy, Math.max(0.5, Math.abs(c.vx)))); c.psBd = (c.psBd || 0) + ((bN - (c.psB ?? bN)) / dt - (c.psBd || 0)) * Math.min(1, dt * 20); c.psB = bN; } // hur fort vinkeln växer (rad/s)
+    if (!c.ai) { const bN = Math.abs(Math.atan2(c.vy, Math.max(0.5, Math.abs(c.vx)))); c.psBd = (c.psBd || 0) + ((bN - (c.psB ?? bN)) / dt - (c.psBd || 0)) * Math.min(1, dt * 20); c.psB = bN; c.psS = (c.psS || 0) + (clamp(c.steer * Math.sign(c.vy), -1, 1) - (c.psS || 0)) * Math.min(1, dt / POWERSLIDE.ts); } // hur fort vinkeln växer (rad/s) och utjämnad motstyrning (+) / instyrning (−)
     const capF = mu * wk * FzfEff * (s.muF || 1) * (c.tgF || 1), capR = mu * wk * FzrEff * (s.muR || 1) * (c.tgR || 1), muE = mu * wk; // tgF/tgR = däcktemperatur (avancerad däckmodell, annars 1)
     // Differential. Öppen diff: i kurva avlastas innerhjulet och det spinner först → mindre drivkraft ut ur kurvan.
     // Svetsad diff (lukkoperä): båda hjulen drar alltid fullt, men axeln vill gå rakt och släpper plötsligt.
@@ -240,7 +243,7 @@ export function phys(c, dt, trk) {
       // antispinn: lämnar sidogrepp kvar på bakaxeln så bilen inte blir instabil på raksträckor
       const nf = Math.abs(shape(af)), nr = Math.abs(shape(ar)), need = Math.abs(shape(fwd ? af : ar)), lim = awd ? tk * (0.95 * capF * Math.sqrt(Math.max(0.08, 1 - 0.92 * nf * nf)) + 0.86 * capR * Math.sqrt(Math.max(0.05, 1 - 0.95 * nr * nr))) : capD * (fwd ? 0.97 : 0.94) * Math.sqrt(Math.max(0.08, 1 - 0.92 * need * need));
       if (psW > 0) { // i en drift: antispinnen släpper fram kraften (bakhjulen får spinna lite) – som en riktig bil utan att strypa motorn
-        const P = POWERSLIDE, cut = 1 - (1 - P.min) * clamp((c.psB + P.tau * c.psBd - P.b1 - P.b1g * c.thr) / P.b2, 0, 1); // driftläget: drar ner kraften först när bilen är på väg att snurra
+        const P = POWERSLIDE, cut = 1 - (1 - P.min) * clamp(Math.max((c.psB + P.tau * c.psBd - P.b1 - P.b1g * c.thr + P.bcs * Math.min(0, c.psS)) / P.b2, P.rw > 0 ? (c.psBd - P.r0) / P.rw : 0), 0, 1); // driftläget: drar ner kraften först när bilen är på väg att snurra
         const lim2 = (lim + (cS * P.spin - lim) * psW) * cut; if (Fd > lim2) Fd = lim2;
         if (Fd > cS) { slip = Math.min(2, Fd / cS - 1); Fd = cS * (st === 'grus' ? 0.97 - 0.03 * Math.min(1, slip) : 0.92 - 0.1 * Math.min(1, slip)); latD = 1 / (1 + (awd ? 2.6 : RW.sp) * slip); }
       } else if (Fd > lim) Fd = lim;
@@ -350,6 +353,8 @@ export function phys(c, dt, trk) {
           const kd = ASSIST.base * (1 - slideW) + slideW * (ASSIST.slide * (1 - ASSIST.holdK * thrO) + ASSIST.center * (1 - thrO) * (1 - Math.min(1, Math.abs(c.steer) * 2)));
           Mz -= ex * kd * (s.stabX || 1) * m * L * L * 0.36 * groundContact;
         }
+        // driftläget (antispinn PÅ): vid mycket stor vinkel (över cap rad, ca 66°) bromsar stabiliteten själva snurren så att bilen stannar på ca 70° i stället för att snurra
+        if (c.aids.tc && !c.ai && (c.psL || 0) > 0 && bs * c.r < 0) { const P = POWERSLIDE, w = clamp((beta - P.cap) / P.capW, 0, 1); if (w > 0) Mz -= c.r * P.capK * w * m * L * L * 0.36 * groundContact; }
       }
     } else {
       Mz -= c.r * m * L * L * 0.08;
