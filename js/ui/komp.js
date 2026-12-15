@@ -9,6 +9,7 @@ import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
 import { clearRuts } from '../ruts.js';
+import { guidePanel } from './guide.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
 export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
@@ -53,6 +54,7 @@ function kompInner() {
 export function settings() {
   const st = S.settings;
   return `<section class="panel" data-noi18n><h2>Språk · Kieli · Language</h2><div class="row">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}">${{ sv: '🇸🇪', fi: '🇫🇮', en: '🇬🇧' }[k]} ${n}</button>`).join('')}</div></section>
+  ${guidePanel()}
   <section class="panel"><h2>Förare (samma namn hela säsongen enligt Sääntökirja s. 3)</h2><div class="row"><span class="lbl">Ditt förarnamn</span><input class="txt" id="setName" type="text" maxlength="18" value="${(S.name || '').replace(/"/g, '&quot;')}" placeholder="Ditt namn" data-in="name"><button class="btn small" data-act="name-save">Spara</button></div><p class="dim">Namnet visas i resultatlistor, online-rum och den globala topplistan.</p>
     <div class="row"><span class="lbl">Team</span><input class="txt" type="text" maxlength="30" value="${(S.team || '').replace(/"/g, '&quot;')}" placeholder="Ditt teams namn" data-in="team"><span class="dim">Ett team per förare – visas i Data, Race just nu och säsongen. Bilarna döper du i Garaget.</span></div>
     <div class="row"><span class="lbl">Ålder</span><input class="txt age" type="number" min="15" max="99" step="1" inputmode="numeric" value="${st.age ?? ''}" placeholder="–" data-in="age"><span class="lbl">Kön</span>${[['m', 'Man'], ['f', 'Kvinna'], ['', 'Ej angivet']].map(([v, n]) => `<button class="chip s ${(st.sex || '') === v ? 'on' : ''}" data-act="sex" data-arg="${v}">${n}</button>`).join('')}</div>

@@ -577,3 +577,10 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 #padHint { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9500; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100vw - 28px); padding: 8px 14px; border-radius: 999px; background: rgba(10,12,14,.88); border: 1px solid rgba(255,255,255,.14); color: #e8eaed; font: 600 .82rem/1.2 var(--cond); pointer-events: none; }
 #padHint[hidden] { display: none; }
 #padHint b { color: var(--hi); margin-right: 5px; }
+/* Instruktionerna under Inställningar (js/ui/guide.js) */
+.guide .dd-b p { margin: 6px 0 10px; line-height: 1.55; }
+.guide .dd-b ol, .guide .dd-b ul { margin: 6px 0 10px 20px; padding: 0; } .guide .dd-b li { margin: 5px 0; line-height: 1.5; }
+.guide kbd { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 5px; border: 1px solid #ffffff50; background: #ffffff18; font: 600 12px var(--mono); text-align: center; }
+.guide table.gk { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: .9rem; }
+.guide table.gk th { text-align: left; color: var(--dim); font-weight: 600; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; padding: .4em .5em; border-bottom: 1px solid var(--line); }
+.guide table.gk td { padding: .42em .5em; border-bottom: 1px solid var(--line); }
