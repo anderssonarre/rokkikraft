@@ -4,7 +4,7 @@
 //    Bara en saltad SHA-256-summa av koden finns i koden. OBS: allt körs i webbläsaren – det här håller obehöriga
 //    borta från spelet, men är inget skydd för hemligheter (filerna på GitHub Pages är publika).
 const HASH = '4fce19c6976e56089da6c98ac68a0dfff7d35bef3bf0bfdff36e9cd2dc9a6ef5', SALT = 'rokkikraft-gate:';
-const AFK_MS = 10 * 60 * 1000, KEY = 'rk_gate_last';
+const AFK_MS = 10 * 60 * 1000, KEY = 'rk_gate_last', CHEAT = 'rk_gate_cheat'; // CHEAT: fuskvarningen visas tills koden har skrivits (även efter omladdning)
 
 // Liten SHA-256 (fungerar även utan crypto.subtle, t.ex. på http)
 function sha256(str) {
@@ -37,10 +37,15 @@ function overlay(html) {
   return el;
 }
 
+const cheated = () => { try { return localStorage.getItem(CHEAT) === '1'; } catch (e) { return false; } };
+const CHEAT_BOX = `<div role="alert" style="margin:18px 0 0;padding:16px 14px 14px;border-radius:14px;background:#3b0a0a;border:2px solid #ef4444;box-shadow:0 0 0 5px #ef444426">
+  <div style="font-size:34px;line-height:1">⛔</div><div style="font:900 27px/1.15 system-ui;color:#fff;margin-top:8px;letter-spacing:.02em">Sluta fuska!</div>
+  <div style="color:#fca5a5;margin-top:6px;font-size:14px">Du genade lisälenkkin över udden. Heatet är avbrutet.</div></div>`;
+
 // Visar kodrutan och löser ut när rätt kod skrivits.
 function askCode(reason) {
   return new Promise(res => {
-    const el = overlay(`<p style="color:#9aa;margin:14px 0 18px">${reason}</p>
+    const el = overlay(`${cheated() ? CHEAT_BOX : ''}<p style="color:#9aa;margin:14px 0 18px">${reason}</p>
       <form id="rk-gate-f" autocomplete="off"><input id="rk-gate-i" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kod"
         style="width:100%;box-sizing:border-box;font:600 20px system-ui;text-align:center;padding:14px;border-radius:12px;border:1px solid #333;background:#0c0f11;color:#fff">
       <button style="margin-top:12px;width:100%;font:700 17px system-ui;background:#f5c518;color:#111;border:0;border-radius:12px;padding:13px">Lås upp</button></form>
@@ -49,7 +54,7 @@ function askCode(reason) {
     let fails = 0;
     el.querySelector('#rk-gate-f').onsubmit = e => {
       e.preventDefault();
-      if (sha256(SALT + inp.value) === HASH) { touch(); el.remove(); res(); return; }
+      if (sha256(SALT + inp.value) === HASH) { touch(); try { localStorage.removeItem(CHEAT); } catch (e) { } el.remove(); res(); return; }
       fails++; inp.value = ''; el.querySelector('#rk-gate-m').textContent = 'Fel kod.';
       if (fails >= 5) { inp.disabled = true; setTimeout(() => { inp.disabled = false; inp.focus(); fails = 3; }, 30000); el.querySelector('#rk-gate-m').textContent = 'För många försök – vänta 30 s.'; }
     };
@@ -69,7 +74,7 @@ function showDown(s) {
 // Anropas innan spelet startar. Returnerar först när spelaren har kommit in.
 export async function initGate() {
   const down = await checkDown(); if (down) { showDown(down); await new Promise(() => { }); }
-  if (!fresh()) await askCode('Skriv åtkomstkoden för att spela.');
+  if (!fresh() || cheated()) await askCode('Skriv åtkomstkoden för att spela.');
   touch();
   // aktivitet håller sessionen vid liv; mer än 10 min utan aktivitet → koden igen
   let t = 0; const act = () => { const now = Date.now(); if (now - t > 15000 && !document.getElementById('rk-gate')) { t = now; touch(); } };
@@ -82,4 +87,11 @@ export async function initGate() {
     if (!fresh()) askCode('Du har varit borta i över 10 minuter. Skriv koden igen.');
   }, 20000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !fresh() && !document.getElementById('rk-gate')) askCode('Du har varit borta i över 10 minuter. Skriv koden igen.'); });
+}
+
+// Fusk (kilade lisälenkkin, se CUTZONE i race.js): ut till inloggningen – koden måste skrivas igen, och varningen
+// "Sluta fuska!" visas (också om sidan laddas om) tills den har skrivits.
+export function lockCheat() {
+  try { localStorage.setItem(KEY, '0'); localStorage.setItem(CHEAT, '1'); } catch (e) { }
+  return askCode('Skriv åtkomstkoden för att spela.');
 }

@@ -105,7 +105,7 @@ export function netRace(h, grid, cfg, lead, watch) {
   const base = { trackId: cfg.track, laps: cfg.laps, gridRows: 2, useJoker: !!cfg.joker, sideContact: true, mode: 'heat', weather: cfg.weather, tod: cfg.tod || 'dag', net: room, heatId: h, netLead: lead, specLvl: cfg.cm || 0, playerSpec: !cfg.cm && cfg.hc && cfg.hcSpec ? cfg.hcSpec : null };
   if (watch) { const hum = defs.filter(d => grid.find(g => g.id === d.nid && !g.ai)), first = hum.find(d => d.nid !== room.id) || hum[0] || defs[0], rest = defs.filter(d => d !== first); // börja på en kompis, inte en AI
     startRace({ ...base, opps: rest, player: first, spectate: true, grid: 0, title: '👁 Online', onDone: () => { room.backToLobby(); U.view = 'online'; render(); } }); return; }
-  startRace({ ...base, opps: defs, grid: my, title: 'Online – ' + (ON.champ?.heats?.find(x => x.id === h)?.name || 'heat'),
+  startRace({ ...base, opps: defs, grid: my, title: 'Online – ' + (ON.champ?.heats?.find(x => x.id === h)?.name || 'heat'), onCheat: () => leaveRoom(),
     onDone: r => { (ON.doneHeats ||= new Set()).add(h); room.backToLobby(); ON.last = r; achieve('online1'); if (isFinite(r.bestLap)) record(cfg.track, r.bestLap); U.view = 'online'; render(); } });
 }
 // ---- värdens mästerskapsmotor ----

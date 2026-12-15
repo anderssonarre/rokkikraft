@@ -106,6 +106,22 @@ export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lo
 // Banans gränser: jump = hur långt (punkter à 2 m) läget får flytta sig när hela banan söks; out = m utanför kanten där terrängen tar stopp;
 // drag = terrängens broms per steg (max); scrub = fart som försvinner per steg när bilen glider längs en osynlig gräns
 export const TRACKWALL = { jump: 30, out: 22, drag: 0.004, scrub: 0.004 };
+// Att kila lisälenkkin över udden mellan dess in- och utfartsben (Tammisaari: gaffeln nedanför spiralen) = fusk: loppet bryts och
+// spelaren skickas till inloggningen med "Sluta fuska!". a = sista punkten (k, 2 m) på infartssidan, b = första på utfartssidan.
+export const CUTZONE = { tammisaari: { a: 14, b: 38 } };
+// Bilens närmaste lisälenkkipunkt hoppar från infartssidan (≤ a) till utfartssidan (≥ b) bara när den korsar mittlinjen över gräset
+// mellan benen (udden och kilen ner mot huvudvägen). Fusk blir det först när bilen sedan är uppe på utfartssidans väg och kör vidare
+// framåt – en avåkning som vänder tillbaka räknas inte, och inte heller den som har kört hårnålen och halkar över udden (cutH,
+// nollas först när bilen har lämnat lisälenkkins närhet).
+export function cutCheck(c, j, prevJk, z) {
+  if (c.jk == null) { c.cutH = false; c.cutP = null; return false; } // långt från lisälenkkin
+  const onR = Math.abs(c.jkD) < j.w / 2 + 0.5;
+  if (onR && c.jk > z.a && c.jk < z.b) c.cutH = true; // uppe i hårnålen
+  if (!c.cutH && prevJk != null && prevJk <= z.a && c.jk >= z.b) c.cutP = { k: null };
+  else if (c.jk < z.b) c.cutP = null; // tillbaka på infartssidan eller i hårnålen
+  if (c.cutP && onR) { c.cutP.k ??= c.jk; if (c.jk >= c.cutP.k + 3) return true; }
+  return false;
+}
 export const DRIFT = { keep: 0.85, loss: 0.3, dir: 1 }; // driftfart: andel av sladdbromsningen som tas bort med fullgas / drivkraft som går förlorad i sladd // mildare: sladden går att fånga med motstyrning
 export function phys(c, dt, trk) {
   const s = c.spec, surf = trk.surfOf ? trk.surfOf(c) : trk.surf;
@@ -456,6 +472,7 @@ export function trackStep(c, trk, t, useJoker = true) {
   // AI:n som har kört in i lisälenkkin följer den ända till slutet (även efter mitten)
   if (onJ && c.jk > 3 && c.jk < j.JM - 3 && Math.abs(c.jkD) < j.w / 2 + 0.5 && Math.abs(c.jkD) + 1.5 < Math.abs(loc.lat) && (prevJk == null || c.jk >= prevJk - 0.5)) c.jkFollow = true;
   if (c.jkFollow && (c.jk == null || c.jk > j.JM - 2.5 || Math.abs(c.jkD) > j.w / 2 + 8)) c.jkFollow = false;
+  if (c.isPlayer && j && j.path && CUTZONE[trk.id] && cutCheck(c, j, prevJk, CUTZONE[trk.id])) c.cheat = 'cut';
   const jCross = k => prevJk != null && c.jk != null && prevJk < k && c.jk >= k && c.jk - prevJk < 6;
   if (useJoker && !c.jokerDone && jCross(j.Jmid) && Math.abs(c.jkD) < j.w / 2 + 1.4) {
     c.jokerDone = true; c.jokerT = t;
@@ -1085,7 +1102,7 @@ export class Race {
   resetCar(c, centre) { const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
-    const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
+    const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
   // BeamNG-läge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
   // intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret
   sbEffects(c) {
@@ -1590,6 +1607,7 @@ export class Race {
       const lapBefore = Math.floor(c.prog / n);
       const vIn = Math.hypot(c.vx, c.vy); // farten precis innan en eventuell träff i vallen
       let hit = trackStep(c, trk, this.t, this.useJoker);
+      if (c.cheat) { c.cheat = null; if (c.isPlayer && !this.intro && !c.auto && !c.finished && !c.retired) { this.cheatOut(); return; } } // kilade lisälenkkin
       this.wheelStep(c, dt);
       if (c.X) { xpThermal(c, dt, this.wet); if (c.isPlayer) this.xpEvents(c); }
 
@@ -1920,6 +1938,14 @@ export class Race {
     };
     if (this.cast) try { this.cast.end(rows.map(r => ({ id: r.c.castId ?? r.c.nid, name: r.name, flag: r.flag, time: r.c.finished && !r.c.retired && isFinite(r.t) ? r.t : null, best: isFinite(r.c.bestLap) ? r.c.bestLap : null, jokerLap: r.c.jokerLap ?? null }))); } catch (e) { }
     this.destroy(); this.cfg.onDone(res);
+  }
+
+  // Kilade lisälenkkin över udden (CUTZONE): heatet bryts som K och spelaren skickas till inloggningen med "Sluta fuska!" (cfg.onCheat).
+  // Online lämnar man rummet direkt i stället för att vänta på de andra.
+  cheatOut() {
+    if (this.done) return; const p = this.player; p.retired = true; p.flag = 'K'; this.cheated = true;
+    if (this.net) { this.done = true; this.destroy(); } else this.finish();
+    this.cfg.onCheat?.();
   }
 
   destroy() {

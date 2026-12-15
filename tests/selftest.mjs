@@ -218,5 +218,22 @@ console.log('Utkörning, drivlina, straff och sladd');
   const k0 = T.getTrack('tammisaari'), c2 = R.makeCar({ name: 'd', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, k0, 0, false, 1, 1); c2.vx = 16 * Math.cos(1.4); c2.vy = 16 * Math.sin(1.4); c2.thr = 1; c2.gear = 2;
   for (let i = 0; i < 60; i++) R.phys(c2, 1 / 240, k0); if (Math.hypot(c2.vx, c2.vy) < 12) bad('bred sladd tvärstannar: ' + Math.hypot(c2.vx, c2.vy).toFixed(1) + ' m/s efter 0,25 s'); else good();
   console.log('  ✓ utkörningsväg på alla banor, drivlina, straff, sladd'); }
+// Kilning av lisälenkkin över udden (CUTZONE, Tammisaari): genvägen flaggas, men inte lisälenkkin, hela varv eller avåkningar som vänder
+{ const trk = T.getTrack('tammisaari'), J = trk.joker, full = { strip: 1, cage: 1, seat: 1, net: 1, insp: 1 };
+  const M = (i, lat = 0) => trk.point(((i % trk.n) + trk.n) % trk.n, lat), Jp = (k, d = 0) => trk.jokerPoint(k, d), rg = (a, b, f) => { const r = []; for (let i = a; i <= b; i++) r.push(f(i)); return r; };
+  const drive = pts => { const c = R.makeCar({ name: 'p', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, trk, 0, true, 1, 1), g = trk.locateFull(pts[0][0], pts[0][1]); c.i = g.i; c.pf = g.i + g.f; let hit = false;
+    for (let q = 0; q < pts.length - 1; q++) { const [x0, z0] = pts[q], [x1, z1] = pts[q + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3));
+      for (let s = 0; s < n; s++) { c.x = x0 + (x1 - x0) * s / n; c.z = z0 + (z1 - z0) * s / n; c.h = Math.atan2(z1 - z0, x1 - x0); c.vx = 8; c.vy = c.r = 0; R.trackStep(c, trk, 1, true); if (c.cheat) hit = true; } }
+    return hit; };
+  const pre = rg(J.i1 - 25, J.i1 - 1, i => M(i)), post = rg(J.i2 + 1, J.i2 + 25, i => M(i));
+  const cuts = [[...pre, ...rg(0, 6, k => Jp(k)), ...rg(44, 60, k => Jp(k))], [...pre, ...rg(0, 13, k => Jp(k)), ...rg(39, 60, k => Jp(k))], [...rg(J.i1 - 30, J.i1 - 6, i => M(i)), ...rg(52, 66, k => Jp(k))]];
+  const legal = [[...pre, ...rg(0, J.JM - 1, k => Jp(k)), ...post], [...pre, ...rg(0, J.JM - 1, k => Jp(k, 3)), ...post], [...pre, ...rg(0, J.JM - 1, k => Jp(k, -3)), ...post],
+    ...[-4, 0, 4].map(lat => rg(0, trk.n * 2, i => M(i, lat * Math.min(1, trk.hwAt(i % trk.n) / 4.5)))),
+    [...pre, ...rg(0, 40, k => Jp(k)), Jp(41, 8), Jp(42, 10), Jp(43, 8), ...rg(44, J.JM - 1, k => Jp(k)), ...post], // halkar över udden efter hårnålen
+    [...pre, ...rg(0, 41, k => Jp(k)), Jp(9, 0), ...rg(42, J.JM - 1, k => Jp(k)), ...post],
+    [...rg(J.i1 - 30, J.i1 - 12, i => M(i)), M(J.i1 - 11, 9), M(J.i1 - 10, 10), M(J.i1 - 9, 9), ...rg(J.i1 - 8, J.i1 + 40, i => M(i))]]; // avåkning söder om gaffeln som vänder
+  cuts.forEach((p, i) => drive(p) ? good() : bad('kilning ' + i + ' över udden flaggas inte'));
+  legal.forEach((p, i) => drive(p) ? bad('lagligt körsätt ' + i + ' flaggas som kilning') : good());
+  console.log('  ✓ kilning av lisälenkkin över udden (Tammisaari)'); }
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);
