@@ -99,6 +99,7 @@ export function controlsPanel() {
   const capBtn = (kind, a) => cap && cap.kind === kind && cap.a === a ? '<b class="cap">Tryck nu…</b>' : `<button class="btn small ghost" data-act="bind" data-arg="${kind}:${a}">Ändra</button>`;
   return ddPanel('s-ctl', 'Kontroller', `
     <p class="dim">${gp ? `Ansluten: <b>${padName(gp)}</b> <small>(${gp.id.slice(0, 60)})</small>` : 'Ingen handkontroll eller ratt hittad – anslut och tryck på en knapp (webbläsaren visar den först efter en knapptryckning).'} Tangentbord, PS4-handkontroll och ratt med pedaler fungerar samtidigt. Gas, broms, koppling, styrning och växling är separata funktioner.</p>
+    <p class="dim">Menyerna går också att styra med handkontrollen: styrkorset eller vänster spak flyttar markeringen, ✕ väljer, ○ går tillbaka, ◀ ▶ ändrar reglage och höger spak scrollar. I tävlingen pausar Options.</p>
     <div class="tscroll"><table class="stats ctl"><tr><th>Funktion</th><th>Tangentbord</th><th></th><th>${dev === 'wheel' ? 'Ratt & pedaler' : 'Handkontroll'}</th><th></th></tr>
     ${ACTIONS.map(([a, n]) => `<tr><td>${n}</td><td>${(B.key[a] || []).map(keyName).join(', ') || '–'}</td><td>${capBtn('key', a)}</td><td>${padCode(B[dev][a])}${dev === 'wheel' && B.wheelInv[a] ? ' (pedal)' : ''}</td><td>${capBtn(dev, a)}</td></tr>`).join('')}</table></div>
     <div class="row"><span class="lbl">Dödzon ${Math.round(B.dead * 100)} %</span><input type="range" min="0" max="0.25" step="0.01" value="${B.dead}" data-in="dead"><button class="btn small ghost" data-act="bind-reset">Återställ standard</button></div>

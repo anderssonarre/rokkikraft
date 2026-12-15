@@ -22,6 +22,7 @@ import { ACT_STAD, stadView } from './ui/stad.js';
 import { ACT_SASONG, sasongView, sastabView, pokalerView } from './ui/sasong.js';
 import { nuView, ACT_NU } from './ui/nu.js';
 import { dataView, ACT_DATA } from './ui/data.js';
+import { initPadNav } from './padnav.js';
 
 // ---------- ram ----------
 export function render() {
@@ -82,6 +83,7 @@ export const INP = {
 export function initUI() {
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
+  initPadNav(); // handkontroll i menyerna (styrkors/spak + ✕/○)
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[data-sel]')) e.target.select(); }); // markera rumslänken vid klick (ersätter onclick= som säkerhetsregeln stoppar)
   document.addEventListener('click', e => { if (U.songOpen && !e.target.closest('.songdd')) { U.songOpen = false; render(); } const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (!f) return; if (f(el.dataset.arg, el) !== false) render(); });
   document.addEventListener('change', e => { const gf = e.target.closest?.('[data-glb]'); if (gf) { glbUpload(gf.dataset.glb, gf.files?.[0]); return; } });

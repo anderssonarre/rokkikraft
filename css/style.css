@@ -572,3 +572,8 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
   .rk-load .rl-tip p { font-size: 1.06rem; min-height: 0; }
 }
 @media (orientation: landscape) and (max-height: 500px) { .rk-load .rl-panel { padding: 11px 13px 10px; margin-left: 10px; } .rk-load .rl-tip p { font-size: .88rem; line-height: 1.36; } .rk-load .rl-what { margin-bottom: 5px; flex-direction: column; gap: 2px; } .rk-load .rl-what span { text-align: left; font-size: .64rem; } .rk-load .rl-what b { font-size: 1rem; } .rk-load .rl-bar { margin-top: 8px; } .rk-load .rl-state { font-size: .64rem; margin-top: 5px; } }
+/* Handkontroll i menyerna (js/padnav.js): markeringen och hjälpraden syns bara när handkontrollen används */
+.padfocus { outline: 3px solid var(--hi) !important; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(255,212,0,.22), 0 0 22px rgba(255,212,0,.45) !important; }
+#padHint { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 9500; display: flex; flex-wrap: wrap; gap: 6px 14px; max-width: calc(100vw - 28px); padding: 8px 14px; border-radius: 999px; background: rgba(10,12,14,.88); border: 1px solid rgba(255,255,255,.14); color: #e8eaed; font: 600 .82rem/1.2 var(--cond); pointer-events: none; }
+#padHint[hidden] { display: none; }
+#padHint b { color: var(--hi); margin-right: 5px; }

@@ -205,11 +205,14 @@ export class Controls {
   }
 }
 
-// Används av inställningssidan för att fånga nästa tangent / knapp / axel
-export function captureNext(kind, cb) {
+// Används av inställningssidan för att fånga nästa tangent / knapp / axel. Medan den väntar står menystyrningen med handkontrollen still.
+let capOn = false;
+export const capturing = () => capOn;
+export function captureNext(kind, cb0) {
+  capOn = true; const cb = (...a) => { capOn = false; cb0(...a); };
   if (kind === 'key') {
     const h = e => { e.preventDefault(); window.removeEventListener('keydown', h, true); cb(e.code); };
-    window.addEventListener('keydown', h, true); return () => window.removeEventListener('keydown', h, true);
+    window.addEventListener('keydown', h, true); return () => { capOn = false; window.removeEventListener('keydown', h, true); };
   }
   const gp0 = getPad(); const base = gp0 ? { axes: [...gp0.axes], buttons: gp0.buttons.map(b => b.value) } : null; let raf, t0 = performance.now();
   const loop = () => {
@@ -221,5 +224,5 @@ export function captureNext(kind, cb) {
     if (performance.now() - t0 > 10000) return cb(null);
     raf = requestAnimationFrame(loop);
   };
-  raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop); return () => { capOn = false; cancelAnimationFrame(raf); };
 }
