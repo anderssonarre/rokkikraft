@@ -218,6 +218,24 @@ console.log('Utkörning, drivlina, straff och sladd');
   const k0 = T.getTrack('tammisaari'), c2 = R.makeCar({ name: 'd', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, k0, 0, false, 1, 1); c2.vx = 16 * Math.cos(1.4); c2.vy = 16 * Math.sin(1.4); c2.thr = 1; c2.gear = 2;
   for (let i = 0; i < 60; i++) R.phys(c2, 1 / 240, k0); if (Math.hypot(c2.vx, c2.vy) < 12) bad('bred sladd tvärstannar: ' + Math.hypot(c2.vx, c2.vy).toFixed(1) + ' m/s efter 0,25 s'); else good();
   console.log('  ✓ utkörningsväg på alla banor, drivlina, straff, sladd'); }
+// Marketplace: en bil från nätet kontrolleras (okända delar bort, värden inom gränserna), och samtidiga köp avgörs lika hos alla
+{ const MKT = await import('../js/market.js'), N = await import('../js/net.js');
+  const raw = { build: { strip: 1, cage: 1, x: 1 }, upg: { chip: 1, turbo: 99, fake: 2 }, tune: { lambda: 9, spring: 'x', tyre: 'nope', fuel: 'b98' }, tyres: ['std', 'zz'], paint: 'neon', num: 5000, nick: 'A<b>B', eng: 'nope', perks: { hp3000: 1, god: 1 }, body: { dmg: 500, dents: [{ ux: 9, uz: 0, m: 0.1 }] } };
+  const c = MKT.sanitizeCar('mazda626', raw);
+  (c && !c.build.x && c.upg.turbo === 3 && !c.upg.fake && c.tune.lambda === 1.3 && c.tune.spring === 5 && c.tune.tyre === 'std' && c.tune.fuel === 'b98' && c.tyres.join() === 'std' && c.num === 999 && c.nick === 'AbB' && !c.eng && c.perks.hp3000 && !c.perks.god && c.body.dmg === 100 && c.body.dents[0].ux === 2) ? good() : bad('Marketplace: sanitizeCar släpper igenom fel värden ' + JSON.stringify(c));
+  MKT.sanitizeCar('finnsinte', raw) === null && MKT.sanitizeCar('mazda626', null) === null ? good() : bad('Marketplace: okänd bilmodell godtas');
+  const B = Object.create(N.MarketBoard.prototype); Object.assign(B, { ads: new Map(), claims: new Map(), goneT: new Map(), onUpdate() { }, links: [] }); B.bump = () => { };
+  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626', car: {}, t: 1000, text: 'x' });
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626', t: 1000, buyer: 'p333', bname: 'C', bt: 2000 });
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626', t: 1000, buyer: 'p222', bname: 'B', bt: 1990 });
+  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626', car: {}, t: 1000 }); // gammal annons efter köpet
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1, model: 'mazda626', t: 1000, buyer: 'p111', bname: 'S', bt: 1 }); // säljaren kan inte köpa sin egen
+  const ad = B.ads.get('a1234567890');
+  ad?.st === 'sold' && B.winner('a1234567890').buyer === 'p222' && ad.price === 1500 ? good() : bad('Marketplace: fel köpare vinner ' + JSON.stringify(ad));
+  B.recv({ k: 'ad', st: 'open', id: 'b1234567890', seller: 'p111', sname: 'S', price: 0, model: 'mazda626', car: {}, t: 1 }); B.recv({ k: 'ad', st: 'open', id: 'c1234567890', seller: 'p111', sname: 'S', price: 10, model: 'mazda626', car: {}, t: Date.now() + 9e8 });
+  !B.ads.has('b1234567890') && !B.ads.has('c1234567890') ? good() : bad('Marketplace: annons med pris 0 eller framtida tid godtas');
+  B.recv({ k: 'gone', id: 'a1234567890', t: 5 }); !B.ads.has('a1234567890') && B.winner('a1234567890')?.buyer === 'p222' && B.goneT.get('a1234567890') === 5 ? good() : bad('Marketplace: borttagning tappar köpen');
+  console.log('  ✓ Marketplace (kontroll av bilar och samtidiga köp)'); }
 // Kilning av lisälenkkin över udden (CUTZONE, Tammisaari): genvägen flaggas, men inte lisälenkkin, hela varv eller avåkningar som vänder
 { const trk = T.getTrack('tammisaari'), J = trk.joker, full = { strip: 1, cage: 1, seat: 1, net: 1, insp: 1 };
   const M = (i, lat = 0) => trk.point(((i % trk.n) + trk.n) % trk.n, lat), Jp = (k, d = 0) => trk.jokerPoint(k, d), rg = (a, b, f) => { const r = []; for (let i = a; i <= b; i++) r.push(f(i)); return r; };

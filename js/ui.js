@@ -8,6 +8,7 @@ import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
 import { U, app, currentInsp, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
 import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, setup, skick, trim } from './ui/garage.js';
+import { ACT_MARKET, initMarket } from './ui/marketplace.js';
 import { karriar } from './ui/karriar.js';
 import { drawTrackMaps } from './ui/trackmap.js';
 import { ACT_KOMP, komp, settings } from './ui/komp.js';
@@ -30,11 +31,11 @@ export function render() {
   const racing = U.view === 'race'; document.body.classList.toggle('racing', racing);
   if (racing) { MUSIC.stop(); return; } try { checkAch(); } catch (e) { } MUSIC.vol = (S.settings.music ?? 40) / 100; MUSIC.setFile((SONGS[S.settings.menuSong] || SONGS.rsr)[0]); MUSIC.play(); // bakgrundsmusik i menyerna (låten väljs uppe till höger)
   let V = { menu, karriar, play: karriar, event: eventView, garage, trim, dyno, skola, formel, komp, settings, online, setup, dack, skick, result, name: nameView, top: topView, dag: dagView, prest: prestView, stad: stadView, sasong: sasongView, sastab: sastabView, pokaler: pokalerView, nu: nuView, data: dataView }[U.view] || menu;
-  if (!activeCar() && !['menu', 'komp', 'settings', 'name', 'top'].includes(U.view)) V = carShop; // ingen bil → bara bilhandeln
+  if (!activeCar() && !['menu', 'komp', 'settings', 'name', 'top'].includes(U.view) && !(U.view === 'garage' && U.gTab === 'mplace')) V = carShop; // ingen bil → bara bilhandeln (och Marketplace)
   const ae = document.activeElement, keep = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.type !== 'range' && ae.type !== 'file' ? { id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null; // behåll det man skriver när sidan ritas om
   const ss = document.getElementById('sideSheet'), ssPos = ss && [ss.scrollLeft, ss.scrollTop, U.fPage, U.fZoom];
   app().innerHTML = `<header class="topbar">${U.view !== 'menu' && U.view !== 'event' ? '<button class="back" data-act="go" data-arg="menu">‹ Meny</button>' : '<span class="brand">ROKKI<b>KRAFT</b></span>'}
-    <span class="top-title">${{ event: 'Tävlingsdag', garage: U.gTab === 'marknad' && activeCar() ? 'Marknad' : 'Garage & Besiktning', trim: 'Trimning', dyno: 'Räknebänken', skola: 'Motorskola', formel: 'Formelpapper', komp: 'Kompendium & Sääntökirja', dag: 'Dagens utmaning', prest: 'Prestationer', stad: 'Stadskörning', sasong: 'Säsong', nu: 'Race just nu', data: 'Data', sastab: 'Säsong – poängställning', pokaler: 'Säsong – pokaler', settings: 'Inställningar', setup: 'Bilinställningar', dack: 'Däck', skick: 'Bilens skick', result: 'Resultat', play: 'Spela', name: 'Byt namn', top: 'Global topplista', karriar: 'Karriär', online: 'Online – rumskod' }[U.view] || ''}</span>
+    <span class="top-title">${{ event: 'Tävlingsdag', garage: U.gTab === 'marknad' && activeCar() ? 'Marknad' : U.gTab === 'mplace' ? 'Marketplace' : 'Garage & Besiktning', trim: 'Trimning', dyno: 'Räknebänken', skola: 'Motorskola', formel: 'Formelpapper', komp: 'Kompendium & Sääntökirja', dag: 'Dagens utmaning', prest: 'Prestationer', stad: 'Stadskörning', sasong: 'Säsong', nu: 'Race just nu', data: 'Data', sastab: 'Säsong – poängställning', pokaler: 'Säsong – pokaler', settings: 'Inställningar', setup: 'Bilinställningar', dack: 'Däck', skick: 'Bilens skick', result: 'Resultat', play: 'Spela', name: 'Byt namn', top: 'Global topplista', karriar: 'Karriär', online: 'Online – rumskod' }[U.view] || ''}</span>
     <div class="songdd ${U.songOpen ? 'open' : ''}"><button class="songbtn" data-act="song-dd" title="Välj musik i menyerna" aria-expanded="${!!U.songOpen}">🎵 <span>${(SONGS[S.settings.menuSong] || SONGS.rsr)[1]}</span><i>▾</i></button>${U.songOpen ? `<div class="songlist" role="listbox">${Object.entries(SONGS).map(([k, [, n]]) => `<button class="${(SONGS[S.settings.menuSong] ? S.settings.menuSong : 'rsr') === k ? 'on' : ''}" data-act="song" data-arg="${k}" role="option">${n}</button>`).join('')}</div>` : ''}</div>
     <span class="wallet">${S.warnings > 0 ? `<i style="color:#ff6a3d">⚠ ${S.warnings}/3 varningar</i>` : ''}${S.vouchers > 0 ? `<i style="color:#5ce080">🎟 ${S.vouchers} hyvityskuitti</i>` : ''}<b>${eur(S.money)}</b><i>${CAREER[topLevel()].name}</i></span></header>
     <main class="view v-${U.view}">${V()}</main>${U.toast ? `<div class="toast">${U.toast}</div>` : ''}${U.achQ?.length ? `<div class="toast achtoast"><span>🏆 PRESTATION UPPLÅST${U.achQ.length > 1 ? ` (+${U.achQ.length - 1} till)` : ''}</span><div>${U.achQ[0]}</div></div>` : ''}${inviteBox()}`;
@@ -60,10 +61,10 @@ export let SR = null;
 export const ACT = {
   'song-dd'() { U.songOpen = !U.songOpen; },
   song(a) { U.songOpen = false; if (!SONGS[a]) return; S.settings.menuSong = a; save(); MUSIC.want = true; MUSIC.setFile(SONGS[a][0]); MUSIC.play(); }, // vald låt loopar i menyerna
-  go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
+  go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad' || a === 'mplace') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
   dd(a, el) { (U.dd ||= {})[a] = el?.getAttribute('aria-expanded') !== 'true'; }, // fäll ut / fäll ihop en rubrik
   gtab(a) { U.gTab = a; U.preview = null; window.scrollTo(0, 0); }, // garagets flikar: Garage / Marknad
-  ...ACT_KOMP, ...ACT_ONLINE, ...ACT_TAVLING, ...ACT_TOP, ...ACT_GARAGE, ...ACT_SKOLA, ...ACT_DAG, ...ACT_INTRO, ...ACT_STAD, ...ACT_SASONG, ...ACT_NU, ...ACT_DATA,
+  ...ACT_KOMP, ...ACT_ONLINE, ...ACT_TAVLING, ...ACT_TOP, ...ACT_GARAGE, ...ACT_MARKET, ...ACT_SKOLA, ...ACT_DAG, ...ACT_INTRO, ...ACT_STAD, ...ACT_SASONG, ...ACT_NU, ...ACT_DATA,
 };
 export const INP = {
   'on-laps'(v) { ON.room?.setCfg({ laps: +v }); }, 'on-ai'(v) { ON.room?.setCfg({ ai: +v }); }, 'on-diff'(v) { ON.room?.setCfg({ diff: +v }); },
@@ -85,6 +86,7 @@ export function initUI() {
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
   initPadNav(); // handkontroll i menyerna (styrkors/spak + ✕/○)
+  initMarket(); // Marketplace: säljarens annonser hålls uppdaterade (sålda bilar ut ur garaget)
   document.addEventListener('focusin', e => { if (e.target.matches?.('input[data-sel]')) e.target.select(); }); // markera rumslänken vid klick (ersätter onclick= som säkerhetsregeln stoppar)
   document.addEventListener('click', e => { if (U.songOpen && !e.target.closest('.songdd')) { U.songOpen = false; render(); } const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; const f = ACT[el.dataset.act]; if (!f) return; if (f(el.dataset.arg, el) !== false) render(); });
   document.addEventListener('change', e => { const gf = e.target.closest?.('[data-glb]'); if (gf) { glbUpload(gf.dataset.glb, gf.files?.[0]); return; } });

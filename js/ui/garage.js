@@ -9,6 +9,7 @@ import { U, acc, currentInsp, clsChips, drvNote, carNick, dd, ddPanel, esc, eur,
 import { xpLevel } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
+import { marketplace } from './marketplace.js';
 
 // ---------- garage ----------
 // Hur drivlinan känns och var den är snabbast (samma effekt och vikt) – se DRV i race.js
@@ -129,7 +130,7 @@ function carsInner(openAll) {
 const carsPanel = (open = false) => ddPanel('mk-cars', 'Nya bilar', () => carsInner(open), { open, ico: '🚘', sub: `${CARS.length} dokumenterade Rokkirallibilar` });
 // Ingen bil kvar (t.ex. såld på myyntitilaisuus): man måste köpa en ny innan man kan tävla eller trimma
 export function carShop() {
-  const m = U.ev?.saleMsg; return `${m ? `<section class="panel"><div class="okbox">${m}</div></section>` : ''}<section class="panel"><span class="kick">BILHANDELN</span><h1>Du har ingen bil</h1><p>Din bil är såld. Köp en ny bil nedan för att kunna tävla, trimma och besiktiga igen. Du har <b>${eur(S.money)}</b>.</p></section>` + usedPanel(true) + carsPanel(true);
+  const m = U.ev?.saleMsg; return `${m ? `<section class="panel"><div class="okbox">${m}</div></section>` : ''}<section class="panel"><span class="kick">BILHANDELN</span><h1>Du har ingen bil</h1><p>Du har ingen bil att köra med just nu. Köp en ny bil nedan för att kunna tävla, trimma och besiktiga igen. Du har <b>${eur(S.money)}</b>.</p><div class="row"><button class="btn ghost" data-act="go" data-arg="mplace">🤝 Marketplace – köp av andra spelare eller se dina annonser</button></div></section>` + usedPanel(true) + carsPanel(true);
 }
 // ---- Rikta plåtarna: bucklorna från tävlingsdagen riktas ut – bilen ser ut som när du köpte den ----
 export function bodyPanel(carName) {
@@ -246,13 +247,14 @@ function upgInner(cs, insp, s) {
 }
 
 // ---------- garaget: flikarna Garage (bilarna du äger och delarna i dem), Marknad (allt som går att köpa) och Trimning (js/ui/core.js TABS) ----------
-export function garage() { return tabBar('garage', U.gTab === 'marknad' ? 'marknad' : 'garage') + (U.gTab === 'marknad' ? market() : garageTab()); }
+export function garage() { return tabBar('garage', U.gTab === 'marknad' || U.gTab === 'mplace' ? U.gTab : 'garage') + (U.gTab === 'marknad' ? market() : U.gTab === 'mplace' ? marketplace() : garageTab()); }
 
 const DRV_NAME = { fwd: 'Fram (Etuveto)', rwd: 'Bak (Takaveto)', awd: 'Fyrhjul (Neliveto)' };
 const PERK_NAME = { stage3: 'Stage 3 (dubbel effekt)', cool300: '300 kW kylare', grip10: '10× grepp och stabilitet', hp3000: '3000 hk', cool250: '250 kW kylare', grip2: 'Dubbelt grepp' };
 // Vilka delar en bil har: motor, låda, däck, trimdelar, det som ligger i förrådet, besiktningen och kända fel
-function partsTable(id, s) {
-  const cs = S.cars[id], c = carById(id), act = id === S.active, t = cs.tune || {}, curEng = cs.eng || c.defaultEng, R = [];
+// cs/act: Marketplace visar delarna i en annonserad bil (inte din egen), utan monteringsknappar
+export function partsTable(id, s, cs = S.cars[id], act = id === S.active) {
+  const c = carById(id), t = cs.tune || {}, curEng = cs.eng || c.defaultEng, R = [];
   const row = (k, v, b = '') => R.push(`<tr><td>${k}</td><td>${v}${b ? ` ${b}` : ''}</td></tr>`);
   const mBtn = (a, arg) => act ? `<button class="btn small ghost" data-act="${a}" data-arg="${arg}">Montera</button>` : '';
   row('Motor', `<b>${esc(s.engName)}</b> <small>${fmt(s.Vd, 1)} L · ${s.cyl}-cyl · ${curEng === c.defaultEng ? 'original' : 'bytt'}</small>`);
@@ -284,7 +286,7 @@ function myCars() {
     <div class="ocars">${ids.map(id => {
       const cs = S.cars[id], c = carById(id), s = spec(id), kk = curve(s), act = id === S.active, nu = UPG.filter(u => cs.upg?.[u.id]).length;
       return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${esc(cs.nick || c.name)}</b><small>${cs.nick ? c.name + ' · ' : ''}${CLASSES[s.cls] || CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
-        ${act ? '<span class="oc-on">VALD</span>' : `<button class="btn small" data-act="car-pick" data-arg="${id}">Välj bil</button>`}</div>
+        ${act ? '<span class="oc-on">VALD</span>' : cs.mkAd ? '<span class="oc-on sale">TILL SALU</span>' : `<button class="btn small" data-act="car-pick" data-arg="${id}">Välj bil</button>`}</div>
         ${dd('parts:' + id, 'Delar i bilen', () => partsTable(id, s), { ico: '🔩', sub: `${esc(s.engName)} · ${nu} ${nu === 1 ? 'trimdel' : 'trimdelar'}` })}</div>`; }).join('')}</div>`,
     { ico: '🚗', sub: `Vald bil: ${an}`, cls: 'mycars' });
 }
@@ -510,7 +512,7 @@ export const ACT_GARAGE = {
     U.preview = null; save(); toast({ fwd: '🔧 Framhjulsdrift – bilen tävlar i Vetari (Super-bilar stannar i Super).', rwd: '🔧 Bakhjulsdrift med kardanaxel – bilen tävlar i Kardaani (Super-bilar stannar i Super).', awd: '🔧 Fyrhjulsdrift monterad – bara tillåten i Super.' }[a]); },
   'drv-conv'(a) { const cs = activeCar(), s = buildSpec(S.active, cs, cs.tune), cv = DRV_CONV[a]; if (!cv || (cs.drv || s.baseDrv) === a || S.money < cv.price) return;
     S.money -= cv.price; if (a === s.baseDrv) delete cs.drv; else cs.drv = a; save(); toast(a === 'fwd' ? '🔧 Ombyggd till framhjulsdrift – bilen tävlar nu i Vetari.' : '🔧 Ombyggd till bakhjulsdrift med kardanaxel – bilen tävlar nu i Kardaani.'); },
-  'car-pick'(a) { if (S.cars[a]) { S.active = a; U.preview = null; if (U.dd) U.dd['g-mycars'] = false; save(); window.scrollTo(0, 0); } }, // Mina bilar fälls ihop som en rullgardin
+  'car-pick'(a) { if (S.cars[a]?.mkAd) { toast('Bilen ligger ute på Marketplace – ta bort annonsen först om du vill köra med den.'); return; } if (S.cars[a]) { S.active = a; U.preview = null; if (U.dd) U.dd['g-mycars'] = false; save(); window.scrollTo(0, 0); } }, // Mina bilar fälls ihop som en rullgardin
   'eng-pick'(a) {
     const cs = activeCar();
     if (ENGINES[a]) { cs.eng = a; save(); toast(`Monterade ${ENGINES[a].name}!`); }

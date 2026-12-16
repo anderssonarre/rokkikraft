@@ -337,6 +337,52 @@ export class SessionBoard {
 // Pokalplatser: en etta, en tvåa osv. per dag och klass – ingen får bättre pokal än sin egen placering
 export function trophyPlaces(ranked) { let last = 0; return ranked.map(e => (last = Math.max(e.pos, last + 1))); }
 
+// ---------- Marketplace: spelarnas bilannonser (retained) på rokkikraft/mk1/<annons-id> ----------
+// Säljaren lägger ut annonsen: bilen med allt som är gjort på den, pris och egen text (st 'open'). En köpare skriver över den
+// med sitt köp (st 'sold', köparens id och tid). Kommer två köp nästan samtidigt vinner det med tidigast tid (sedan lägst id) –
+// samma avgörande hos alla, och den som förlorar lägger tillbaka vinnarens köp. Säljarens spel ser köpet (direkt, eller nästa gång
+// det kopplar upp), tar bort bilen ur garaget, tar emot pengarna och tömmer annonsen ('gone' + tomt retained-meddelande).
+// Allt som kommer in tvättas (scrub i Mqtt) och kontrolleras här; själva bilen kontrolleras igen i js/market.js innan den hamnar i garaget.
+const MK = 'rokkikraft/mk1';
+export class MarketBoard {
+  constructor(onUpdate) {
+    this.ads = new Map(); this.claims = new Map(); this.goneT = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
+    this.links = brokers().map(u => new Mqtt(u, MK + '/+', m => this.recv(m), () => { if (this.connected && !this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  // har varit uppkopplad en stund (de sparade annonserna hinner komma in direkt efter uppkopplingen)
+  get settled() { return this.connected > 0 && this.t0 > 0 && Date.now() - this.t0 > 4000; }
+  recv(m) {
+    if (!m || typeof m !== 'object' || !okId(m.id)) return;
+    if (m.k === 'gone') { const t = +m.t || Date.now(); if (!this.goneT.has(m.id) || this.goneT.get(m.id) > t) this.goneT.set(m.id, t); if (this.ads.delete(m.id)) this.bump(); return; }
+    if (m.k !== 'ad' || !okId(m.seller) || typeof m.model !== 'string' || !/^[a-z0-9_]{2,40}$/.test(m.model)) return;
+    const price = Math.round(+m.price), t = +m.t || 0; if (!(price >= 1 && price <= 1e6) || t > Date.now() + 864e5) return;
+    const old = this.ads.get(m.id);
+    if (m.st === 'sold') {
+      if (!okId(m.buyer) || m.buyer === m.seller) return;
+      const bt = +m.bt || 0; if (bt > Date.now() + 864e5) return;
+      const C = this.claims.get(m.id) || new Map(); if (!C.has(m.buyer) || C.get(m.buyer).bt > bt) C.set(m.buyer, { buyer: m.buyer, bname: clean(m.bname || 'Förare', 24), bt }); this.claims.set(m.id, C);
+      const w = this.winner(m.id); if (this.goneT.has(m.id)) { this.bump(); return; } // borttagen annons: köpet sparas (för avgörandet) men annonsen visas inte
+      this.ads.set(m.id, { ...(old || {}), id: m.id, seller: m.seller, sname: clean(old?.sname || m.sname || 'Förare', 24), price: old?.price ?? price, model: old?.model || m.model, t: old?.t || t, text: old?.text || '', car: old?.car || null, st: 'sold', buyer: w.buyer, bname: w.bname, bt: w.bt });
+    } else {
+      if (this.goneT.has(m.id) || old?.st === 'sold' || (old && old.t > t) || !m.car || typeof m.car !== 'object') return; // ett köp gäller före en äldre annons
+      if (!old && this.ads.size >= 500) return;
+      this.ads.set(m.id, { id: m.id, seller: m.seller, sname: clean(m.sname || 'Förare', 24), price, model: m.model, t, text: clean(m.text || '', 300), car: m.car, st: 'open' });
+    }
+    this.bump();
+  }
+  bump() { clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 120); }
+  // vinnande köp: tidigast tid, sedan lägst id
+  winner(id) { const C = this.claims.get(id); if (!C?.size) return null; return [...C.values()].sort((a, b) => a.bt - b.bt || (a.buyer < b.buyer ? -1 : 1))[0]; }
+  pub(o, retain = true) { const bytes = packet(retain ? 0x31 : 0x30, str(`${MK}/${o.id}`), enc.encode(JSON.stringify(o))); let n = 0; for (const l of this.links) if (l.open) { l.send(bytes); n++; } return n; }
+  post(ad) { const o = { k: 'ad', st: 'open', ...ad }; this.goneT.delete(ad.id); this.recv(o); return this.pub(o); }
+  claim(ad, buyer, bname, bt = Date.now()) { const o = { k: 'ad', st: 'sold', id: ad.id, seller: ad.seller, sname: ad.sname, price: ad.price, model: ad.model, t: ad.t, buyer, bname, bt }; this.recv(o); return this.pub(o); }
+  // annonsen bort: alla som är uppkopplade får 'gone' (med tiden – ett köp före den tiden gäller, ett senare inte), och det sparade
+  // (retained) meddelandet töms hos mäklarna
+  clear(id) { const t = Date.now(), n = this.pub({ k: 'gone', id, t }, false); const bytes = packet(0x31, str(`${MK}/${id}`), new Uint8Array(0)); for (const l of this.links) if (l.open) l.send(bytes); if (!this.goneT.has(id)) this.goneT.set(id, t); this.ads.delete(id); this.bump(); return n; }
+  close() { this.links.forEach(l => l.close()); }
+}
+
 // ---------- närvaro & inbjudningar ----------
 // Alla som har spelet öppet skickar ett livstecken var 15:e s på rokkikraft/pres1/<id> och prenumererar på rokkikraft/pres1/+.
 // Inbjudningar går på rokkikraft/pres1/inv: { to: [id…], code, from, name } – mottagarna får en "Gå med"-ruta.

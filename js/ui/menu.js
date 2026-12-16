@@ -13,7 +13,7 @@ import { seasonCard } from './sasong.js';
 
 // ---------- meny ----------
 export function menu() {
-  if (!activeCar()) return `<section class="hero"><div class="hero-l"><span class="kick">INGEN BIL I GARAGET</span><h1>Rokki<em>kraft</em></h1><p>Din bil har sålts på myyntitilaisuus. Köp en ny bil för att fortsätta tävla – du har <b>${eur(S.money)}</b>.</p>
+  if (!activeCar()) return `<section class="hero"><div class="hero-l"><span class="kick">INGEN BIL I GARAGET</span><h1>Rokki<em>kraft</em></h1><p>${Object.keys(S.cars).length ? 'Din bil ligger ute på Marketplace. Köp en till bil eller ta bort annonsen för att fortsätta tävla' : 'Din bil har sålts. Köp en ny bil för att fortsätta tävla'} – du har <b>${eur(S.money)}</b>.</p>
     <div class="row"><button class="btn" data-act="go" data-arg="garage">🚗 Till bilhandeln</button><button class="btn ghost" data-act="go" data-arg="settings">⚙ Inställningar</button><button class="btn ghost" data-act="go" data-arg="komp">📖 Kompendium</button></div></div></section>`;
   const insp = currentInsp(), s = insp.spec, k = curve(s), car = carById(S.active), cs = activeCar();
   const owned = Object.keys(S.cars).length, parts = Object.values(S.cars).reduce((a, c) => a + Object.values(c.upg).reduce((x, y) => x + y, 0), 0);

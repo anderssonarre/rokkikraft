@@ -61,6 +61,7 @@ const SV = {
         <li><b>Marknad:</b> köp bilar (nya och begagnade), motorer, växellådor och delar. Byt aktiv bil under Mina bilar.</li>
         <li><b>Trimning:</b> lambda, tändläge och bränsle. <b>Bilinställningar</b> (gratis): fjädring, dämpare, camber, toe, höjder, växellåda, slutväxel och bromsar. <b>Däck:</b> däcksatser, tryck, fälgar och bredd.</li>
         <li><b>Bilens skick:</b> laga mekaniska fel och rikta karossen efter krockar. Det kostar pengar.</li>
+        <li><b>Marketplace:</b> sälj dina bilar till andra spelare – med pris och egen text, och med allt som är gjort på bilen – och köp deras. När någon köper din bil försvinner den ur garaget och pengarna kommer in.</li>
         <li><b>Lack och startnummer:</b> fler färger låses upp med erfarenhet. Du kan också ladda upp en egen 3D-modell (.glb) av bilen.</li>
         <li>Grafen visar motorns effekt och vridmoment; förhandsvisa en del innan du köper den.</li>
       </ul>`],
@@ -202,6 +203,7 @@ const FI = {
         <li><b>Kauppa:</b> osta autoja (uusia ja käytettyjä), moottoreita, vaihteistoja ja osia. Vaihda aktiivinen auto kohdassa Omat autot.</li>
         <li><b>Viritys:</b> lambda, sytytysennakko ja polttoaine. <b>Auton säädöt</b> (ilmaisia): jousitus, iskunvaimentimet, camber, toe, korkeudet, vaihteisto, loppuvälitys ja jarrut. <b>Renkaat:</b> rengassarjat, paineet, vanteet ja leveys.</li>
         <li><b>Auton kunto:</b> korjaa mekaaniset viat ja oikaise kori kolarien jälkeen. Se maksaa rahaa.</li>
+        <li><b>Marketplace:</b> myy autojasi muille pelaajille – omalla hinnalla ja tekstillä, kaikkine autolle tehtyine töineen – ja osta heidän autojaan. Kun joku ostaa autosi, se katoaa tallista ja rahat tulevat sinulle.</li>
         <li><b>Maali ja kilpailunumero:</b> lisää värejä aukeaa kokemuksen myötä. Voit myös ladata autostasi oman 3D-mallin (.glb).</li>
         <li>Käyrä näyttää moottorin tehon ja vääntömomentin; esikatsele osaa ennen kuin ostat sen.</li>
       </ul>`],
@@ -343,6 +345,7 @@ const EN = {
         <li><b>Market:</b> buy cars (new and used), engines, gearboxes and parts. Switch your active car under My cars.</li>
         <li><b>Tuning:</b> lambda, ignition timing and fuel. <b>Car setup</b> (free): springs, dampers, camber, toe, ride heights, gearbox, final drive and brakes. <b>Tyres:</b> tyre sets, pressures, rims and width.</li>
         <li><b>Car condition:</b> fix mechanical faults and straighten the body after crashes. It costs money.</li>
+        <li><b>Marketplace:</b> sell your cars to other players – with your own price and text, and with everything done to the car – and buy theirs. When someone buys your car it leaves your garage and the money comes in.</li>
         <li><b>Paint and racing number:</b> more colours unlock with experience. You can also upload your own 3D model (.glb) of the car.</li>
         <li>The graph shows engine power and torque; preview a part before you buy it.</li>
       </ul>`],
