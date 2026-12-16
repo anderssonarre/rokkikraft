@@ -8,7 +8,8 @@ import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
 import { U, app, currentInsp, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
 import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, setup, skick, trim } from './ui/garage.js';
-import { drawTrackPreview, karriar } from './ui/karriar.js';
+import { karriar } from './ui/karriar.js';
+import { drawTrackMaps } from './ui/trackmap.js';
 import { ACT_KOMP, komp, settings } from './ui/komp.js';
 import { menu } from './ui/menu.js';
 import { ACT_ONLINE, ON, inviteBox, netMe, online, startPresence } from './ui/online.js';
@@ -46,7 +47,7 @@ export function render() {
 }
 export function after() {
   const cv = document.getElementById('curve'); if (cv) drawCurve(cv);
-  const tm = document.getElementById('trkPreview'); if (tm) drawTrackPreview(tm, tm.dataset.trk);
+  drawTrackMaps(); // bankartor (flygfoto + körlinje)
   // 3D-bilen: snurrande plattform i garaget, och på huvudmenyn står den stilla med chauffören framför (samma scen flyttas mellan vyerna)
   const sr = document.getElementById('showroom'), ms = document.getElementById('menuShow'), host = sr || ms;
   if (host) { try { SR ??= new Showroom(); if (SR.ok && activeCar()) { const cs = activeCar(), insp = currentInsp(), sp = insp.spec, b = bodyOf(cs);

@@ -584,3 +584,8 @@ ol.steps li { margin: 6px 0; line-height: 1.5; }
 .guide table.gk { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: .9rem; }
 .guide table.gk th { text-align: left; color: var(--dim); font-weight: 600; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; padding: .4em .5em; border-bottom: 1px solid var(--line); }
 .guide table.gk td { padding: .42em .5em; border-bottom: 1px solid var(--line); }
+/* Bankarta: flygfotot av banan med körlinjen (js/ui/trackmap.js) */
+canvas.trkmap { display: block; width: 100%; max-width: 460px; aspect-ratio: 4 / 3; height: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: #1b2218; }
+canvas.trkmap.wide { max-width: 760px; margin: 6px 0 0; }
+.trkmap-lg { margin-top: 6px; }
+.trkmap-lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; } .trkmap-lg i { margin-right: 0; }

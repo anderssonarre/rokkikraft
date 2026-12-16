@@ -8,6 +8,7 @@ import { fmtTime } from '../race.js';
 import { TOD, U, WEATHER, currentInsp, clsChips, drvNote, ddPanel, eur, levelOpen, levelPts, tabBar, topLevel } from './core.js';
 import { sponsorPanel } from './garage.js';
 import { carModeRow, champCfg } from './tavling.js';
+import { trackMapCanvas, trackMapLegend } from './trackmap.js';
 
 // ---------- karriär & banprofil ----------
 export function karriar() {
@@ -70,8 +71,8 @@ export function karriar() {
         <div class="row"><button class="btn" data-act="quick-race" ${ok ? '' : 'disabled'}>🏁 Starta träningsheat</button><button class="btn ghost" data-act="quick-time" ${ok ? '' : 'disabled'}>⏱ Tidskörning</button></div>
       </div>
       <div class="g-curve" style="display:flex;flex-direction:column;align-items:center">
-        <canvas id="trkPreview" width="380" height="300" data-trk="${q.track}" style="background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.1)"></canvas>
-        <div class="legend" style="margin-top:6px"><i style="background:#d9b88c"></i>Grus (sora)<i style="background:#7d8b99"></i>Asfalt (kestopäällyste)<i style="background:#ff3b2f"></i>Sakkolenkki</div>
+        ${trackMapCanvas(q.track)}
+        ${trackMapLegend()}
       </div>
     </div></section>`;
 
@@ -91,79 +92,4 @@ export function careerLevels(insp, rules) {
       }).join('')}</div>`, { open: li === topLevel(), cls: `level ${open ? '' : 'locked'}`, ico: `<i class="lv-n">${open ? li + 1 : '🔒'}</i>`, sub: `${L.sub} · ${pts} p · ${done}/${L.events.length} körda` });
   });
   return h;
-}
-export function drawTrackPreview(cv, trackId) {
-  const g = cv.getContext('2d'), t = getTrack(trackId), W = cv.width, H = cv.height;
-  g.clearRect(0, 0, W, H);
-  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
-  const pts = []; for (let i = 0; i < t.n; i++) pts.push([t.X[i], t.Z[i]]); for (let k = 0; k < t.joker.JM; k++) pts.push([t.joker.JX[k], t.joker.JZ[k]]);
-  {
-    for (const [x, z] of pts) {
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-    }
-  }
-  if (t.startChute) {
-    minX = Math.min(minX, t.startChute.x0, t.startChute.x1); maxX = Math.max(maxX, t.startChute.x0, t.startChute.x1);
-    minZ = Math.min(minZ, t.startChute.z0, t.startChute.z1); maxZ = Math.max(maxZ, t.startChute.z0, t.startChute.z1);
-  }
-  const pad = 34, s = Math.min((W - pad * 2) / Math.max(40, maxX - minX), (H - pad * 2) / Math.max(40, maxZ - minZ));
-  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-  const P = (x, z) => [W / 2 + (x - cx) * s, H / 2 + (z - cz) * s];
-
-  g.lineJoin = 'round'; g.lineCap = 'round';
-  // Startchute L
-  if (t.startChute) {
-    const sc = t.startChute, p0 = P(sc.x0, sc.z0), p1 = P(sc.x1, sc.z1);
-    g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-    g.strokeStyle = '#7d8b99'; g.lineWidth = Math.max(6, (sc.w || 14) * s); g.stroke();
-    g.fillStyle = '#fff'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center';
-    g.fillText('L', p0[0] - 8, p0[1] - 6);
-  }
-  // Huvudspår med lokal bredd och grus/asfalt-färg
-  for (let i = 0; i < t.n; i++) {
-    const j = (i + 1) % t.n, p0 = P(t.X[i], t.Z[i]), p1 = P(t.X[j], t.Z[j]);
-    const st = t.surfTypeAt ? t.surfTypeAt(i) : t.surface;
-    const wi = (t.hwAt ? t.hwAt(i) * 2 : t.hw * 2) * s;
-    g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-    g.strokeStyle = st === 'asfalt' ? '#7d8b99' : st === 'is' ? '#a8cbe8' : '#d9b88c';
-    g.lineWidth = Math.max(5, wi); g.stroke();
-  }
-  // Sakkolenkki (röd)
-  g.beginPath();
-  for (let k = 0; k < t.joker.JM; k++) {
-    const p = P(t.joker.JX[k], t.joker.JZ[k]);
-    k === 0 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]);
-  }
-  g.strokeStyle = '#ff3b2f'; g.lineWidth = Math.max(4, t.joker.w * s); g.stroke();
-  const jm = Math.round(t.joker.Jmid), pm = P(t.joker.JX[jm], t.joker.JZ[jm]);
-  g.fillStyle = '#ff6b60'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center';
-  g.fillText('Sakkolenkki', pm[0], pm[1] - 8);
-
-  // Mållinje M
-  const fIdx = t.finishIdx || 0, pf = P(t.X[fIdx], t.Z[fIdx]);
-  g.fillStyle = '#fff'; g.fillRect(pf[0] - 3, pf[1] - 7, 6, 14);
-  g.fillStyle = '#ffd400'; g.font = 'bold 11px sans-serif'; g.fillText('M', pf[0] + 10, pf[1] - 8);
-
-  // Byggnader
-  if (t.buildings) {
-    g.font = '9px sans-serif';
-    for (const b of t.buildings) {
-      const pb = P(b.x, b.z);
-      g.fillStyle = 'rgba(255,255,255,0.22)';
-      g.fillRect(pb[0] - 5, pb[1] - 4, 10, 8);
-      g.fillStyle = '#cfd6de';
-      g.fillText(b.name.split(' ')[0], pb[0], pb[1] + 13);
-    }
-  }
-  // Flaggposter 1..8
-  if (t.posts) {
-    g.font = 'bold 9px sans-serif';
-    for (const fp of t.posts) {
-      const pp = P(fp.x, fp.z);
-      g.beginPath(); g.arc(pp[0], pp[1], 6.5, 0, 6.3);
-      g.fillStyle = '#1b222a'; g.fill(); g.strokeStyle = '#ffd400'; g.lineWidth = 1.2; g.stroke();
-      g.fillStyle = '#ffd400'; g.fillText(fp.n, pp[0], pp[1] + 3);
-    }
-  }
 }

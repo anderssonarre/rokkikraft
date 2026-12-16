@@ -12,6 +12,7 @@ import { aiSpec, carModeRow, makeOpps, record, replayBtn, resTable, startRace, w
 import { pid } from './top.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
+import { trackMapCanvas, trackMapLegend } from './trackmap.js';
 
 // ---------- online (rumskod) ----------
 // Värden äger rummet: tävlingsinställningar, AI-förare och mästerskapet. Heat med människor körs live (alla heat i en
@@ -217,6 +218,8 @@ export function online() {
   h += chatPanel(room) + seasonPanel(room);
   if (room.status === 'lobby' || room.status === 'race') h += invitePanel(room); // bjud in andra som har spelet öppet
   if (U.lastReplay && room.status === 'lobby') h += `<section class="panel"><div class="row">${replayBtn()}</div></section>`;
+  // Kartan över vald bana (flygfoto med körlinjen) – syns för alla i rummet och byts direkt när värden väljer en annan bana
+  h += `<section class="panel on-map"><h2>Bana: ${trk.name}</h2><p class="dim">${SURF[trk.surface].name} · ${fmt(getTrack(trk.id).len)} m per varv · ${cfg.laps} varv${cfg.joker ? ' + lisälenkki' : ''}</p>${trackMapCanvas(trk.id, 'wide')}${trackMapLegend()}</section>`;
   if (H && !running) {
     cfg.tod ??= 'dag'; const C = (k, v, n) => `<button class="chip s ${cfg[k] === v ? 'on' : ''}" data-act="on-cfg" data-arg="${k}:${v}">${n ?? v}</button>`;
     h += `<section class="panel"><h2>Tävlingsinställningar</h2>
