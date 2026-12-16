@@ -41,6 +41,8 @@ function load() {
 function starters(st) {
   // Akaa körs sedan 7.12.2026 åt rätt håll (motsatt mot förut): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.akaaRev) { if (st.records) delete st.records.akaa; for (const k of Object.keys(st.ghosts || {})) if (k.includes('akaa')) delete st.ghosts[k]; st.akaaRev = 1; }
+  // Karstula körs sedan 16.12.2026 åt motsatt håll (norrut från mål): gamla varvrekord och spöken därifrån gäller inte längre
+  if (!st.karstulaRev) { if (st.records) delete st.records.karstula; for (const k of Object.keys(st.ghosts || {})) if (k.includes('karstula')) delete st.ghosts[k]; st.karstulaRev = 1; }
   for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; }
   return st;
 }
