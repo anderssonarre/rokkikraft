@@ -276,15 +276,17 @@ function partsTable(id, s) {
   const bd = bodyOf(cs); if (bd?.dmg >= 1) row('Kaross', `${Math.round(bd.dmg)} % skadad`);
   return `<table class="stats parts">${R.join('')}</table>`;
 }
-// Garage-fliken: bara bilarna du äger, var och en med en utfällbar lista över delarna i bilen
+// Garage-fliken: bilarna du äger i en hopfällbar meny (stängd från början så att garaget inte blir så långt). Rubriken visar vald bil;
+// fäll ut för att byta bil eller se delarna i en bil.
 function myCars() {
-  const ids = Object.keys(S.cars);
-  return `<section class="panel"><span class="kick">DINA BILAR</span><h2>Mina bilar (${ids.length})</h2><p class="dim">Här står bilarna du äger. Fäll ut en bil för att se vilka delar den har. Nya bilar, motorer, växellådor och trimdelar köper du under Marknad.</p>
+  const ids = Object.keys(S.cars), ac = S.cars[S.active], an = ac ? esc(ac.nick || carById(S.active).name) : '–';
+  return ddPanel('g-mycars', `Mina bilar (${ids.length})`, () => `<p class="dim">Här står bilarna du äger. Fäll ut en bil för att se vilka delar den har. Nya bilar, motorer, växellådor och trimdelar köper du under Marknad.</p>
     <div class="ocars">${ids.map(id => {
       const cs = S.cars[id], c = carById(id), s = spec(id), kk = curve(s), act = id === S.active, nu = UPG.filter(u => cs.upg?.[u.id]).length;
       return `<div class="ocar ${act ? 'sel' : ''}"><div class="oc-h"><span class="oc-sw" style="--c:${hex(paintOf(cs.paint).rgb)}"></span><span class="oc-n"><b>${esc(cs.nick || c.name)}</b><small>${cs.nick ? c.name + ' · ' : ''}${CLASSES[s.cls] || CLASSES[c.cls]} · ${fmt(kk.hp)} hk · ${fmt(s.mass - 75)} kg · #${cs.num}</small></span>
         ${act ? '<span class="oc-on">VALD</span>' : `<button class="btn small" data-act="car-pick" data-arg="${id}">Välj bil</button>`}</div>
-        ${dd('parts:' + id, 'Delar i bilen', () => partsTable(id, s), { open: act, ico: '🔩', sub: `${esc(s.engName)} · ${nu} ${nu === 1 ? 'trimdel' : 'trimdelar'}` })}</div>`; }).join('')}</div></section>`;
+        ${dd('parts:' + id, 'Delar i bilen', () => partsTable(id, s), { ico: '🔩', sub: `${esc(s.engName)} · ${nu} ${nu === 1 ? 'trimdel' : 'trimdelar'}` })}</div>`; }).join('')}</div>`,
+    { ico: '🚗', sub: `Vald bil: ${an}`, cls: 'mycars' });
 }
 // Drivning (Marknad → Trimdelar): här väljer man fram-, bak- eller fyrhjulsdrift. Fram ↔ bak är en ombyggnad (kostar varje gång),
 // fyrhjulsdriften är ett kit som köps en gång och ligger kvar i förrådet när man byter tillbaka.
@@ -318,14 +320,15 @@ function garageTab() {
     pv = { s: s2, k: curve(s2), u: UPG.find(u => u.id === uid), lvl };
   }
   let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>` + myCars() + `
-  <section class="panel g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
+  ${ddPanel('g-card', `Katsastuskortti #${cs.katsastusNo || 104} – ${esc(carNick(S.active) || car.name)}`, () => `<div class="g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
       <div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"><span class="dim">Varje bil har ett eget namn${S.team ? ` · Team ${esc(S.team)}` : ''}</span></div>
       <p class="dim">${car.tag}. ${ok ? '<b class="okb">✓ KATSASTETTU & GODKÄND FÖR ' + insp.rules.short.toUpperCase() + '</b>' : '<b class="nob">✗ EJ GODKÄND I BESIKTNINGEN</b>'}</p>
       ${!ok ? `<div class="warnbox" style="margin:8px 0">${insp.issues.map(x => `• ${x}`).join('<br>')}</div>` : ''}
       ${pv ? `<div class="pvbox">Förhandsvisar <b>${pv.u.levels[pv.lvl - 1].name}</b> <button class="btn small ghost" data-act="pv-off">Stäng</button></div>` : ''}
       ${statRows(pv ? pv.s : s, pv ? pv.k : k, pv ? k : null)}
       <div class="row"><button class="btn" data-act="go" data-arg="setup">⚙️ Bilinställningar →</button><button class="btn ghost" data-act="go" data-arg="dack">🛞 Däck →</button><button class="btn ghost" data-act="go" data-arg="trim">Trimma motorn →</button><button class="btn ghost" data-act="komp-open" data-arg="kaaret">Ritning: Turvakaaret →</button></div></div>
-    <div class="g-curve"><canvas id="curve" width="640" height="380" data-pv="${pv ? '1' : ''}"></canvas><div class="legend"><i class="l1"></i>Moment (Nm)<i class="l2"></i>Effekt (kW)${pv ? '<i class="l3"></i>Före' : '<i class="l3"></i>Original'}</div></div></section>`;
+    <div class="g-curve"><canvas id="curve" width="640" height="380" data-pv="${pv ? '1' : ''}"></canvas><div class="legend"><i class="l1"></i>Moment (Nm)<i class="l2"></i>Effekt (kW)${pv ? '<i class="l3"></i>Före' : '<i class="l3"></i>Original'}</div></div></div>`,
+    { ico: '🪪', sub: `${insp.rules.name} · #${numStr} · ${fmt(k.hp)} hk · ${ok ? '✓ Godkänd i besiktningen' : '✗ Ej godkänd – fäll ut för att se vad som saknas'}`, cls: 'gcard' })}`;
 
   // Klassväljare
   h += `<section class="panel"><h2>Tävlingsklass (Luokka)</h2>
@@ -507,7 +510,7 @@ export const ACT_GARAGE = {
     U.preview = null; save(); toast({ fwd: '🔧 Framhjulsdrift – bilen tävlar i Vetari (Super-bilar stannar i Super).', rwd: '🔧 Bakhjulsdrift med kardanaxel – bilen tävlar i Kardaani (Super-bilar stannar i Super).', awd: '🔧 Fyrhjulsdrift monterad – bara tillåten i Super.' }[a]); },
   'drv-conv'(a) { const cs = activeCar(), s = buildSpec(S.active, cs, cs.tune), cv = DRV_CONV[a]; if (!cv || (cs.drv || s.baseDrv) === a || S.money < cv.price) return;
     S.money -= cv.price; if (a === s.baseDrv) delete cs.drv; else cs.drv = a; save(); toast(a === 'fwd' ? '🔧 Ombyggd till framhjulsdrift – bilen tävlar nu i Vetari.' : '🔧 Ombyggd till bakhjulsdrift med kardanaxel – bilen tävlar nu i Kardaani.'); },
-  'car-pick'(a) { if (S.cars[a]) { S.active = a; U.preview = null; save(); window.scrollTo(0, 0); } },
+  'car-pick'(a) { if (S.cars[a]) { S.active = a; U.preview = null; if (U.dd) U.dd['g-mycars'] = false; save(); window.scrollTo(0, 0); } }, // Mina bilar fälls ihop som en rullgardin
   'eng-pick'(a) {
     const cs = activeCar();
     if (ENGINES[a]) { cs.eng = a; save(); toast(`Monterade ${ENGINES[a].name}!`); }
@@ -546,7 +549,7 @@ export const ACT_GARAGE = {
     const cs = activeCar();
     if (cs.upg[a]) { delete cs.upg[a]; if (a === 'awd') cs.awdKit = 1; save(); toast(a === 'awd' ? 'Fyrhjulsdriften är avmonterad och ligger i förrådet.' : 'Delen har plockats av.'); }
   },
-  pv(a) { const [u, l] = a.split(':'); U.preview = [u, +l]; U.gTab = 'garage'; setTimeout(() => document.querySelector('.pvbox')?.scrollIntoView({ block: 'center' }), 0); }, // förhandsvisningen syns i Garage-fliken
+  pv(a) { const [u, l] = a.split(':'); U.preview = [u, +l]; U.gTab = 'garage'; (U.dd ||= {})['g-card'] = true; setTimeout(() => document.querySelector('.pvbox')?.scrollIntoView({ block: 'center' }), 0); }, // förhandsvisningen syns i Garage-fliken
  'pv-off'() { U.preview = null; },
   preset(a) { const t = activeCar().tune, P = { power: [0.90, 3], race: [0.95, 0], eco: [1.08, 2], safe: [0.86, -5] }[a]; t.lambda = P[0]; t.ign = P[1]; save(); },
   fuel(a) { if (S.fuels.includes(a)) { activeCar().tune.fuel = a; save(); } },
