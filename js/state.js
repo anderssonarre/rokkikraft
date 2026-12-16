@@ -2,7 +2,7 @@
 import { defaultTune } from './engine.js';
 const KEY = 'rokkikraft-v2';
 const fresh = () => ({
-  v: 2, econ: 2, money: 5000, name: 'Du', active: 'mazda626',
+  v: 2, econ: 2, money: 10000, name: 'Du', active: 'mazda626',
   driverCls: 'auto', // 'auto' (bilens klass: Vetari/Kardaani/Super) eller 'junior', 'lady', 'senior', 'supersenior'
   warnings: 0,       // Förarpersonliga varningar (nollas vid ren tävling; 3 st = hylky + lippumiespesti)
   lippumies: 0,      // 1 = måste stå flaggvakt en tävlingshelg innan nästa start
@@ -30,7 +30,7 @@ function load() {
           if (!s.cars[k].katsastusNo) s.cars[k].katsastusNo = 100 + Math.floor(Math.random() * 800);
         }
       }
-      // Ny ekonomi (5 000 € och en originalbil): gamla sparningar börjar om ekonomiskt men behåller namn, inställningar, statistik och rekord
+      // Ny ekonomi (startkassan och en originalbil): gamla sparningar börjar om ekonomiskt men behåller namn, inställningar, statistik och rekord
       if (!s.econ) return starters({ ...f, name: s.name || f.name, settings: { ...f.settings, ...s.settings }, aids: { ...f.aids, ...s.aids }, stats: s.stats, records: s.records || {}, pid: s.pid, econReset: 1 });
       return starters({ ...f, ...s, settings: { ...f.settings, ...s.settings }, aids: { ...f.aids, ...s.aids } });
     }

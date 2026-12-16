@@ -14,7 +14,7 @@ const SV = {
   btnIntro: '🪪 Kör introduktionen', btnKomp: '📘 Kompendium & Regler', btnGarage: '🔧 Till garaget',
   ch: [
     ['start', '🚀', 'Kom igång', 'Från noll till första heatet', `
-      <p>Du börjar med <b>5 000 €</b> och en <b>Mazda 626</b> i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
+      <p>Du börjar med <b>10 000 €</b> och en <b>Mazda 626</b> i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
       <ol>
         <li><b>Inställningar:</b> skriv ditt förarnamn. Fyll gärna i ålder och kön – de styr vilka klasser du får köra (lämnar du dem tomma är alla klasser öppna).</li>
         <li><b>Kör introduktionen</b> (knapp i huvudmenyn och här nedanför): ett guidat övningsvarv om gas, broms, styrning, handbroms, kameror, lisälenkki och vad som händer utanför vägen. Den ger prestationen Körkort.</li>
@@ -155,7 +155,7 @@ const FI = {
   btnIntro: '🪪 Aja johdanto', btnKomp: '📘 Kompendium & Säännöt', btnGarage: '🔧 Talliin',
   ch: [
     ['start', '🚀', 'Pääse alkuun', 'Nollasta ensimmäiseen erään', `
-      <p>Aloitat <b>5 000 €</b>:lla ja katukuntoisella <b>Mazda 626</b>:lla. Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
+      <p>Aloitat <b>10 000 €</b>:lla ja katukuntoisella <b>Mazda 626</b>:lla. Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
       <ol>
         <li><b>Asetukset:</b> kirjoita kuljettajanimesi. Täytä myös ikä ja sukupuoli – ne ratkaisevat, missä luokissa saat ajaa (tyhjinä kaikki luokat ovat auki).</li>
         <li><b>Aja johdanto</b> (painike päävalikossa ja alla): opastettu harjoituskierros kaasusta, jarrusta, ohjauksesta, käsijarrusta, kameroista, lisälenkistä ja siitä, mitä tapahtuu tieltä ulos ajettaessa. Siitä saa saavutuksen Ajokortti.</li>
@@ -296,7 +296,7 @@ const EN = {
   btnIntro: '🪪 Drive the introduction', btnKomp: '📘 Compendium & Rules', btnGarage: '🔧 To the garage',
   ch: [
     ['start', '🚀', 'Getting started', 'From zero to your first heat', `
-      <p>You start with <b>€5,000</b> and a road-going <b>Mazda 626</b>. It has to be built and inspected before it may race.</p>
+      <p>You start with <b>€10,000</b> and a road-going <b>Mazda 626</b>. It has to be built and inspected before it may race.</p>
       <ol>
         <li><b>Settings:</b> enter your driver name. You can also fill in age and gender – they decide which classes you may drive (left empty, all classes are open).</li>
         <li><b>Drive the introduction</b> (button in the main menu and below): a guided practice lap covering throttle, brakes, steering, handbrake, cameras, the joker lap and what happens off the road. It earns the Driving licence achievement.</li>
