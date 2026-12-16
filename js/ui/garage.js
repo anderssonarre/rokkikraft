@@ -1,7 +1,8 @@
 // Garage, begagnatmarknad, sponsorer, trimning och bilinställningar.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
-import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV } from '../engine.js';
+import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_ADS_BUILT, USED_ADS_TRIM, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
+import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV, checkInspection } from '../engine.js';
+import { doneList } from '../market.js';
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
@@ -35,24 +36,55 @@ export function statRows(s, k, k0) {
     <tr><td>Drivlinans karaktär</td><td>${DRV_TXT[s.drv] || DRV_TXT.rwd}</td></tr></table>`;
 }
 // Bilhandeln: alla bilmodeller med köp/välj (används i garaget och när man saknar bil)
-// ---- begagnatmarknaden: billiga bilar med dolda fel (My Summer Car-stil) ----
+// ---- begagnatmarknaden (Nettiauto): bilar i originalskick, färdigbyggda rokkiautos och trimmade bilar – alla med dolda fel (My Summer Car-stil) ----
+// Priset: bilens pris med ett avdrag för ålder och skick, plus en del av vad bygget och trimdelarna har kostat, ± slump.
+// Billiga bruksbilar dyker upp oftast; dyra samlarbilar är ovanliga (vikt ~ 1/√pris). Trimdelarna väljs så att bilen går igenom
+// besiktningen i sin klass (ingen turbo i en Vetari osv.).
+const USED_V = 2, USED_KIND = { orig: 'ORIGINAL', byggd: 'BYGGD', trim: 'TRIMMAD' };
+const UPG_PRICE = (u, l) => u.levels.slice(0, l).reduce((a, x) => a + x.price, 0), BUILD_PRICE = () => BUILD.reduce((a, b) => a + b.price, 0);
+const yearOf = c => +(c.name.match(/\b(19[5-9]\d|20[0-2]\d)\b/) || [])[1] || 0;
+function usedCar(c, kind, r) {
+  const P = PAINTS.filter(p => !p.lvl), cs = { build: {}, upg: {}, tyres: ['std'], paint: P[Math.floor(r() * P.length)].id, num: 1 + Math.floor(r() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(r() * 890), tune: defaultTune() };
+  let val = 0;
+  if (kind !== 'orig') { cs.build = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }; val += BUILD_PRICE(); if (c.cls === 'super') { cs.upg.superkit = 1; val += UPG_PRICE(UPG.find(u => u.id === 'superkit'), 1); } }
+  if (kind === 'trim') {
+    const drv = buildSpec(c.id, cs, cs.tune).drv, sup = c.cls === 'super'; // bara delar som passar bilen: ingen fyrlänk på framhjulsdrift, ingen turbo utanför Super …
+    const cand = UPG.filter(u => u.id !== 'superkit' && u.id !== 'awd' && (!u.onlySuper || sup) && !u.needsTurbo && (u.needsDriven !== 'rear' || drv === 'rwd') && (!u.rwdOrSuper || drv === 'rwd' || sup)), n = 1 + Math.floor(r() * 4);
+    for (let k = 0; k < n && cand.length; k++) {
+      const u = cand.splice(Math.floor(r() * cand.length), 1)[0], l = 1 + Math.floor(r() * u.levels.length), was = checkInspection(c.id, cs).issues.length;
+      cs.upg[u.id] = l; if (checkInspection(c.id, cs).issues.length > was) { delete cs.upg[u.id]; continue; } // delen är inte tillåten i bilens klass
+      val += UPG_PRICE(u, l);
+    }
+    if (r() < 0.5) { const t = cs.tune; t.spring = 4 + Math.floor(r() * 5); t.damper = 4 + Math.floor(r() * 5); t.camber = -Math.round((1 + r() * 1.8) * 10) / 10; t.rideF = t.rideR = 10 + Math.floor(r() * 5); }
+    if (r() < 0.45) { const ty = ['westlake', 'cc', 'ccplus'][Math.floor(r() * 3)]; cs.tune.tyre = ty; cs.tyres = ['std', ty]; val += TYRES[ty]?.price || 0; }
+  }
+  return { cs, val };
+}
 export function usedOffers() {
   const st = stats(), key = Math.floor((st.races || 0) / 3); // nya annonser var 3:e lopp
-  if (S.used?.key === key && S.used.offers) return S.used.offers;
-  const pool = CARS.filter(c => !S.cars[c.id] && c.price > 0), r = mulberry(hash(String(key) + pid())), offers = [];
-  for (let i = 0; i < 3 && pool.length; i++) { const c = pool.splice(Math.floor(r() * pool.length), 1)[0], fk = Object.keys(FAULTS).filter(() => r() < 0.45);
-    if (!fk.length) fk.push(Object.keys(FAULTS)[Math.floor(r() * 5)]);
-    const pr = Math.round(c.price * (0.42 + r() * 0.18) / 10) * 10;
-    offers.push({ id: 'u' + key + i, car: c.id, price: pr, km: Math.round(180 + r() * 260) * 1000, year: 1984 + Math.floor(r() * 20), ad: USED_ADS[Math.floor(r() * USED_ADS.length)], seller: USED_SELLERS[Math.floor(r() * USED_SELLERS.length)], faults: fk, sold: false }); }
-  S.used = { key, offers }; save(); return offers;
+  if (S.used?.key === key && S.used.v === USED_V && S.used.offers) return S.used.offers;
+  const pool = CARS.filter(c => !S.cars[c.id] && c.price > 0), r = mulberry(hash('nettiauto' + key + pid())), offers = [];
+  for (let i = 0; i < 4 && pool.length; i++) {
+    const W = pool.map(c => 1 / Math.sqrt(c.price)); let x = r() * W.reduce((a, b) => a + b, 0), j = 0; while (j < pool.length - 1 && (x -= W[j]) > 0) j++;
+    const c = pool.splice(j, 1)[0], q = r(), kind = q < 0.4 ? 'orig' : q < 0.65 ? 'byggd' : 'trim', { cs, val } = usedCar(c, kind, r);
+    const fk = Object.keys(FAULTS).filter(() => r() < 0.4); if (!fk.length) fk.push(Object.keys(FAULTS)[Math.floor(r() * 5)]);
+    const y0 = yearOf(c), year = y0 ? y0 + Math.floor(r() * 3) : 1988 + Math.floor(r() * 20);
+    const price = Math.max(100, Math.round((c.price * (0.45 + r() * 0.25) + val * (0.5 + r() * 0.2)) / 10) * 10);
+    const ads = kind === 'trim' ? USED_ADS_TRIM : kind === 'byggd' ? USED_ADS_BUILT : USED_ADS;
+    offers.push({ id: 'u' + key + i, car: c.id, kind, cs, price, km: Math.round(120 + r() * 300) * 1000, year, ad: ads[Math.floor(r() * ads.length)], seller: USED_SELLERS[Math.floor(r() * USED_SELLERS.length)], faults: fk, sold: false });
+  }
+  S.used = { key, v: USED_V, offers }; save(); return offers;
 }
 // innehållet i rubriken Begagnade bilar (Marknad och bilhandeln)
 function usedInner() {
   const O = usedOffers();
-  return `<p class="dim">Mycket billigare än nya – men du vet inte vad som är fel förrän du kört bilen eller låtit undersöka den. Nya annonser var 3:e lopp.</p>
-    <div class="cards">${O.map(o => { const c = carById(o.car), own = !!S.cars[o.car];
-      return `<div class="card car"><div class="c-top"><span>${o.year} · ${fmt(o.km)} km</span><b>${o.sold ? 'SÅLD' : eur(o.price)}</b></div><strong>${c.name}</strong><em>”${esc(o.ad)}” – ${esc(o.seller)}</em>
-        <p class="dim">Ny: ${eur(c.price)}. Okänt skick.</p>${o.sold ? '' : own ? '<p class="dim">Du äger redan en sådan.</p>' : `<button class="btn small" data-act="used-buy" data-arg="${o.id}" ${S.money >= o.price ? '' : 'disabled'}>Köp begagnad (${eur(o.price)})</button>`}</div>`; }).join('')}</div>`;
+  return `<p class="dim">Billigare än nya – i originalskick, färdigbyggda för rokkiralli eller trimmade. Men du vet inte vad som är fel förrän du kört bilen eller låtit undersöka den. Nya annonser var 3:e lopp.</p>
+    <div class="cards">${O.map(o => { const c = carById(o.car), own = !!S.cars[o.car], done = [...doneList(o.car, o.cs).filter(x => !x.startsWith('Gatskick') && !/trimdel/.test(x)), ...UPG.filter(u => o.cs.upg?.[u.id] && u.id !== 'superkit').map(u => u.levels[o.cs.upg[u.id] - 1].name)];
+      return `<div class="card car"><div class="c-top"><span>${o.year} · ${fmt(o.km)} km</span><b>${o.sold ? 'SÅLD' : eur(o.price)}</b></div><strong>${c.name}</strong>
+        <p class="used-kind k-${o.kind}"><b>${USED_KIND[o.kind]}</b> ${o.kind === 'orig' ? 'Gatskick – måste byggas och besiktas' : o.kind === 'byggd' ? 'Bur, stol och katsastuskortti – inget trimmat' : 'Byggd och trimmad'}</p>
+        ${o.kind === 'orig' ? '' : `<div class="mk-done">${done.map(x => `<span>${esc(x)}</span>`).join('')}</div>`}
+        <em>”${esc(o.ad)}” – ${esc(o.seller)}</em>
+        <p class="dim">Nypris ${eur(c.price)}. Okänt skick.</p>${o.sold ? '' : own ? '<p class="dim">Du äger redan en sådan.</p>' : `<button class="btn small" data-act="used-buy" data-arg="${o.id}" ${S.money >= o.price ? '' : 'disabled'}>Köp begagnad (${eur(o.price)})</button>`}</div>`; }).join('')}</div>`;
 }
 const usedPanel = (open = true) => { const n = usedOffers().filter(o => !o.sold).length; return ddPanel('mk-used', 'Begagnade bilar', usedInner, { open, ico: '🚗', sub: `Nettiauto · ${n} ${n === 1 ? 'annons' : 'annonser'} till salu` }); };
 // Fel på bilen (begagnade bilars dolda fel, trött motor, sliten koppling …): laga på verkstad eller själv
@@ -117,7 +149,7 @@ export function sponsorEval(ev, me) {
 function carCard(c) {
   const own = S.cars[c.id], ss = own ? spec(c.id) : stockSpec(c.id), kk = curve(ss);
   return `<div class="card car ${S.active === c.id ? 'sel' : ''} ${own ? 'own' : ''}"><div class="c-top"><span>${CLASSES[c.cls].toUpperCase()} · ${fmt(ss.Vd, 1)} L ${ss.cyl}-CYL</span><b>${own ? (S.active === c.id ? 'VALD' : 'ÄGD') : eur(c.price)}</b></div>
-    <strong>${c.name}</strong><em>”${c.nick}” – ${c.tag}</em><p>${c.desc}</p>${!own && c.price < 850 && c.cls !== 'super' ? '<p class="warnbox">🔧 Gatbil i originalskick – måste byggas och gå igenom alkukatsastus innan första start (som startbilen).</p>' : ''}
+    <strong>${c.name}</strong><em>”${c.nick}” – ${c.tag}</em><p>${c.desc}</p>${!own ? `<p class="warnbox">🔧 Levereras i gatskick utan störtbur – måste byggas och gå igenom alkukatsastus innan första start${c.cls === 'super' ? ' (Super kräver dessutom Super-luokan utrustning)' : ''}.</p>` : ''}
     <ul><li><b>${ss.engName}</b></li><li>${fmt(kk.hp)} hk · ${fmt(kk.peakT.T)} Nm</li><li>${fmt(ss.mass)} kg (reg. ${c.regMass} kg) · ${fmt(kk.kgHp, 1)} kg/hk</li><li>Varvgräns ${fmt(ss.redline)} rpm${ss.boost ? ' · turbo ' + fmt(ss.boost, 2) + ' bar' : ' · sugmotor'}</li></ul>
     ${own ? (S.active === c.id ? '' : `<button class="btn small" data-act="car-pick" data-arg="${c.id}">Välj bil</button>`) : `<button class="btn small" data-act="car-buy" data-arg="${c.id}" ${S.money >= c.price ? '' : 'disabled'}>Köp (${eur(c.price)})</button>`}</div>`;
 }
@@ -464,10 +496,9 @@ export const ACT_GARAGE = {
       toast(currentInsp().ok ? '✓ Bilen går nu igenom alkukatsastus!' : `${b.name} klar.`);
     }
   },
-  'used-buy'(a) { const o = (S.used?.offers || []).find(x => x.id === a); if (!o || o.sold || S.cars[o.car] || S.money < o.price) return; const c = carById(o.car);
+  'used-buy'(a) { const o = (S.used?.offers || []).find(x => x.id === a); if (!o || o.sold || !o.cs || S.cars[o.car] || S.money < o.price) return; const c = carById(o.car);
     S.money -= o.price; o.sold = true;
-    S.cars[o.car] = { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, tyres: ['std'], upg: c.cls === 'super' ? { superkit: 1 } : {}, paint: pick(PAINTS.filter(p => !p.lvl)).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: defaultTune(),
-      used: { year: o.year, km: o.km }, faults: Object.fromEntries(o.faults.map(k => [k, { found: false, fixed: false, sign: Math.random() < 0.5 ? -1 : 1 }])) };
+    S.cars[o.car] = { ...JSON.parse(JSON.stringify(o.cs)), used: { year: o.year, km: o.km }, faults: Object.fromEntries(o.faults.map(k => [k, { found: false, fixed: false, sign: Math.random() < 0.5 ? -1 : 1 }])) };
     S.active = o.car; save(); toast(`${c.name} (${o.year}) köpt begagnad för ${eur(o.price)}. Kör ett lopp eller låt undersöka den för att se vad som är fel.`); window.scrollTo(0, 0); },
   'skick-all'() { const st = skickState(), dent = st.body > 0 || st.dents > 0; if ((!st.open.length && !dent) || S.money < st.fixAll) return;
     if (dent) ACT_GARAGE['body-fix'](); S.money -= st.fixAll; for (const k of st.open) st.cs.faults[k].fixed = true; save();
@@ -482,12 +513,11 @@ export const ACT_GARAGE = {
     const c = carById(a);
     if (S.money >= c.price && !S.cars[a]) {
       S.money -= c.price;
-      // Myyntiluokka-bilar köps tävlingsklara för 850 € (som på myyntitilaisuus); Super-bilar köps färdigbyggda.
-      // Billigare bilar än 850 € är gatbilar i originalskick: de måste byggas och gå igenom alkukatsastus precis som startbilen.
-      const street = c.price < 850 && c.cls !== 'super';
-      S.cars[a] = { build: street ? {} : { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, tyres: ['std'], upg: c.cls === 'super' ? { superkit: 1 } : {}, paint: pick(PAINTS).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: defaultTune() };
+      // Nya bilar levereras alltid i gatskick: ingen störtbur, inget bygge, inga trimdelar. De måste byggas och gå igenom
+      // alkukatsastus i garaget (Super-bilar behöver dessutom Super-luokan utrustning) innan första start.
+      S.cars[a] = { build: {}, tyres: ['std'], upg: {}, paint: pick(PAINTS.filter(p => !p.lvl)).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: defaultTune() };
       S.active = a; U.preview = null; save();
-      toast(street ? `${c.name} köpt för ${eur(c.price)} i gatskick – bygg den och gå igenom alkukatsastus i garaget innan första start.` : `${c.name} köpt för ${eur(c.price)} – tävlingsklar med katsastuskortti.`);
+      toast(`${c.name} köpt för ${eur(c.price)} i gatskick utan störtbur – bygg den och gå igenom alkukatsastus i garaget innan första start.`);
       window.scrollTo(0, 0);
     }
   },

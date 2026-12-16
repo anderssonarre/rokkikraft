@@ -14,7 +14,7 @@ const SV = {
   btnIntro: '🪪 Kör introduktionen', btnKomp: '📘 Kompendium & Regler', btnGarage: '🔧 Till garaget',
   ch: [
     ['start', '🚀', 'Kom igång', 'Från noll till första heatet', `
-      <p>Du börjar med <b>10 000 €</b> och en <b>Mazda 626</b> i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
+      <p>Du börjar med <b>10 000 €</b> och en slumpad bil ur <b>850 €-klassen</b> (en vanlig bruksbil, till exempel en Mazda 626 eller en Volvo 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
       <ol>
         <li><b>Inställningar:</b> skriv ditt förarnamn. Fyll gärna i ålder och kön – de styr vilka klasser du får köra (lämnar du dem tomma är alla klasser öppna).</li>
         <li><b>Kör introduktionen</b> (knapp i huvudmenyn och här nedanför): ett guidat övningsvarv om gas, broms, styrning, handbroms, kameror, lisälenkki och vad som händer utanför vägen. Den ger prestationen Körkort.</li>
@@ -56,9 +56,9 @@ const SV = {
       </ul>`],
     ['garage', '🔧', 'Garaget och bilen', 'Bygga, köpa, trimma och laga', `
       <ul>
-        <li><b>Alkukatsastus</b> (Garage): de fem obligatoriska punkterna som måste vara gjorda innan en bil får tävla. Bilar som kostar under 850 € köps i gatskick och måste byggas på samma sätt; dyrare bilar levereras färdigbyggda.</li>
+        <li><b>Alkukatsastus</b> (Garage): de fem obligatoriska punkterna som måste vara gjorda innan en bil får tävla. Alla nya bilar levereras i gatskick utan störtbur och måste byggas på samma sätt.</li>
         <li><b>Tävlingsklass:</b> varje bil har en klass (se kapitlet Klasserna). Besiktningen visar direkt om bilen uppfyller klassens regler och vad som saknas.</li>
-        <li><b>Marknad:</b> köp bilar (nya och begagnade), motorer, växellådor och delar. Byt aktiv bil under Mina bilar.</li>
+        <li><b>Marknad:</b> köp bilar, motorer, växellådor och delar. Nya bilar kostar vad de är värda – vanliga bruksbilar 850 €, samlarbilar och klassiska rallybilar mycket mer. På Nettiauto (begagnade bilar) finns bilar i originalskick, färdigbyggda rokkiautos och trimmade bilar. Byt aktiv bil under Mina bilar.</li>
         <li><b>Trimning:</b> lambda, tändläge och bränsle. <b>Bilinställningar</b> (gratis): fjädring, dämpare, camber, toe, höjder, växellåda, slutväxel och bromsar. <b>Däck:</b> däcksatser, tryck, fälgar och bredd.</li>
         <li><b>Bilens skick:</b> laga mekaniska fel och rikta karossen efter krockar. Det kostar pengar.</li>
         <li><b>Marketplace:</b> sälj dina bilar till andra spelare – med pris och egen text, och med allt som är gjort på bilen – och köp deras. När någon köper din bil försvinner den ur garaget och pengarna kommer in.</li>
@@ -156,7 +156,7 @@ const FI = {
   btnIntro: '🪪 Aja johdanto', btnKomp: '📘 Kompendium & Säännöt', btnGarage: '🔧 Talliin',
   ch: [
     ['start', '🚀', 'Pääse alkuun', 'Nollasta ensimmäiseen erään', `
-      <p>Aloitat <b>10 000 €</b>:lla ja katukuntoisella <b>Mazda 626</b>:lla. Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
+      <p>Aloitat <b>10 000 €</b>:lla ja satunnaisella katukuntoisella autolla <b>850 €:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Mazda 626 tai Volvo 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
       <ol>
         <li><b>Asetukset:</b> kirjoita kuljettajanimesi. Täytä myös ikä ja sukupuoli – ne ratkaisevat, missä luokissa saat ajaa (tyhjinä kaikki luokat ovat auki).</li>
         <li><b>Aja johdanto</b> (painike päävalikossa ja alla): opastettu harjoituskierros kaasusta, jarrusta, ohjauksesta, käsijarrusta, kameroista, lisälenkistä ja siitä, mitä tapahtuu tieltä ulos ajettaessa. Siitä saa saavutuksen Ajokortti.</li>
@@ -198,9 +198,9 @@ const FI = {
       </ul>`],
     ['garage', '🔧', 'Talli ja auto', 'Rakenna, osta, viritä ja korjaa', `
       <ul>
-        <li><b>Alkukatsastus</b> (Talli): viisi pakollista kohtaa, jotka on tehtävä ennen kuin autolla saa kilpailla. Alle 850 €:n autot ostetaan katukuntoisina ja rakennetaan samalla tavalla; kalliimmat autot toimitetaan valmiiksi rakennettuina.</li>
+        <li><b>Alkukatsastus</b> (Talli): viisi pakollista kohtaa, jotka on tehtävä ennen kuin autolla saa kilpailla. Kaikki uudet autot toimitetaan katukuntoisina ilman turvakaaria, ja ne rakennetaan samalla tavalla.</li>
         <li><b>Kilpailuluokka:</b> jokaisella autolla on luokka (katso luku Luokat). Katsastus näyttää heti, täyttääkö auto luokan säännöt ja mitä puuttuu.</li>
-        <li><b>Kauppa:</b> osta autoja (uusia ja käytettyjä), moottoreita, vaihteistoja ja osia. Vaihda aktiivinen auto kohdassa Omat autot.</li>
+        <li><b>Kauppa:</b> osta autoja, moottoreita, vaihteistoja ja osia. Uudet autot maksavat sen, mitä ne ovat arvoisia – tavalliset käyttöautot 850 €, keräilyautot ja klassiset ralliautot paljon enemmän. Nettiautossa (käytetyt autot) on alkuperäiskuntoisia autoja, valmiita rokkiautoja ja viritettyjä autoja. Vaihda aktiivinen auto kohdassa Omat autot.</li>
         <li><b>Viritys:</b> lambda, sytytysennakko ja polttoaine. <b>Auton säädöt</b> (ilmaisia): jousitus, iskunvaimentimet, camber, toe, korkeudet, vaihteisto, loppuvälitys ja jarrut. <b>Renkaat:</b> rengassarjat, paineet, vanteet ja leveys.</li>
         <li><b>Auton kunto:</b> korjaa mekaaniset viat ja oikaise kori kolarien jälkeen. Se maksaa rahaa.</li>
         <li><b>Marketplace:</b> myy autojasi muille pelaajille – omalla hinnalla ja tekstillä, kaikkine autolle tehtyine töineen – ja osta heidän autojaan. Kun joku ostaa autosi, se katoaa tallista ja rahat tulevat sinulle.</li>
@@ -298,7 +298,7 @@ const EN = {
   btnIntro: '🪪 Drive the introduction', btnKomp: '📘 Compendium & Rules', btnGarage: '🔧 To the garage',
   ch: [
     ['start', '🚀', 'Getting started', 'From zero to your first heat', `
-      <p>You start with <b>€10,000</b> and a road-going <b>Mazda 626</b>. It has to be built and inspected before it may race.</p>
+      <p>You start with <b>€10,000</b> and a random road-going car from the <b>€850 class</b> (an ordinary everyday car, for example a Mazda 626 or a Volvo 240). It has to be built and inspected before it may race.</p>
       <ol>
         <li><b>Settings:</b> enter your driver name. You can also fill in age and gender – they decide which classes you may drive (left empty, all classes are open).</li>
         <li><b>Drive the introduction</b> (button in the main menu and below): a guided practice lap covering throttle, brakes, steering, handbrake, cameras, the joker lap and what happens off the road. It earns the Driving licence achievement.</li>
@@ -340,9 +340,9 @@ const EN = {
       </ul>`],
     ['garage', '🔧', 'The garage and your car', 'Build, buy, tune and repair', `
       <ul>
-        <li><b>Alkukatsastus</b> (Garage): the five mandatory items that must be done before a car may race. Cars under €850 are bought road-going and must be built the same way; more expensive cars come ready-built.</li>
+        <li><b>Alkukatsastus</b> (Garage): the five mandatory items that must be done before a car may race. All new cars are delivered road-going without a roll cage and must be built the same way.</li>
         <li><b>Racing class:</b> every car has a class (see the Classes chapter). The inspection shows at once whether the car meets the class rules and what is missing.</li>
-        <li><b>Market:</b> buy cars (new and used), engines, gearboxes and parts. Switch your active car under My cars.</li>
+        <li><b>Market:</b> buy cars, engines, gearboxes and parts. New cars cost what they are worth – ordinary everyday cars €850, collector cars and classic rally cars much more. Nettiauto (used cars) has cars in original condition, ready-built rokki cars and tuned cars. Switch your active car under My cars.</li>
         <li><b>Tuning:</b> lambda, ignition timing and fuel. <b>Car setup</b> (free): springs, dampers, camber, toe, ride heights, gearbox, final drive and brakes. <b>Tyres:</b> tyre sets, pressures, rims and width.</li>
         <li><b>Car condition:</b> fix mechanical faults and straighten the body after crashes. It costs money.</li>
         <li><b>Marketplace:</b> sell your cars to other players – with your own price and text, and with everything done to the car – and buy theirs. When someone buys your car it leaves your garage and the money comes in.</li>

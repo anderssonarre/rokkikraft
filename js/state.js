@@ -1,23 +1,23 @@
 // Sparning i webbläsaren (localStorage). Allt är inkapslat i try/catch så spelet fungerar även utan lagring.
 import { defaultTune } from './engine.js';
+import { CARS, PAINTS } from './data.js';
 const KEY = 'rokkikraft-v2';
-const fresh = () => ({
-  v: 2, econ: 2, money: 10000, name: 'Du', active: 'mazda626',
+// Startbilen: en slumpad vanlig bil ur 850 €-klassen (myyntiluokka), i gatskick – inte rensad, ingen bur, inget besiktningskort, inga trimdelar
+export const STARTERS = CARS.filter(c => c.price === 850 && c.cls !== 'super').map(c => c.id);
+function starterCar() {
+  const id = STARTERS[Math.floor(Math.random() * STARTERS.length)] || 'mazda626', P = PAINTS.filter(p => !p.lvl);
+  return [id, { build: {}, upg: {}, paint: (P[Math.floor(Math.random() * P.length)] || { id: 'vit' }).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tyres: ['std'], tune: defaultTune() }];
+}
+const fresh = () => { const [id, car] = starterCar(); return {
+  v: 2, econ: 2, money: 10000, name: 'Du', active: id,
   driverCls: 'auto', // 'auto' (bilens klass: Vetari/Kardaani/Super) eller 'junior', 'lady', 'senior', 'supersenior'
   warnings: 0,       // Förarpersonliga varningar (nollas vid ren tävling; 3 st = hylky + lippumiespesti)
   lippumies: 0,      // 1 = måste stå flaggvakt en tävlingshelg innan nästa start
   vouchers: 0,       // Hyvityskuitit (tillgodokvitton på anmälningsavgift om bilen gått sönder före 1:a heatet)
-  cars: {
-    // Man börjar med en originalbil: Mazda 626 i gatskick – inte rensad, ingen bur, inget besiktningskort
-    mazda626: {
-      build: {}, upg: {}, paint: 'vit', num: 26, bw: 'wb', // 'wb' = svart på vit botten, 'bw' = vit på svart botten
-      katsastusNo: 104, tyres: ['std'],
-      tune: defaultTune(),
-    },
-  },
+  cars: { [id]: car }, // bw: 'wb' = svart på vit botten, 'bw' = vit på svart botten
   fuels: ['b95'], career: { res: {} }, records: {}, dyno: [0, 0, 0],
   settings: { camera: 4, vol: 50, quality: 'auto', touch: 'auto' }, aids: { abs: 1, tc: 1, auto: 1 },
-});
+}; };
 function load() {
   try {
     const raw = localStorage.getItem(KEY) || localStorage.getItem('rokkikraft-v1');
@@ -37,7 +37,7 @@ function load() {
   } catch (e) { }
   return starters(fresh());
 }
-// Startbilarna (Mazda 626, Passat V6, Mondeo ST220) är gratis och finns alltid i garaget, färdigbesiktade.
+// Sparningar som laddas: engångsflyttar (Akaa och Karstula vända) och bilinställningar som saknas fylls i.
 function starters(st) {
   // Akaa körs sedan 7.12.2026 åt rätt håll (motsatt mot förut): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.akaaRev) { if (st.records) delete st.records.akaa; for (const k of Object.keys(st.ghosts || {})) if (k.includes('akaa')) delete st.ghosts[k]; st.akaaRev = 1; }

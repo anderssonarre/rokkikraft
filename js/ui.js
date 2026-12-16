@@ -99,7 +99,7 @@ export function initUI() {
     const o = document.getElementById('skscrOut'); if (o) o.textContent = calcOut(el.value); el.rows = Math.max(4, el.value.split('\n').length + 1); o && (o.scrollTop = el.scrollTop); });
   document.addEventListener('scroll', e => { if (e.target.id === 'skscr') { const o = document.getElementById('skscrOut'); if (o) o.scrollTop = e.target.scrollTop; } }, true);
   document.addEventListener('input', e => { const el = e.target.closest('input[type=range][data-in]'); if (!el) return; const b = el.closest('label')?.querySelector('span b'); if (b && ['lambda', 'finalScale'].includes(el.dataset.in)) b.textContent = (+el.value).toFixed(2).replace('.', ','); });
-  if (S.econReset) { delete S.econReset; save(); toast('Ny ekonomi: du börjar om med 10 000 € och en Mazda 626 i originalskick. Namn, statistik och rekord är kvar.'); }
+  if (S.econReset) { delete S.econReset; save(); toast('Ny ekonomi: du börjar om med 10 000 € och en slumpad bil i originalskick. Namn, statistik och rekord är kvar.'); }
   try { const c = cleanCode(new URLSearchParams(location.search).get('rum')); if (c.length === 4) { ON.code = c; U.view = 'online'; } } catch (e) { }
   render();
 }
