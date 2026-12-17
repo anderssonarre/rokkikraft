@@ -8,6 +8,7 @@
 #   hood       – en enkel motorhuv; visas bara när bilmodellens egen front inte finns
 #   windshield – framrutans form (spelet lägger rutsmutsen på den; u = vänster → höger, v = nederkant → överkant)
 #   wheel      – ratten i rattens eget system (mitten i origo, x = rattstången); vrids med rattutslaget
+#   gauges     – mätartavlorna (spelets visare sitter framför dem)
 #   allt annat – inredning som står still. Noderna 'roof' (innertak, stolpar, ramar) och 'cage' kan spelet anpassa efter bilens mått.
 # Mätarnas visare ritas av spelet: hastighet (0,304; 0,769; −0,398), varv (0,31; 0,798; −0,215), temperatur
 # (0,312; 0,806; −0,299) och oljetryck (0,312; 0,806; −0,133) – mätartavlorna ligger 6 mm bakom dem.
@@ -382,9 +383,9 @@ for s_ in (-1, 1):
 GZ = ((0.304, 0.769, -0.398, 0.050), (0.31, 0.798, -0.215, 0.060), (0.312, 0.806, -0.299, 0.034), (0.312, 0.806, -0.133, 0.034))
 for k, (x, y, z, r) in enumerate(GZ):
     fx = x + 0.006; c = np.array([fx, y, z])
-    disc(M('dash', 'gauge'), c, (-1, 0, 0), r, 40, uv=lambda X, Y, k=k, r=r: ((k + 0.5 + X / (2 * r) * 0.94) / 4, 0.5 - Y / (2 * r) * 0.94))
-    lathe(M('dash', 'bezel'), [(r - 0.001, -0.002), (r + 0.005, -0.003), (r + 0.007, 0.0), (r + 0.006, 0.006), (r + 0.004, 0.326 - fx)], c, (1, 0, 0), 28)
-    lathe(M('dash', 'black'), [(r + 0.0005, 0.0005), (r + 0.0005, 0.326 - fx + 0.002)], c, (1, 0, 0), 28)
+    disc(M('gauges', 'gauge'), c, (-1, 0, 0), r, 40, uv=lambda X, Y, k=k, r=r: ((k + 0.5 + X / (2 * r) * 0.94) / 4, 0.5 - Y / (2 * r) * 0.94))
+    lathe(M('gauges', 'bezel'), [(r - 0.001, -0.002), (r + 0.005, -0.003), (r + 0.007, 0.0), (r + 0.006, 0.006), (r + 0.004, 0.326 - fx)], c, (1, 0, 0), 28)
+    lathe(M('gauges', 'black'), [(r + 0.0005, 0.0005), (r + 0.0005, 0.326 - fx + 0.002)], c, (1, 0, 0), 28)
 
 # --- dörrarnas insida ---
 for side in (-1, 1):
@@ -546,10 +547,15 @@ def build(out):
         v = {'buffer': 0, 'byteOffset': len(bin_), 'byteLength': len(data)}
         if target: v['target'] = target
         views.append(v); bin_.extend(data); return len(views) - 1
-    def acc(arr, typ, comp=5126, target=34962, mm=False):
+    def acc(arr, typ, comp=5126, target=34962, mm=False, norm=False, stride=None):
         vi = add_view(arr.tobytes(), target); a = {'bufferView': vi, 'componentType': comp, 'count': len(arr), 'type': typ}
+        if stride: views[vi]['byteStride'] = stride
+        if norm: a['normalized'] = True
         if mm: a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
         accs.append(a); return len(accs) - 1
+    # mindre fil (KHR_mesh_quantization): normaler som int8, UV 0–1 som uint16 och hörnskuggor som uint8
+    def q_norm(N): q = np.zeros((len(N), 4), np.int8); q[:, :3] = np.clip(np.round(N * 127), -127, 127); return acc(q, 'VEC3', 5120, norm=True, stride=4)
+    def q_col(C): q = np.zeros((len(C), 4), np.uint8); q[:, :3] = np.clip(np.round(C * 255), 0, 255); return acc(q, 'VEC3', 5121, norm=True, stride=4)
     tris = 0; stat = {}
     for node, parts in G.items():
         prims = []
@@ -558,10 +564,14 @@ def build(out):
             P = np.concatenate(m.P).astype(np.float32); N = np.concatenate(m.N).astype(np.float32); T = np.concatenate(m.T).astype(np.float64)
             I = np.concatenate(m.I).astype(np.uint32); tris += len(I) // 3; stat[node] = stat.get(node, 0) + len(I) // 3
             if not m.raw: T = T / MAT[mat][4]
-            att = {'POSITION': acc(P, 'VEC3', mm=True), 'NORMAL': acc(N, 'VEC3'), 'TEXCOORD_0': acc(T.astype(np.float32), 'VEC2')}
-            if node not in ('windshield', 'wheel'):
-                C = np.repeat(ao(P, node)[:, None], 3, 1).astype(np.float32); att['COLOR_0'] = acc(C, 'VEC3')
-            prims.append({'attributes': att, 'indices': acc(I, 'SCALAR', 5125, 34963), 'material': mats.index(mat)})
+            uvq = T.min() >= 0 and T.max() <= 1
+            att = {'POSITION': acc(P, 'VEC3', mm=True), 'NORMAL': q_norm(N),
+                   'TEXCOORD_0': acc(np.round(T * 65535).astype(np.uint16), 'VEC2', 5123, norm=True) if uvq else acc(T.astype(np.float32), 'VEC2')}
+            if getattr(m, 'color', None) is not None: att['COLOR_0'] = q_col(np.asarray(m.color)); del att['TEXCOORD_0']  # färg i hörnen (inredningen ur Arvids fil)
+            elif node not in ('windshield', 'wheel'):
+                att['COLOR_0'] = q_col(np.repeat(ao(P, node)[:, None], 3, 1))
+            Iq = I.astype(np.uint16) if len(P) < 65536 else I
+            prims.append({'attributes': att, 'indices': acc(Iq, 'SCALAR', 5123 if Iq.dtype == np.uint16 else 5125, 34963), 'material': mats.index(mat)})
         meshes.append({'name': node, 'primitives': prims}); nodes.append({'name': node, 'mesh': len(meshes) - 1})
     images, textures, tex_ix = [], [], {}
     def texture(key, normal=False):
@@ -584,7 +594,8 @@ def build(out):
         materials.append(mt)
     gl = {'asset': {'version': '2.0', 'generator': 'rokkikraft tools/kupe/kupe.py',
                     'extras': {'title': 'Rokkikraft-kupé', 'author': 'Rokkikraft (egen modell, byggd från grunden i tools/kupe/kupe.py)', 'license': 'Rokkikraft – egen', 'wheelTilt': TILT,
-                               'greenhouse': {'belt': BELT, 'roof': ROOF_Y, 'roofEdge': ROOF_EDGE, 'wsBase': WS_B.tolist(), 'wsTop': WS_T.tolist(), 'zLeft': -0.80, 'zRight': 0.88, 'xB': XB}}},
+                               **EXTRAS, 'greenhouse': {'belt': BELT, 'roof': ROOF_Y, 'roofEdge': ROOF_EDGE, 'wsBase': WS_B.tolist(), 'wsTop': WS_T.tolist(), 'zLeft': -0.80, 'zRight': 0.88, 'xB': XB}}},
+          'extensionsUsed': ['KHR_mesh_quantization'], 'extensionsRequired': ['KHR_mesh_quantization'],
           'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}], 'nodes': nodes, 'meshes': meshes, 'materials': materials,
           'textures': textures, 'images': images, 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}, {'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}],
           'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}]}
@@ -599,4 +610,5 @@ def build(out):
     print(out, f'{total // 1024} KB', tris, 'trianglar', stat)
 
 CACHE = {}
+EXTRAS = {}
 if __name__ == '__main__': build(sys.argv[1] if len(sys.argv) > 1 else '/tmp/m/models/cabin.glb')

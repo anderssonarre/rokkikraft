@@ -56,7 +56,8 @@ add('city/city.glb', USE['city'])
 rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 
 OTHER = [
-    {'what': 'Kupén i förarvyn – egen modell, byggd från grunden', 'by': 'Rokkikraft', 'license': 'Rokkikraft'},
+    {'what': 'Kupén i förarvyn – stol, ratt, mätare, innertak och motorhuv, byggda från grunden', 'by': 'Rokkikraft', 'license': 'Rokkikraft'},
+    {'what': 'Inredningen i kupén (bur, instrumentbräda, golv och passagerarstol) – gjord med Tripo AI och förenklad för spelet', 'by': 'Arvid Andersson', 'license': 'Tripo AI', 'url': 'https://www.tripo3d.ai'},
     {'what': 'Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Kouvola-banans mark och höjder (3D-skanning av banan)', 'by': 'Timo Korkalainen', 'license': 'CC BY 4.0', 'url': 'https://sketchfab.com/timokorkalainen'},
     {'what': 'three.js (3D-motorn)', 'by': 'three.js authors', 'license': 'MIT', 'url': 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'},

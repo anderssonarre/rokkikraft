@@ -1359,6 +1359,7 @@ export class View3 {
       // handskarna på ratten (kransens mittradie 0,1495 m, rörets radie 0,0155 m – samma mått i tools/kupe/kupe.py)
       const gv = this.cabinGloves = buildGloves({ R: 0.1495, rr: 0.0155, x0: -0.0013 }); whl.add(gv.group);
       for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
+      if (gl.parser?.json?.asset?.extras?.net && this.cockNet) this.cockNet.visible = false; // kupén har ett eget fönsternät
       if (this.cockWs && !gotWs) this.cockWs.visible = false; // ingen rektangel mitt i rutan om framrutan saknas
       // de rörliga visarna flyttas till kupéns mätare: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
       const N = this.needles; if (N?.length >= 3) { const put = (pv, x, y, z, k) => { pv.position.set(x, y, z); pv.scale.setScalar(k); };

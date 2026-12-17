@@ -63,7 +63,8 @@ Alla 3D-modeller från andra upphovspersoner som används i Rokkikraft, med tite
 
 ## Övrigt
 
-- **Kupén i förarvyn – egen modell, byggd från grunden**: Rokkikraft (Rokkikraft)
+- **Kupén i förarvyn – stol, ratt, mätare, innertak och motorhuv, byggda från grunden**: Rokkikraft (Rokkikraft)
+- **Inredningen i kupén (bur, instrumentbräda, golv och passagerarstol) – gjord med Tripo AI och förenklad för spelet**: Arvid Andersson (Tripo AI, https://www.tripo3d.ai)
 - **Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)**: Arvid Andersson (Rokkikraft)
 - **Kouvola-banans mark och höjder (3D-skanning av banan)**: Timo Korkalainen (CC BY 4.0, https://sketchfab.com/timokorkalainen)
 - **three.js (3D-motorn)**: three.js authors (MIT, https://github.com/mrdoob/three.js/blob/dev/LICENSE)
