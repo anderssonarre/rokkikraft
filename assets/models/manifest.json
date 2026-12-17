@@ -120,29 +120,11 @@
    "source": "Uppladdad av spelaren (Sketchfab: TestPilot3D, CC-BY-4.0)",
    "paintMat": "paint"
   },
-  "datsun100a": {
-   "file": "datsun_100a.glb",
-   "name": "Satsuma Stok, Datsun 100A",
-   "source": "Uppladdad av spelaren (Sketchfab: Viewman, CC-BY-4.0)",
-   "paintMat": "satsoom.002"
-  },
-  "fiesta_xr2i": {
-   "file": "ford_fiesta_xr2i.glb",
-   "name": "1989 Ford Fiesta XR2i MK3",
-   "source": "Uppladdad av spelaren (Sketchfab: Ezo, CC-BY-NC-SA-4.0)",
-   "paintMat": "Material"
-  },
   "corsa_b": {
    "file": "opel_corsa_b.glb",
    "name": "Opel Corsa B 3door 1998",
    "source": "Uppladdad av spelaren (Sketchfab: Nieve5677, CC-BY-4.0)",
    "paintMat": "carpaint"
-  },
-  "corolla_runx": {
-   "file": "toyota_corolla_runx.glb",
-   "name": "2001 Toyota Corolla RunX",
-   "source": "Uppladdad av spelaren (Sketchfab: OUTPISTON, CC-BY-NC-SA-4.0)",
-   "paintMat": "Paint1"
   },
   "racing_puma": {
    "file": "ford_racing_puma.glb",
@@ -377,8 +359,8 @@
  },
  "cabin": {
   "file": "cabin.glb",
-  "name": "VAZ-2108 Rally (bara kupén)",
-  "source": "Uppladdad av spelaren (Sketchfab: matthew0451, CC-BY-NC-4.0 – bara icke-kommersiellt bruk, https://sketchfab.com/3d-models/vaz-2108-rally-4b78b2265ed2493d847c7f368a6b4e5b) – bara inredning, bur, golv och karossen sedd inifrån",
+  "name": "Rokkikraft-kupé",
+  "source": "Egen modell, byggd från grunden i tools/kupe/kupe.py (inga andra modeller används)",
   "info": "Kupén i förar- och i-bil-vyn för alla bilar. Spelets kupékoordinater: x fram, y upp, z höger, meter, rattens mitt i (0,16; 0,78; -0,31). Noden wheel ligger i rattens lokala system (x = rattstången)."
  },
  "trees": {
@@ -467,13 +449,6 @@
    "scale": 1,
    "name": "City Bus RoAZ-5236",
    "source": "Uppladdad av spelaren (Sketchfab: Yo.Ri, CC-BY-4.0)"
-  },
-  "bus_nagoya": {
-   "file": "pit/bus_nagoya.glb",
-   "kind": "vehicle",
-   "scale": 1,
-   "name": "Japanese bus Nagoya City Bus",
-   "source": "Uppladdad av spelaren (Sketchfab: VRC-IW, CC-BY-NC-4.0 – bara icke-kommersiellt bruk)"
   },
   "camper_van": {
    "file": "pit/camper_van.glb",

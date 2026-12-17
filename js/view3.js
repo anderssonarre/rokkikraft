@@ -46,8 +46,6 @@ const STYLE = {
   saab9000: { L: 3.98, H: 1.38, nose: 'box', W: 1.57, lights: 'round', grille: 'bars', tails: 'wide', tailT: 'notch', deck: 0.72, round: 0.14 },
   ka: { L: 3.62, H: 1.37, nose: 'wedge', W: 1.64, lights: 'wideRect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.4 },
   starlet_super: { L: 3.7, H: 1.38, nose: 'box', W: 1.54, lights: 'rect', grille: 'bars', tails: 'tall', tailT: 'hatch', round: 0.14 },
-  datsun100a: { L: 3.61, H: 1.38, nose: 'box', W: 1.49, lights: 'round', grille: 'bars', tails: 'wide', tailT: 'hatch', round: 0.2 },
-  fiesta_xr2i: { L: 3.80, H: 1.33, nose: 'wedge', W: 1.63, lights: 'rect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.25 },
   mini_cooper: { L: 3.104, H: 1.36, nose: 'wedge', W: 1.50, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
   lancia_fulvia: { L: 3.954, H: 1.24, nose: 'wedge', W: 1.64, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
   bmw_m3_e30: { L: 4.341, H: 1.40, nose: 'wedge', W: 1.70, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', round: 0.3 },
@@ -70,7 +68,6 @@ const STYLE = {
   mazda121: { L: 3.80, H: 1.55, nose: 'wedge', W: 1.65, lights: 'rect', grille: 'slot', tails: 'wide', tailT: 'notch', deck: 0.75, round: 0.42 },
   mazda626_gd: { L: 4.515, H: 1.37, nose: 'wedge', W: 1.69, lights: 'rect', grille: 'slat', tails: 'wide', tailT: 'hatch', round: 0.22 },
   corsa_b: { L: 3.73, H: 1.42, nose: 'wedge', W: 1.61, lights: 'rect', grille: 'slot', tails: 'tall', tailT: 'hatch', round: 0.4 },
-  corolla_runx: { L: 4.18, H: 1.47, nose: 'wedge', lights: 'slim', grille: 'trapezoid', tails: 'tall', tailT: 'hatch', round: 0.32 },
   racing_puma: { L: 3.98, H: 1.34, nose: 'wedge', W: 1.74, lights: 'round', grille: 'slot', tails: 'round', tailT: 'hatch', round: 0.42 },
   xsara_picasso: { L: 4.28, H: 1.64, nose: 'wedge', lights: 'rect', grille: 'slot', tails: 'tall', tailT: 'wagon', round: 0.38 },
   passat_variant: { L: 4.68, H: 1.50, nose: 'wedge', lights: 'slim', grille: 'slat', tails: 'tall', tailT: 'wagon', rails: 1, arch: 1, alloy: 1, round: 0.34 },
@@ -104,8 +101,6 @@ const BP = {
   saab9000: { L: 3.98, W: 1.57, H: 1.38, wb: 2.40, fo: 0.70, belt: 0.84, hoodF: 0.80, ws: 1.15, rf: 1.76, rr: 2.96, cb: 3.36 },
   ka: { L: 3.62, W: 1.64, H: 1.37, wb: 2.448, fo: 0.70, belt: 0.92, hoodF: 0.70, ws: 1.08, rf: 1.70, rr: 2.80, cb: 3.40 },
   starlet_super: { L: 3.68, W: 1.52, H: 1.38, wb: 2.30, fo: 0.62, belt: 0.85, hoodF: 0.78, ws: 1.05, rf: 1.60, rr: 3.26, cb: 3.58 },
-  datsun100a: { L: 3.61, W: 1.49, H: 1.38, wb: 2.335, fo: 0.62, belt: 0.86, hoodF: 0.72, ws: 1.10, rf: 1.70, rr: 2.70, cb: 3.30 },
-  fiesta_xr2i: { L: 3.80, W: 1.63, H: 1.33, wb: 2.446, fo: 0.68, belt: 0.88, hoodF: 0.70, ws: 1.12, rf: 1.78, rr: 3.05, cb: 3.55 },
   mini_cooper: { L: 3.104, W: 1.50, H: 1.36, wb: 2.000, fo: 0.49, belt: 0.84, hoodF: 0.68, ws: 1.13, rf: 1.59, rr: 2.39, cb: 2.85 },
   lancia_fulvia: { L: 3.954, W: 1.64, H: 1.24, wb: 2.328, fo: 0.81, belt: 0.77, hoodF: 0.62, ws: 1.56, rf: 2.09, rr: 3.02, cb: 3.70 },
   bmw_m3_e30: { L: 4.341, W: 1.70, H: 1.40, wb: 2.591, fo: 0.75, belt: 0.87, hoodF: 0.70, ws: 1.58, rf: 2.17, rr: 3.21, cb: 4.09 },
@@ -128,7 +123,6 @@ const BP = {
   mazda121: { L: 3.80, W: 1.65, H: 1.55, wb: 2.40, fo: 0.67, belt: 0.97, hoodF: 0.73, ws: 0.85, rf: 1.62, rr: 2.85, cb: 3.40 },
   mazda626_gd: { L: 4.515, W: 1.69, H: 1.37, wb: 2.48, fo: 1.00, belt: 0.93, hoodF: 0.78, ws: 1.28, rf: 1.95, rr: 3.45, cb: 4.35 },
   corsa_b: { L: 3.73, W: 1.61, H: 1.42, wb: 2.443, fo: 0.66, belt: 0.90, hoodF: 0.72, ws: 1.05, rf: 1.75, rr: 3.05, cb: 3.55 },
-  corolla_runx: { L: 4.18, W: 1.695, H: 1.47, wb: 2.60, fo: 0.82, belt: 0.95, hoodF: 0.74, ws: 1.30, rf: 2.05, rr: 3.45, cb: 3.95 },
   racing_puma: { L: 3.98, W: 1.74, H: 1.34, wb: 2.446, fo: 0.80, belt: 0.92, hoodF: 0.66, ws: 1.28, rf: 1.90, rr: 3.05, cb: 3.70 },
   xsara_picasso: { L: 4.276, W: 1.751, H: 1.637, wb: 2.76, fo: 0.82, belt: 1.02, hoodF: 0.78, ws: 1.00, rf: 1.75, rr: 3.95, cb: 4.15 },
   passat_variant: { L: 4.68, W: 1.74, H: 1.50, wb: 2.703, fo: 0.98, belt: 0.97, hoodF: 0.76, ws: 1.42, rf: 2.24, rr: 4.40, cb: 4.58 },
@@ -898,7 +892,7 @@ export class View3 {
       for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
         list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; S.add(im); } };
     const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry }); };
-    const veh = ['camper_van', 'bus_city', 'camper_alkov', 'bus_nagoya', 'camper_alkov'].map(prep).filter(Boolean), crews = ['crew0', 'crew1', 'crew2'].map(k => D[k]).filter(Boolean);
+    const veh = ['camper_van', 'bus_city', 'camper_alkov', 'bus_city', 'camper_alkov'].map(prep).filter(Boolean), crews = ['crew0', 'crew1', 'crew2'].map(k => D[k]).filter(Boolean);
     // tältet över bilens plats: skärmtältet (6 × 3 m), två likadana små tält eller två paviljonger efter varandra
     const ports = [];
     if (D.port_display) ports.push(sl => { add(D.port_display, sl.port.x, sl.port.z, sl.port.h); return 1; });
@@ -1280,7 +1274,7 @@ export class View3 {
       for (let i = 0; i < n; i++) { const o = i * 10; pos.set([arr[o], arr[o + 1], arr[o + 2]], i * 3); nor.set([arr[o + 3], arr[o + 4], arr[o + 5]], i * 3); const p = arr[o + 9] < 0.5; col.set(p ? [paint[0] * arr[o + 6], paint[1] * arr[o + 6], paint[2] * arr[o + 6]] : [arr[o + 6], arr[o + 7], arr[o + 8]], i * 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.matrixAutoUpdate = false; m.frustumCulled = false; this.cock.add(m); return m; });
-    if (this.cockParts[1]) { const gv = this.procGloves = buildGloves({ R: 0.160, rr: 0.019 }); this.cockParts[1].add(gv.group); } } // handskarna på den enkla ratten (innan VAZ-kupén har laddats)
+    if (this.cockParts[1]) { const gv = this.procGloves = buildGloves({ R: 0.160, rr: 0.019 }); this.cockParts[1].add(gv.group); } } // handskarna på den enkla ratten (innan kupén har laddats)
 
   // Kupédetaljer med runda former (samma koordinater som cockpitMesh: x fram, y upp, z höger; föraren sitter vid z ≈ −0.31)
   buildCockExtra(paint) { const THREE = T(), L = (c) => new THREE.MeshLambertMaterial({ color: c }), col = new THREE.Color(paint[0], paint[1], paint[2]);
@@ -1309,7 +1303,7 @@ export class View3 {
     // Nascar-nät i förarens sidoruta
     const net = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.4), netMat()); net.position.set(-0.1, 0.96, -0.63); body.add(net);
     // föraren: rundad bål, axlar och överarmar i overall (handskar och underarmar sitter på ratten)
-    const nB = body.children.length; this.cockProc = body.children.slice(0, nB).filter(m => m !== net); this.cockNet = net; // enkel kupé som byts mot VAZ-kupén
+    const nB = body.children.length; this.cockProc = body.children.slice(0, nB).filter(m => m !== net); this.cockNet = net; // enkel kupé som byts mot den riktiga kupén (cabin.glb)
     tube([-0.47, 0.42, -0.33], [-0.44, 0.80, -0.33], 0.155, suit);
     tube([-0.40, 0.84, -0.47], [-0.40, 0.83, -0.19], 0.075, suit);
     tube([-0.34, 0.80, -0.46], [0.01, 0.775, -0.44], 0.058, suit); tube([-0.34, 0.79, -0.20], [0.01, 0.765, -0.19], 0.060, suit);
@@ -1342,21 +1336,22 @@ export class View3 {
       ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); this.cockWs = ws; }
     this.cock.add(body); this.cock.add(helm); this.loadCabin(paint); }
 
-  // VAZ-2108-kupén (bara inredningen) ersätter den enkla kupén i förar- och i-bil-vyn: samma kupé i alla bilar, karossen inifrån i bilens färg.
+  // Rokkikraft-kupén (assets/models/cabin.glb, byggd från grunden i tools/kupe/kupe.py) ersätter den enkla kupén i förar- och i-bil-vyn:
+  // samma kupé i alla bilar, karossen inifrån i bilens färg.
   // Ratten är en egen del som vrids med rattutslaget; handskarna och underarmarna sitter kvar på den.
   loadCabin(paint) {
     const body = this.cockX; cabinScene().then(gl => { if (!gl || this.cockX !== body) return; const THREE = T(), sc = gl.scene, tilt = gl.parser?.json?.asset?.extras?.wheelTilt ?? -0.262;
       const lam = m => { const o = new THREE.MeshLambertMaterial({ map: m.map || null, color: m.color, side: THREE.DoubleSide }); if (o.map) o.map.anisotropy = 4; return o; };
       const cab = this.cabinG = new THREE.Group(), whl = this.cabinW = new THREE.Group(); cab.matrixAutoUpdate = whl.matrixAutoUpdate = false;
       let gotWs = false; sc.traverse(m => { if (!m.isMesh) return;
-        if (m.name === 'windshield' || m.parent?.name === 'windshield') { const ws = this.cockWs; gotWs = true; if (ws) { ws.geometry = m.geometry; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.frustumCulled = false; } return; } // rutsmutsen täcker hela VAZ-framrutan
+        if (m.name === 'windshield' || m.parent?.name === 'windshield') { const ws = this.cockWs; gotWs = true; if (ws) { ws.geometry = m.geometry; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.frustumCulled = false; } return; } // rutsmutsen täcker hela framrutan
         const mt = lam(m.material); if (m.name === 'shell' || m.parent?.name === 'shell') mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85);
         const mesh = new THREE.Mesh(m.geometry, mt); mesh.frustumCulled = false; (m.name === 'wheel' || m.parent?.name === 'wheel' ? whl : cab).add(mesh); });
-      // handskarna på VAZ-ratten (kransens mittradie 0,1495 m, rörets radie ≈ 0,0155 m, uppmätt i cabin.glb)
+      // handskarna på ratten (kransens mittradie 0,1495 m, rörets radie 0,0155 m – samma mått i tools/kupe/kupe.py)
       const gv = this.cabinGloves = buildGloves({ R: 0.1495, rr: 0.0155, x0: -0.0013 }); whl.add(gv.group);
       for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
       if (this.cockWs && !gotWs) this.cockWs.visible = false; // ingen rektangel mitt i rutan om framrutan saknas
-      // de rörliga visarna flyttas till VAZ-mätarna: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
+      // de rörliga visarna flyttas till kupéns mätare: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
       const N = this.needles; if (N?.length >= 3) { const put = (pv, x, y, z, k) => { pv.position.set(x, y, z); pv.scale.setScalar(k); };
         put(N[1], 0.304, 0.769, -0.398, 1.05); put(N[0], 0.31, 0.798, -0.215, 1.0); put(N[2], 0.312, 0.806, -0.299, 0.72);
         const n4 = N[2].clone(); put(n4, 0.312, 0.806, -0.133, 0.72); body.add(n4); N[3] = n4; }

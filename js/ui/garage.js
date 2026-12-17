@@ -40,7 +40,7 @@ export function statRows(s, k, k0) {
 // Priset: bilens pris med ett avdrag för ålder och skick, plus en del av vad bygget och trimdelarna har kostat, ± slump.
 // Billiga bruksbilar dyker upp oftast; dyra samlarbilar är ovanliga (vikt ~ 1/√pris). Trimdelarna väljs så att bilen går igenom
 // besiktningen i sin klass (ingen turbo i en Vetari osv.).
-const USED_V = 2, USED_KIND = { orig: 'ORIGINAL', byggd: 'BYGGD', trim: 'TRIMMAD' };
+const USED_V = 3, USED_KIND = { orig: 'ORIGINAL', byggd: 'BYGGD', trim: 'TRIMMAD' };
 const UPG_PRICE = (u, l) => u.levels.slice(0, l).reduce((a, x) => a + x.price, 0), BUILD_PRICE = () => BUILD.reduce((a, b) => a + b.price, 0);
 const yearOf = c => +(c.name.match(/\b(19[5-9]\d|20[0-2]\d)\b/) || [])[1] || 0;
 function usedCar(c, kind, r) {

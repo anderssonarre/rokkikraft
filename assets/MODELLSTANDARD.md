@@ -4,9 +4,11 @@
 skala efter bilens riktiga längd, på marken, centrerad), hittar hjulen på namn (wheel/tire/tyre/rim/hjul …) och lacken
 (material som heter paint/body/lack/carpaint, annars det största färgade materialet). Vrid 90° / vänd fram–bak med knapparna.
 Modellen sparas i webbläsaren (IndexedDB) och används både i garaget och på banan. Vill du att modellen ska följa med spelet
-för alla: lägg filen här och skriv in den i manifestet enligt nedan.
+för alla: skriv in den i manifestet enligt nedan och packa den till `assets/pak/` (se `tools/pack/LÄSMIG.md`) – modellerna
+ligger krypterade, det finns inga lösa .glb-filer på sajten. Fyll i titel, upphovsperson, licens och länk i filen och kör
+`tools/modeller/credits.py` så att listan över upphovspersoner (Inställningar) blir rätt.
 
-1. **Format**: en `.glb` per bil i `assets/models/`. Helst under 3 MB och under ~60 000 trianglar (6 bilar per heat).
+1. **Format**: en `.glb` per bil, packad till `assets/pak/` med `node tools/pack/pak.mjs pack` (sökvägen `models/<fil>.glb`). Helst under 3 MB och under ~60 000 trianglar (6 bilar per heat).
 2. **Licens**: bara modeller som får användas i projektet (egna, CC0, CC-BY med namngivning). Skriv licens och upphovsperson i manifestet.
 3. **Enheter och riktning**: meter, +X framåt, +Y uppåt, bilens mitt i origo, marken vid y = 0. Annars justera med `scale`, `rotY` och `offset` i manifestet.
 4. **Namn på noder**:

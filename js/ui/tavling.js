@@ -21,9 +21,9 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett', 'ka', 'datsun100a', 'corsa_b', 'fiesta_xr2i', 'mazda121', 'mazda626_gd'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'fiesta_xr2i', 'corolla_runx', 'xsara_picasso', 'mazda121', 'mazda626_gd'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'corolla_runx', 'racing_puma', 'xsara_picasso', 'passat_variant', 'mini_cooper', 'lancia_fulvia'],
+    ['sunny', 'mazda3', 'kadett', 'ka', 'corsa_b', 'mazda121', 'mazda626_gd'],
+    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'xsara_picasso', 'mazda121', 'mazda626_gd'],
+    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'mini_cooper', 'lancia_fulvia'],
     ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant'],
   ],
   kardaani: [

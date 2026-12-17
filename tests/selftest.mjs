@@ -96,16 +96,23 @@ console.log('Mjukkropp (BeamNG-läge)');
   const c = (() => { const sb = new SoftBody(); sb.impact(0.7, 0.7, 10); for (let i = 0; i < 480 && sb.awake > 0; i++) sb.step(1 / 240); return sb.state(); })();
   Math.abs(c.toeF) > 0.01 ? good() : bad('hörnsmäll påverkar inte hjulinställningen');
   const p = new SoftBody(); p.impact(1, 0, 15); for (let i = 0; i < 2000; i++) p.step(1 / 240); [...p.p].every(Number.isFinite) && p.awake <= 0 ? good() : bad('mjukkroppen blir instabil eller somnar aldrig'); }
-console.log('3D-modeller (manifest + GLB-filer)');
-{ const fs = await import('fs'), man = JSON.parse(fs.readFileSync(new URL('../assets/models/manifest.json', import.meta.url))), ids = new Set(D.CARS.map(c => c.id));
-  for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`);
-    try { const b = fs.readFileSync(new URL('../assets/models/' + def.file, import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 4e6 ? good() : bad(`${def.file}: inte en GLB eller större än 4 MB`); } catch (e) { bad(`${def.file} saknas`); } }
-  try { const b = fs.readFileSync(new URL('../assets/models/' + (man.driver?.file || 'driver.glb'), import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 2e6 ? good() : bad('driver.glb är inte en GLB eller större än 2 MB'); } catch (e) { bad('föraren (driver.glb) saknas'); }
-  for (const [k, max] of [['cabin', 4e6], ['rim', 1e6], ['crowd', 2e6], ['trees', 2e6]]) { try { const b = fs.readFileSync(new URL('../assets/models/' + man[k].file, import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < max ? good() : bad(k + '.glb är inte en GLB eller för stor'); } catch (e) { bad(k + ' saknas i manifestet eller som fil'); } }
+console.log('3D-modeller (manifest + skyddade GLB-paket i assets/pak)');
+{ const fs = await import('fs'), cr = await import('crypto'); globalThis.crypto ??= cr.webcrypto;
+  const P = await import('../graphics/assets/pack.js'), key = Buffer.from(P.packKey());
+  const man = JSON.parse(fs.readFileSync(new URL('../assets/models/manifest.json', import.meta.url))), ids = new Set(D.CARS.map(c => c.id));
+  // läser och dekrypterar en modell ur paketen (samma nyckel och namn som spelet)
+  const glb = async rel => { const b = fs.readFileSync(new URL('../assets/pak/' + await P.packName(rel) + '.rkp', import.meta.url)), d = cr.createDecipheriv('aes-256-ctr', key, b.subarray(0, 16)); return Buffer.concat([d.update(b.subarray(16)), d.final()]); };
+  const chk = async (rel, max, what) => { try { const b = await glb(rel); b.readUInt32LE(0) === 0x46546C67 && b.readUInt32LE(8) === b.length && b.length < max ? good() : bad(`${what}: inte en hel GLB eller för stor`); } catch (e) { bad(`${what} saknas i assets/pak`); } };
+  for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`); await chk('models/' + def.file, 4e6, def.file); }
+  await chk('models/' + (man.driver?.file || 'driver.glb'), 2e6, 'föraren (driver.glb)');
+  for (const [k, max] of [['cabin', 4e6], ['rim', 1e6], ['crowd', 2e6], ['trees', 2e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
   for (const f of [man.trees?.far, man.trees?.farWinter]) { try { const b = fs.readFileSync(new URL('../assets/models/' + f, import.meta.url)); b.readUInt32BE(0) === 0x89504E47 && man.trees.farSize.length === 6 ? good() : bad(f + ' är inte en PNG'); } catch (e) { bad('trädbilden ' + f + ' saknas'); } }
-  try { const b = fs.readFileSync(new URL('../assets/models/' + (man.driverStand?.file || 'driver_stand.glb'), import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 2e6 ? good() : bad('driver_stand.glb är inte en GLB eller större än 2 MB'); } catch (e) { bad('chauffören (driver_stand.glb) saknas'); }
-  for (const [k, def] of Object.entries(man.pitProps || {})) { if (k.startsWith('_')) continue; try { const b = fs.readFileSync(new URL('../assets/models/' + def.file, import.meta.url)); b.readUInt32LE(0) === 0x46546C67 && b.length < 3e6 ? good() : bad(`depåmodellen ${def.file} är inte en GLB eller större än 3 MB`); } catch (e) { bad(`depåmodellen ${def.file} saknas`); } }
-  try { const b = fs.readFileSync(new URL('../assets/city/city.glb', import.meta.url)); b.readUInt32LE(0) === 0x46546C67 ? good() : bad('city.glb är inte en GLB'); } catch (e) { bad('assets/city/city.glb saknas'); } }
+  await chk('models/' + (man.driverStand?.file || 'driver_stand.glb'), 2e6, 'chauffören (driver_stand.glb)');
+  for (const [k, def] of Object.entries(man.pitProps || {})) { if (k.startsWith('_')) continue; await chk('models/' + def.file, 3e6, 'depåmodellen ' + def.file); }
+  await chk('city/city.glb', 3e7, 'staden (city.glb)');
+  // inga lösa modellfiler får ligga kvar på sajten
+  const loose = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(d + e.name + '/') : /\.(glb|gltf)$/i.test(e.name) && loose.push(d + e.name); };
+  walk(new URL('../assets/', import.meta.url).pathname); loose.length ? bad('okrypterade modeller i assets/: ' + loose.join(', ')) : good(); }
 console.log('Banor + AI-varv');
 const G = 9.81;
 for (const tr of D.TRACKS) {

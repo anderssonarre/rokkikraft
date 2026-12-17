@@ -10,6 +10,7 @@ import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
 import { clearRuts } from '../ruts.js';
 import { guidePanel } from './guide.js';
+import { creditsPanel } from './upphov.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
 export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
@@ -91,7 +92,8 @@ export function settings() {
     <div class="row"><textarea class="txt savecode" id="saveIn" rows="3" placeholder="Klistra in sparkoden här (börjar med RK1:)" style="width:100%;font:12px monospace" autocomplete="off" autocapitalize="off" spellcheck="false">${(U.importVal || '').replace(/</g, '&lt;')}</textarea></div>
     <div class="row"><button class="btn small" data-act="save-import">📥 Importera sparning</button></div>
     <p class="dim">Importera ersätter sparningen på den här enheten.</p>
-    <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div>`, { ico: '💾', sub: 'Exportera, importera eller återställ sparningen' })}`;
+    <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div>`, { ico: '💾', sub: 'Exportera, importera eller återställ sparningen' })}
+  ${creditsPanel()}`;
 }
 // ---------- kontroller ----------
 export const keyName = c => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '').replace('Left', ' V').replace('Right', ' H').replace('Up', '↑').replace('Down', '↓').replace('Space', 'Mellanslag').replace('Escape', 'Esc').replace('Control', 'Ctrl');

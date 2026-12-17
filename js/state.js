@@ -41,6 +41,13 @@ function load() {
 function starters(st) {
   // Akaa körs sedan 7.12.2026 åt rätt håll (motsatt mot förut): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.akaaRev) { if (st.records) delete st.records.akaa; for (const k of Object.keys(st.ghosts || {})) if (k.includes('akaa')) delete st.ghosts[k]; st.akaaRev = 1; }
+  // Bilar som tagits bort ur spelet (Datsun 100A, Fiesta XR2i, Corolla RunX – 3D-modellernas licenser tillät inte försäljning):
+  // bilen tas ur garaget och ägaren får listpriset tillbaka; annonser på Marketplace för dem stängs
+  for (const [id, back, name] of [['datsun100a', 4500, 'Datsun 100A'], ['fiesta_xr2i', 3800, 'Ford Fiesta XR2i'], ['corolla_runx', 1200, 'Toyota Corolla RunX']]) {
+    if (st.cars?.[id]) { delete st.cars[id]; st.money = (st.money || 0) + back; (st.notices ||= []).push(`${name} har tagits bort ur spelet. Du har fått tillbaka ${back.toLocaleString('sv-SE')} €.`); }
+    for (const [aid, a] of Object.entries(st.mk?.ads || {})) if (a.model === id) delete st.mk.ads[aid];
+    if (st.active === id) st.active = Object.keys(st.cars || {}).find(k => !st.cars[k].mkAd) || null;
+  }
   // Karstula körs sedan 16.12.2026 åt motsatt håll (norrut från mål): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.karstulaRev) { if (st.records) delete st.records.karstula; for (const k of Object.keys(st.ghosts || {})) if (k.includes('karstula')) delete st.ghosts[k]; st.karstulaRev = 1; }
   for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; }

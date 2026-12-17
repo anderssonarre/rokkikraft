@@ -6,6 +6,7 @@
 // den ställs på marken och centreras. Hjul hittas på namn (wheel/tire/tyre/rim/hjul/rad/reifen) eller som fyra runda
 // delar i hörnen; då snurrar och styr spelet modellens egna hjul. Lackmaterial (paint/body/lack/carpaint eller det största
 // färgade materialet) får bilens lackfärg. Fysiken påverkas inte – modellen är bara utseende.
+import { protect } from './pack.js';
 const T = () => window.THREE;
 const BASE = new URL('../../', import.meta.url).href;
 let manifestP = null, loaderP = null; const cache = new Map();
@@ -18,8 +19,9 @@ let loading = 0; export const modelLoads = () => loading;
 function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; let left = false; const out = () => { if (!left) { left = true; loading--; } };
   load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
 function gltfLoader() {
-  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(counted(new (T().GLTFLoader)()));
-    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(counted(new (T().GLTFLoader)())); s.onerror = rej; document.head.appendChild(s); });
+  // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js)
+  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(counted(protect(new (T().GLTFLoader)())));
+    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(counted(protect(new (T().GLTFLoader)()))); s.onerror = rej; document.head.appendChild(s); });
 }
 
 // ---------- egna modeller i IndexedDB ----------
@@ -224,7 +226,7 @@ export function rimScene() {
   return rimP ??= manifest().then(man => { const f = man.rim?.file; if (!f) return null;
     return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Fälgen kunde inte laddas:', e); return null; });
 }
-// Kupén (VAZ-2108 Rally, bara inredningen) som används i förarvyn och i-bil-vyn i alla bilar
+// Kupén (Rokkikrafts egen, byggd i tools/kupe/kupe.py) som används i förarvyn och i-bil-vyn i alla bilar
 let cabinP = null;
 export function cabinScene() {
   return cabinP ??= manifest().then(man => { const f = man.cabin?.file; if (!f) return null;

@@ -603,3 +603,9 @@ p.small, .dim.small { font-size: .82rem; }
 /* Nettiauto: original / byggd / trimmad */
 .used-kind { margin: 6px 0 4px; font-size: .82rem; color: var(--dim); } .used-kind b { display: inline-block; margin-right: 6px; padding: 2px 7px; border-radius: 6px; font: 700 .68rem var(--mono); letter-spacing: .12em; color: #111; background: #cbd5e1; }
 .used-kind.k-byggd b { background: #93c5fd; } .used-kind.k-trim b { background: #fbbf24; }
+/* Inställningar → Upphovspersoner och licenser (js/ui/upphov.js) */
+.cred-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin: 10px 0; }
+.cred { padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); font-size: .84rem; }
+.cred-h { display: grid; gap: 2px; margin-bottom: 6px; } .cred-h .dim { font-size: .78rem; }
+.cred-r { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 2px 0; } .cred-r .lbl { font-size: .7rem; } .cred a { color: #9cc9ff; overflow-wrap: anywhere; }
+.cred-other { margin: 6px 0 0 18px; padding: 0; font-size: .86rem; } .cred-other li { margin: 4px 0; }

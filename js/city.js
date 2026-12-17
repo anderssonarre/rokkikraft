@@ -12,6 +12,7 @@ import { tr } from './i18n.js';
 import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
 import { showLoading } from './loading.js';
 import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
+import { protect } from '../graphics/assets/pack.js';
 
 const T = () => window.THREE;
 const BASE = new URL('../', import.meta.url).href;
@@ -44,9 +45,9 @@ const KIND = {
 // pelarna som finns runt spelaren hela tiden (Stora diagonalen står i stadens fyra hörn)
 const AROUND = ['race', 'speed', 'drift', 'deliver', 'diag', 'collect', 'park', 'avg', 'taxi', 'speed', 'race', 'diag', 'taxi'];
 
-function loadGltf() {
-  return new Promise((res, rej) => { if (T().GLTFLoader) return res(new (T().GLTFLoader)());
-    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(new (T().GLTFLoader)()); s.onerror = rej; document.head.appendChild(s); });
+function loadGltf() { // staden läses ur de skyddade paketen (assets/pak, se graphics/assets/pack.js)
+  return new Promise((res, rej) => { if (T().GLTFLoader) return res(protect(new (T().GLTFLoader)()));
+    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(protect(new (T().GLTFLoader)())); s.onerror = rej; document.head.appendChild(s); });
 }
 
 export class City {

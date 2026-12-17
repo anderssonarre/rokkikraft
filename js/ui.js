@@ -6,7 +6,7 @@ import { S, save, activeCar, bodyOf } from './state.js';
 import { cleanCode, clean } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
-import { U, app, currentInsp, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
+import { U, app, currentInsp, esc, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
 import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, setup, skick, trim } from './ui/garage.js';
 import { ACT_MARKET, initMarket } from './ui/marketplace.js';
 import { karriar } from './ui/karriar.js';
@@ -42,7 +42,7 @@ export function render() {
   if (ssPos && ssPos[2] === U.fPage && ssPos[3] === U.fZoom) { const n = document.getElementById('sideSheet'); if (n) { n.scrollLeft = ssPos[0]; n.scrollTop = ssPos[1]; } }
   { const cb = document.getElementById('chatBox'); if (cb) cb.scrollTop = cb.scrollHeight; }
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.a, keep.b); } catch (e) { } } }
-  if (U.toast) { clearTimeout(U.toastT); U.toastT = setTimeout(() => { U.toast = ''; document.querySelector('.toast:not(.achtoast)')?.remove(); }, 2800); }
+  if (U.toast) { clearTimeout(U.toastT); U.toastT = setTimeout(() => { U.toast = ''; document.querySelector('.toast:not(.achtoast)')?.remove(); }, U.toastMs || 2800); U.toastMs = 0; }
   if (U.achQ?.length && !U.achT) U.achT = setTimeout(() => { U.achT = 0; U.achQ.shift(); if (U.view !== 'race') render(); }, 3200);
   after();
 }
@@ -99,6 +99,8 @@ export function initUI() {
     const o = document.getElementById('skscrOut'); if (o) o.textContent = calcOut(el.value); el.rows = Math.max(4, el.value.split('\n').length + 1); o && (o.scrollTop = el.scrollTop); });
   document.addEventListener('scroll', e => { if (e.target.id === 'skscr') { const o = document.getElementById('skscrOut'); if (o) o.scrollTop = e.target.scrollTop; } }, true);
   document.addEventListener('input', e => { const el = e.target.closest('input[type=range][data-in]'); if (!el) return; const b = el.closest('label')?.querySelector('span b'); if (b && ['lambda', 'finalScale'].includes(el.dataset.in)) b.textContent = (+el.value).toFixed(2).replace('.', ','); });
+  // meddelanden från spelets egna ändringar (t.ex. bortplockade bilar): alla i samma ruta, som står kvar längre än vanligt
+  if (S.notices?.length) { const n = S.notices; delete S.notices; save(); toast(n.map(t => esc(t)).join('<br>')); U.toastMs = 4000 + 3000 * n.length; }
   if (S.econReset) { delete S.econReset; save(); toast('Ny ekonomi: du börjar om med 10 000 € och en slumpad bil i originalskick. Namn, statistik och rekord är kvar.'); }
   try { const c = cleanCode(new URLSearchParams(location.search).get('rum')); if (c.length === 4) { ON.code = c; U.view = 'online'; } } catch (e) { }
   render();
