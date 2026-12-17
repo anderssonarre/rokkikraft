@@ -2126,7 +2126,10 @@ export class Race {
     for (const c of this.cars) if (c.obj) { if (c.sb) { if (c.sb.ver) this.view.softDeform(c.obj, c.sb, c.dmg || 0); } else if ((c.dmg || 0) > 4 || c.dentV) this.view.damageCar(c.obj, c.dmg || 0, c.dents, c.dentV || 0); }
     if (this.cfg.mode === 'time') this.ghostPose();
     if (this.view.setMud && (this.mudT = (this.mudT || 0) + 1) % 6 === 0) for (const c of this.cars) if (c.obj) this.view.setMud(c.obj, Math.min(1, (c.mud || 0) * 1.1));
-    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && !this.photo && !this.fly && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
+    // i kupén syns den egna bilen inte; i förarvyerna får kupén en motorhuv med bilmodellens mått (View3.cockpitFront)
+    const inside = !this.photo && !this.fly && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM), front = inside && this.cam !== 1 && !!p.obj?.userData?.cockFit;
+    this.view.cockpitFront?.(p.obj, front);
+    for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && inside), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
       cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }

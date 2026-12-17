@@ -333,7 +333,10 @@ export async function applyVehicleModel(G, modelId, paint) {
       return { y: Math.max(sill + 0.03, flo + 0.01), xArch }; };
     const drv = await driverScene(); if (G.userData.disposed) return false;
     const inw = new THREE.Vector3(), wall = (x, y, sd) => { inw.set(0, 0, -sd); const h = ray(x, y, sd * 2.5, inw, 2.5); return h ? Math.abs(h.point.z) : null; }; // karossens yttersida på höjden y
-    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv, floor, wall); if (kit) holder.add(kit); }
+    const kit = interiorKit(F, s, ground + (o.lift || 0), ceil, drv, floor, wall); if (kit) { holder.add(kit); U.kit = kit; }
+    // förarvyns mått räknas först när någon kör bilen i förarvyn (strålarna tar tid i stora modeller)
+    let cf; Object.defineProperty(U, 'cockFit', { configurable: true, enumerable: false, get: () => cf === undefined ? (cf = cockFit(holder, U.kit)) : cf });
+  }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
   for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
   if (F.wheels && U.liftG) {
@@ -412,6 +415,39 @@ function interiorKit(F, s, ground, ceil = () => null, drv = null, floor = null, 
   }
   g.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; } });
   return g;
+}
+// Förarvyn i den här bilmodellen: strålar mot modellen hittar framrutan (en rät linje genom flest träffar framåt) och mäter
+// motorhuvens form framför den. null om rutan eller huven inte hittas – då används kupéns egen huv.
+function cockFit(holder, kit) {
+  const THREE = T(); holder.updateMatrixWorld(true); const W = holder.matrixWorld, rc = new THREE.Raycaster(), glass = [], body = [];
+  holder.traverse(m => { if (!m.isMesh || !m.visible) return; let k = m; while (k && k !== holder) { if (k === kit) return; k = k.parent; } (m.userData.glass ? glass : body).push(m); });
+  const cast = (o, d, list, far) => { const O = new THREE.Vector3(...o).applyMatrix4(W), D = new THREE.Vector3(...d).transformDirection(W);
+    rc.set(O, D); rc.far = far; const h = rc.intersectObjects(list, false)[0]; return h ? holder.worldToLocal(h.point.clone()) : null; };
+  // rutan: modellens framruta om den är urskild, annars det första som strålarna träffar (rutan är då en del av karossen).
+  // Många strålar framåt på olika höjder; en rät linje x = a + b·y genom flest träffar (rutan lutar bakåt uppåt) är rutan.
+  const front = glass.filter(m => m.userData.glass === 'front'), zE = -0.31;
+  const ceil0 = cast([-0.30, 0.95, zE], [0, 1, 0], body, 1.2)?.y ?? 1.40, pts = [];
+  for (const list of front.length ? [front, [...front, ...body]] : [[...body]]) {
+    for (let y = 0.96; y < Math.min(1.32, ceil0 - 0.03); y += 0.02) for (const z of [zE, zE + 0.12, zE - 0.12]) { const h = cast([-0.25, y, z], [1, 0, 0], list, 2.0); if (h && h.x > 0.08 && h.x < 1.5) pts.push([y, h.x]); }
+    if (pts.length >= 8) break; }
+  let best = null;
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const [ya, xa] = pts[i], [yb, xb] = pts[j]; if (Math.abs(yb - ya) < 0.06) continue;
+    const b = (xb - xa) / (yb - ya); if (b > -0.3 || b < -3.2) continue; const a = xa - b * ya; let n = 0, ylo = 9, yhi = -9;
+    for (const [y, x] of pts) if (Math.abs(a + b * y - x) < 0.02) { n++; ylo = Math.min(ylo, y); yhi = Math.max(yhi, y); }
+    if (yhi - ylo > 0.10 && (!best || n > best.n)) best = { a, b, n, ylo, yhi }; }
+  if (!best || best.n < 6) return null;
+  // motorhuvens form ur modellen: strålar uppifrån längs mittlinjen och två sidolinjer, från rutans fot och framåt.
+  // Ger längd, hur mycket huven sluttar, välvningen och bredden – förarvyn bygger en slät huv med de måtten (View3.buildHood).
+  const hood0 = cast([best.a + best.b * 0.95 + 0.25, 2.5, 0], [0, -1, 0], body, 2.4)?.y ?? 0.9, xb = best.a + best.b * hood0;
+  const down = (x, z) => { const h = cast([x, 2.5, z], [0, -1, 0], body, 2.4); return h && h.y < hood0 + 0.12 && h.y > 0.35 ? h.y : null; };
+  const C = [], S = []; let last = null;
+  for (let x = xb + 0.06; x < xb + 2.0; x += 0.1) { const h = down(x, 0); if (h == null || (last != null && Math.abs(h - last) > 0.09)) break; C.push([x, h]); last = h;
+    S.push((down(x, 0.45) ?? h) + (down(x, -0.45) ?? h)); }
+  if (C.length < 5) return null;
+  const len = Math.max(0.55, Math.min(1.7, C.at(-1)[0] - xb)), drop = Math.max(0.02, Math.min(0.30, C[0][1] - C.at(-1)[1]));
+  const mid = C.map((c, i) => c[1] - S[i] / 2).slice(1, -1).sort((a, b) => a - b), crown = Math.max(0, Math.min(0.06, mid[mid.length >> 1] ?? 0.02));
+  const xm = xb + len * 0.5; let width = 0.62; for (const z of [0.66, 0.72, 0.78, 0.84, 0.9]) if (down(xm, z) != null && down(xm, -z) != null) width = z;
+  return { hood: { len, drop, crown, width } };
 }
 // Anropas från poseCar: snurra/styr modellens egna hjul
 export function poseModelWheels(U, steer, spin) { if (!U.glbWheels) return; for (const w of U.glbWheels) w.o.rotation.set(0, w.front ? -steer * 0.45 : 0, -spin, 'YXZ'); }

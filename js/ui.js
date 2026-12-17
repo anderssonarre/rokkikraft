@@ -48,7 +48,7 @@ export function render() {
 }
 export function after() {
   const cv = document.getElementById('curve'); if (cv) drawCurve(cv);
-  drawTrackMaps(); // bankartor (flygfoto + körlinje)
+  drawTrackMaps(); // bankartorna
   // 3D-bilen: snurrande plattform i garaget, och på huvudmenyn står den stilla med chauffören framför (samma scen flyttas mellan vyerna)
   const sr = document.getElementById('showroom'), ms = document.getElementById('menuShow'), host = sr || ms;
   if (host) { try { SR ??= new Showroom(); if (SR.ok && activeCar()) { const cs = activeCar(), insp = currentInsp(), sp = insp.spec, b = bodyOf(cs);

@@ -41,7 +41,9 @@ def add(file, use):
     if 'tools/kupe' in gen: return  # vår egen kupé listas för sig
     author, aurl = split_author(ex.get('author', '')); lic, lurl = split_lic(ex.get('license', ''))
     title = re.sub(r'\s*\(.*\)\s*$', '', ex.get('title', '')).strip() or file
-    change = ex.get('changes') or next((v for k, v in CHANGES.items() if k in gen), 'Används i spelet.')
+    base = next((v for k, v in CHANGES.items() if k in gen), 'Används i spelet.'); change = ex.get('changes') or base
+    if change.startswith('Märken och sponsorlogotyper borttagna'): change = base.rstrip('. ') + '; märken och sponsorlogotyper borttagna.'  # tools/modeller/logos.py
+    change = change.replace('; Märken och sponsorlogotyper borttagna', '; märken och sponsorlogotyper borttagna')
     if file.endswith('city.glb'): change = 'Används som stad i stadskörningen (modellen oförändrad).'
     rows.append({'file': file, 'use': use, 'title': title, 'author': author, 'authorUrl': aurl, 'license': lic, 'licenseUrl': lurl, 'source': ex.get('source', ''), 'changes': change})
 
@@ -56,6 +58,7 @@ rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 OTHER = [
     {'what': 'Kupén i förarvyn – egen modell, byggd från grunden', 'by': 'Rokkikraft', 'license': 'Rokkikraft'},
     {'what': 'Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
+    {'what': 'Kouvola-banans mark och höjder (3D-skanning av banan)', 'by': 'Timo Korkalainen', 'license': 'CC BY 4.0', 'url': 'https://sketchfab.com/timokorkalainen'},
     {'what': 'three.js (3D-motorn)', 'by': 'three.js authors', 'license': 'MIT', 'url': 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'},
 ]
 

@@ -16,3 +16,6 @@ finnas hos spelaren för att kunna ritas. Gamla versioner av repot (git-historik
     python3 -B tools/modeller/credits.py /tmp/m    # uppdaterar listan över upphovspersoner (CREDITS.md, js/credits.js)
 
 Kupén byggs från grunden: `python3 -B tools/kupe/kupe.py /tmp/m/models/cabin.glb` och packas sedan som ovan.
+
+Märken och sponsorlogotyper tas bort ur modellerna med `python3 -B tools/modeller/logos.py /tmp/m` (vad som görs per modell står
+längst ned i filen) – kör den på en uppackad mapp och packa sedan som ovan.

@@ -7,7 +7,7 @@ import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from '../../js/gl.js';
 const q = new URLSearchParams(location.search), num = (k, d) => q.has(k) ? +q.get(k) : d, vec = (k, d) => q.has(k) ? q.get(k).split(',').map(Number) : d;
 const THREE = window.THREE, W = num('w', 1000), H = num('h', 700), R = new THREE.WebGLRenderer({ antialias: true }); R.setSize(W, H); document.body.appendChild(R.domElement);
 const ck = Object.create(View3.prototype); ck.cock = new THREE.Scene(); ck.cock.background = new THREE.Color(0x8aaabb);
-ck.cock.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.72)); const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(0.5, 1, 0.3); ck.cock.add(dl);
+ck.cock.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.72)); const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(0.5, 1, 0.3); ck.cock.add(dl);
 View3.prototype.setCockpit.call(ck, [cockpitMesh(), steerWheelMesh(), pendantMesh(), cockpitMesh({ driverView: true })], [0.8, 0.12, 0.1]);
 const cam = new THREE.PerspectiveCamera(num('fov', 66), W / H, 0.02, 50);
 window.draw = (steer = num('steer', 0)) => { const m = M4.car(0, 0, 0, 0, 0, 0), pt = (x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
