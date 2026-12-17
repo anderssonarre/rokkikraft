@@ -349,6 +349,27 @@
    "author": "amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2)",
    "paint": false,
    "flip": true
+  },
+  "passat_k265": {
+   "file": "vw_passat_265.glb",
+   "name": "VW Passat B5 K265",
+   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "paint": false,
+   "livery": true
+  },
+  "volvo_j22": {
+   "file": "volvo_j22.glb",
+   "name": "Volvo V70 J22",
+   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "paint": false,
+   "livery": true
+  },
+  "mondeo_j11": {
+   "file": "ford_mondeo_j11.glb",
+   "name": "Ford Mondeo J11",
+   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "paint": false,
+   "livery": true
   }
  },
  "driver": {

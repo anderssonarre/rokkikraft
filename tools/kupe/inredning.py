@@ -102,6 +102,17 @@ def interior(path):
     near = (G[:, 0] > 0.42) & (G[:, 0] < 0.66) & (np.abs(G[:, 2] + 0.05) < 0.45) & (G[:, 1] < 1.05)
     top = np.percentile(G[near, 1], 97) if near.any() else 0.8; dy = float(np.clip(0.812 - top, -0.06, 0.0)); G[:, 1] += dy
     print('brädans överkant', round(top, 3), '→ sänkt', round(dy, 3))
+    # buren i filen lutar: takrören på vänster sida ligger ca 0,18 m lägre än på höger sida och kommer ner i ögonhöjd.
+    # Allt ovanför instrumentbrädan skjuvas uppåt på vänster sida så att taket blir vågrätt (höger sida står kvar).
+    def rail_top(z0, z1):
+        s = G[(G[:, 2] > z0) & (G[:, 2] < z1) & (G[:, 0] < 0) & (G[:, 0] > -0.8), 1]; return np.percentile(s, 99.5)
+    zl, zr = -0.55, 0.35; yl, yr = rail_top(zl - 0.05, zl + 0.05), rail_top(zr - 0.05, zr + 0.05); k = (yr - yl) / (zr - zl)
+    wy = np.clip((G[:, 1] - 0.88) / 0.20, 0, 1); wy = wy * wy * (3 - 2 * wy); G[:, 1] += wy * k * np.clip(zr - G[:, 2], 0, None)
+    lim = 1.262; over = G[:, 1] > lim - 0.02; G[over, 1] = lim - 0.02 + np.tanh((G[over, 1] - lim + 0.02) / 0.02) * 0.02  # under innertaket
+    print('takets lutning', round(k, 3), '(vänster', round(yl, 3), 'höger', round(yr, 3), ')')
+    # röret tvärs över vindrutans överkant skärs bort (stumparna vid stolparna och fästena för takkrysset blir kvar)
+    c3 = G[T].mean(1); bar = (c3[:, 0] > -0.04) & (c3[:, 0] < 0.17) & (c3[:, 2] > -0.45) & (c3[:, 2] < 0.14) & (c3[:, 1] > 1.0)
+    T = T[~bar]; print('röret över vindrutan:', int(bar.sum()), 'trianglar bort')
     print('vald kopia:', len(P), 'hörn; skala', round(s, 3), '; ratt R', round(R, 4), 'axel', ag.round(3), '; bortskurna trianglar', int((~keepT).sum()))
     tex = cv2.cvtColor(imgs[0], cv2.COLOR_BGR2RGB).astype(np.float32) / 255; h, w = tex.shape[:2]
     n = len(UV); pad = (-n) % 1024; mx = np.pad(UV[:, 0] * w - 0.5, (0, pad)).astype(np.float32).reshape(-1, 1024); my = np.pad(UV[:, 1] * h - 0.5, (0, pad)).astype(np.float32).reshape(-1, 1024)

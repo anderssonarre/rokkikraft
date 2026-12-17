@@ -17,6 +17,7 @@ CHANGES = {
     'trees.py': 'Sex träd utvalda och förenklade.',
     'rim.py': 'Bara fälgen, förenklad.',
     'Sketchfab': 'Skalad och placerad i spelet; hjulen ersatta av spelets egna och lacken byts mot spelarens färg.',
+    'tripo_bil.py': 'Förenklad från 5 miljoner till 55 000 trianglar med ny texturbild; hjulen ersatta av spelets egna och lacken byts mot spelarens färg.',
 }
 USE = {'city': 'Staden i stadskörningen', 'driver': 'Föraren i bilarna', 'driverStand': 'Föraren i huvudmenyn', 'rim': 'Fälgarna på alla bilar',
        'crowd': 'Publiken runt banorna', 'trees': 'Träden runt banorna', 'cabin': 'Kupén (förarvyn)'}
@@ -76,4 +77,4 @@ js = '// Skrivs av tools/modeller/credits.py – ändra inte för hand. Visas un
 open(os.path.join(ROOT, 'js/credits.js'), 'w').write(js)
 print(len(rows), 'modeller;', sorted({r['license'] for r in rows}))
 for r in rows:
-    if not r['source'] or not r['author']: print('  SAKNAS:', r['file'], r['title'], r['author'], r['source'])
+    if (not r['source'] and r['license'] != 'Tripo AI') or not r['author']: print('  SAKNAS:', r['file'], r['title'], r['author'], r['source'])  # egna AI-modeller finns inte på nätet

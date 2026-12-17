@@ -30,8 +30,12 @@ ligger krypterade, det finns inga lösa .glb-filer på sajten. Fyll i titel, upp
 ```
 
 Fler fält i manifestet: `flip: true` vänder fram/bak, `paint: false` behåller modellens textur men byter karossfärgen i texturen mot spelarens färg (dekaler och detaljer blir kvar),
-`paintMat: "namn"` väljer vilket material som är lacken, `wheels: "regex"` anger hjulnoderna (eller `false` = hitta hjulen på formen, där karossen når marken).
+`livery: true` låter bilen behålla sin egen dekor helt (lack, dekaler och rutor i texturen och inredningen i modellen – spelarens färg används inte; för lagets egna bilar som K265 och J22), `paintMat: "namn"` väljer vilket material som är lacken, `wheels: "regex"` anger hjulnoderna (eller `false` = hitta hjulen på formen, där karossen når marken).
 Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats och får deras storlek (`keepWheels: true` stänger av det), `lift` höjer modellen (m). Kontrollera alla bilar i `tests/modeller.html`
 (fronten ska peka åt höger).
 
 Saknas manifestet eller en post används den inbyggda bilen. Fysiken använder alltid spelets egna mått – modellen är bara utseende.
+
+**AI-modeller från Tripo (en enda tät mesh på flera miljoner trianglar):** `tools/modeller/tripo_bil.py` lägger modellen rätt, lyfter ut
+hjulen till `wheel_fl` …, förenklar karossen till ca 50 000 trianglar (`qem.c`) och gör en ny texturbild. Märken och sponsortexter
+målas över med lådor i bilens koordinater i en jobbfil (se `tools/modeller/tripo_passat_265.json`).

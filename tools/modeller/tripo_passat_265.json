@@ -1,0 +1,134 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_bil.py: damaged_car_3d_model.glb (Arvid Anderssons K265, gjord med Tripo AI) → models/vw_passat_265.glb, längd 4,675 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "extras": {
+    "title": "Passat B5 #265 (damaged_car_3d_model.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "emblem på bakskärmen, höger",
+      "lo": [
+        -1.99,
+        0.78,
+        0.6
+      ],
+      "hi": [
+        -1.45,
+        1.1,
+        1.2
+      ]
+    },
+    {
+      "what": "emblem på bakskärmen, vänster",
+      "lo": [
+        -1.99,
+        0.78,
+        -1.2
+      ],
+      "hi": [
+        -1.45,
+        1.1,
+        -0.6
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.4,
+        0.905,
+        -0.1
+      ],
+      "hi": [
+        -2.18,
+        1.1,
+        0.11
+      ]
+    },
+    {
+      "what": "modellnamnet på bakluckan",
+      "lo": [
+        -2.4,
+        0.875,
+        -0.56
+      ],
+      "hi": [
+        -2.15,
+        1.0,
+        -0.19
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.4,
+        0.8,
+        -0.215
+      ],
+      "hi": [
+        -2.165,
+        0.905,
+        0.225
+      ],
+      "fill": [
+        214,
+        214,
+        210
+      ]
+    },
+    {
+      "what": "sponsortexten på bakrutan",
+      "lo": [
+        -1.71,
+        1.095,
+        -0.57
+      ],
+      "hi": [
+        -1.52,
+        1.245,
+        0.5
+      ]
+    },
+    {
+      "what": "dekalen överst på bakrutan",
+      "lo": [
+        -1.25,
+        1.31,
+        -0.55
+      ],
+      "hi": [
+        -1.08,
+        1.43,
+        -0.18
+      ]
+    },
+    {
+      "what": "dekalrester på motorhuven",
+      "lo": [
+        1.54,
+        0.84,
+        -0.57
+      ],
+      "hi": [
+        1.85,
+        0.98,
+        -0.18
+      ]
+    },
+    {
+      "what": "dekal på framdörren, höger",
+      "lo": [
+        -0.03,
+        0.58,
+        0.8
+      ],
+      "hi": [
+        0.28,
+        0.74,
+        1.0
+      ]
+    }
+  ]
+}

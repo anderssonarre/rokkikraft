@@ -1,0 +1,97 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_bil.py: modified_off-road_car_3d_model.glb (Volvon J22, Andersson Motorsport; gjord med Tripo AI av Arvid Andersson) → models/volvo_j22.glb, längd 4,71 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "wheel_r": 0.3,
+  "extras": {
+    "title": "Volvo J22 (modified_off-road_car_3d_model.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket mitt i grillen",
+      "lo": [
+        2.18,
+        0.715,
+        -0.065
+      ],
+      "hi": [
+        2.4,
+        0.86,
+        0.07
+      ]
+    },
+    {
+      "what": "den sneda listen över grillen",
+      "p0": [
+        2.25,
+        0.868,
+        -0.185
+      ],
+      "p1": [
+        2.25,
+        0.703,
+        0.185
+      ],
+      "r": 0.03
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        2.3,
+        0.485,
+        -0.272
+      ],
+      "hi": [
+        2.5,
+        0.61,
+        0.272
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "märket bredvid texten på vindrutan",
+      "lo": [
+        0.0,
+        1.45,
+        -0.72
+      ],
+      "hi": [
+        0.32,
+        1.72,
+        -0.5
+      ]
+    },
+    {
+      "what": "den runda dekalen på bakgaveln",
+      "lo": [
+        -2.5,
+        0.92,
+        -0.325
+      ],
+      "hi": [
+        -2.26,
+        1.06,
+        -0.165
+      ]
+    },
+    {
+      "what": "den lilla texten bakom J22 på hyttens bakvägg",
+      "lo": [
+        -1.66,
+        1.235,
+        -0.44
+      ],
+      "hi": [
+        -1.58,
+        1.335,
+        -0.19
+      ]
+    }
+  ]
+}

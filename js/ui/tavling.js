@@ -23,14 +23,14 @@ export const AI_POOL = {
   vetari: [
     ['sunny', 'mazda3', 'kadett', 'ka', 'corsa_b', 'mazda121', 'mazda626_gd'],
     ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'xsara_picasso', 'mazda121', 'mazda626_gd'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'mini_cooper', 'lancia_fulvia'],
-    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant'],
+    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mini_cooper', 'lancia_fulvia'],
+    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant', 'volvo_j22', 'mondeo_j11'],
   ],
   kardaani: [
     ['v343', 'sierra', 'lada2107', 'corolla_dx'],
     ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116'],
-    ['sierra', 'v940', 'passat_kardaani', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110'],
-    ['v940', 'passat_kardaani', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos'],
+    ['sierra', 'v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110'],
+    ['v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos'],
   ],
   super: [
     ['starlet_super', 'ascona_super', 'saab9000'],

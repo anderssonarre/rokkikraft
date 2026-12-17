@@ -100,8 +100,9 @@ function prepModel(scene, o) {
     if (!keep.length) { m.visible = false; continue; }
     g.setIndex(keep); }
   fit.wheels = wheels.map(w => ({ ...w, x: w.x * len + cx, y: w.y * len + y0, z: w.z * len + cz, r: w.r * len })); // tillbaka till q-ramen
-  try { splitGlass(scene, meshes, Q, N, fit, len, cx, cz, y0); } catch (e) { console.warn('Rutorna kunde inte delas upp:', e); }
-  if (!o.paint) try { findBodyTint(meshes, Q, N, fit); } catch (e) { console.warn('Lackfärgen kunde inte hittas:', e); }
+  // livery: bilen behåller sin egen dekor (lack, dekaler och rutor i texturen, inredningen i modellen), t.ex. lagets egna bilar
+  if (!o.livery) try { splitGlass(scene, meshes, Q, N, fit, len, cx, cz, y0); } catch (e) { console.warn('Rutorna kunde inte delas upp:', e); }
+  if (!o.paint && !o.livery) try { findBodyTint(meshes, Q, N, fit); } catch (e) { console.warn('Lackfärgen kunde inte hittas:', e); }
   return (scene.userData.fit = fit);
 }
 
@@ -206,7 +207,7 @@ async function sourceFor(modelId) {
   if (c?.buf) { const key = 'custom:' + modelId; if (!cache.has(key)) cache.set(key, parseGlb(c.buf)); const opt = { rot: c.rot || 0, flip: !!c.flip, paint: c.paint !== false, paintMat: c.paintMat || '' }, sc = await cache.get(key); prepModel(sc, opt); return { scene: sc, opt }; }
   const man = await manifest(), def = man.cars?.[modelId]; if (!def) return null;
   if (!cache.has(def.file)) cache.set(def.file, gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + def.file, g => res(g.scene), undefined, rej))));
-  const opt = { rot: def.rotY ? Math.round(def.rotY / (Math.PI / 2)) : 0, flip: !!def.flip, paint: def.paint !== false, paintMat: def.paintMat || '', scale: def.scale, offset: def.offset, wheels: def.wheels, keepWheels: !!def.keepWheels, lift: def.lift || 0 };
+  const opt = { rot: def.rotY ? Math.round(def.rotY / (Math.PI / 2)) : 0, flip: !!def.flip, paint: def.paint !== false, paintMat: def.paintMat || '', scale: def.scale, offset: def.offset, wheels: def.wheels, keepWheels: !!def.keepWheels, lift: def.lift || 0, livery: !!def.livery };
   const sc = await cache.get(def.file); prepModel(sc, opt); return { scene: sc, opt };
 }
 
