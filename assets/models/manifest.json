@@ -379,10 +379,55 @@
   "info": "Föraren i alla bilar. Sittande pose, origo i höftleden, x fram, y upp, z höger, meter."
  },
  "cabin": {
-  "file": "cabin.glb",
-  "name": "Rokkikraft-kupé",
-  "source": "Egen modell, byggd från grunden i tools/kupe/kupe.py (inga andra modeller används)",
-  "info": "Kupén i förar- och i-bil-vyn för alla bilar. Spelets kupékoordinater: x fram, y upp, z höger, meter, rattens mitt i (0,16; 0,78; -0,31). Noden wheel ligger i rattens lokala system (x = rattstången)."
+  "file": "kupen.glb",
+  "name": "Kupén (kupen.glb)",
+  "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+  "info": "Kupén i förar- och i-bil-vyn för alla bilar, i full detalj direkt från Tripo (EXT_meshopt_compression, graphics/assets/meshopt.js). fit: scale = meter per filenhet; eye = förarens öga i filen; wheel = rattens mitt, axel (mot föraren), radie och djup längs axeln (along) i filen; glass = framrutans yta y = f[0] + f[1]·z + f[2]·x² + f[3]·z² + f[4]·x med tolerans, normalvillkor och gränser. Filens framåt är −z, höger +x.",
+  "fit": {
+   "scale": 2.35,
+   "eye": [
+    -0.113,
+    0.17,
+    0.1
+   ],
+   "wheel": {
+    "center": [
+     -0.1132,
+     0.0358,
+     -0.121
+    ],
+    "axis": [
+     0.0164,
+     0.3966,
+     0.9178
+    ],
+    "r": 0.0999,
+    "along": [
+     -0.045,
+     0.025
+    ]
+   },
+   "glass": {
+    "f": [
+     0.3457,
+     0.7984,
+     -0.2798,
+     0.2211,
+     -0.0522
+    ],
+    "tol": 0.018,
+    "cos": 0.75,
+    "z": [
+     -0.45,
+     -0.03
+    ],
+    "y": [
+     0.1,
+     0.25
+    ],
+    "x": 0.275
+   }
+  }
  },
  "trees": {
   "file": "trees.glb",

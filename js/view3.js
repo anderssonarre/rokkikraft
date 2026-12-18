@@ -1310,7 +1310,7 @@ export class View3 {
     // Nascar-nät i förarens sidoruta
     const net = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.4), netMat()); net.position.set(-0.1, 0.96, -0.63); body.add(net);
     // föraren: rundad bål, axlar och överarmar i overall (handskar och underarmar sitter på ratten)
-    const nB = body.children.length; this.cockProc = body.children.slice(0, nB).filter(m => m !== net); this.cockNet = net; // enkel kupé som byts mot den riktiga kupén (cabin.glb)
+    const nB = body.children.length; this.cockProc = body.children.slice(0, nB).filter(m => m !== net); this.cockNet = net; // enkel kupé som visas tills kupen.glb har laddats
     tube([-0.47, 0.42, -0.33], [-0.44, 0.80, -0.33], 0.155, suit);
     tube([-0.40, 0.84, -0.47], [-0.40, 0.83, -0.19], 0.075, suit);
     tube([-0.34, 0.80, -0.46], [0.01, 0.775, -0.44], 0.058, suit); tube([-0.34, 0.79, -0.20], [0.01, 0.765, -0.19], 0.060, suit);
@@ -1343,41 +1343,61 @@ export class View3 {
       ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); this.cockWs = ws; }
     this.cock.add(body); this.cock.add(helm); this.loadCabin(paint); }
 
-  // Rokkikraft-kupén (assets/models/cabin.glb, byggd från grunden i tools/kupe/kupe.py) ersätter den enkla kupén i förar- och i-bil-vyn:
-  // samma kupé i alla bilar, karossen inifrån i bilens färg.
-  // Ratten är en egen del som vrids med rattutslaget; handskarna och underarmarna sitter kvar på den.
+  // Kupén (manifestets cabin: Arvids kupen.glb från Tripo, i full detalj) ersätter allt annat i förar- och i-bil-vyn: den enkla
+  // kupén, föraren, händerna, mätarvisarna och doftgranen göms. Bara rutans smuts och regn (weatherfx) ligger kvar på rutan.
+  // manifest.cabin.fit: scale = meter per filenhet; eye = förarens öga i filen (hamnar i spelets öga −0,30; 1,08; −0,31);
+  // wheel = rattens mitt, axel och radie i filen (ratten vrids runt axeln); glass = framrutans välvda yta y = f(z, x) i filen.
   loadCabin(paint) {
-    const body = this.cockX; cabinScene().then(gl => { if (!gl || this.cockX !== body) return; const THREE = T(), sc = gl.scene, tilt = gl.parser?.json?.asset?.extras?.wheelTilt ?? -0.262;
-      // material: Lambert för matta ytor; Phong med normalkarta (narvning, vävnad, perforering) och glans för metall och krom.
-      // Hörnfärgerna (COLOR_0) är kupéns inbakade skuggor i hörnen.
-      const lam = (m, g) => { const vc = !!g.attributes.color, shiny = (m.metalness ?? 0) > 0.3 || (m.roughness ?? 1) < 0.3;
-        const o = m.normalMap || shiny ? new THREE.MeshPhongMaterial({ map: m.map || null, color: m.color, side: THREE.DoubleSide, vertexColors: vc, normalMap: m.normalMap || null,
-          shininess: Math.round(4 + 90 * Math.pow(1 - (m.roughness ?? 0.8), 2)), specular: new THREE.Color().setScalar(shiny ? 0.45 : 0.06) })
-          : new THREE.MeshLambertMaterial({ map: m.map || null, color: m.color, side: THREE.DoubleSide, vertexColors: vc });
-        if (m.normalMap) o.normalScale.copy(m.normalScale); if (o.map) o.map.anisotropy = 4; return o; };
-      this.cabinGH = gl.parser?.json?.asset?.extras?.greenhouse || null; // rutans och takets mått i kupén
+    const body = this.cockX; cabinScene().then(gl => { if (!gl || this.cockX !== body) return; const THREE = T(), fit = gl.fit || {};
+      let src = null; gl.scene.traverse(m => { if (m.isMesh && !src) src = m; }); if (!src) return;
+      const s = fit.scale || 2.35, e = fit.eye || [0, 0, 0];
+      // filen → kupékoordinater (x fram, y upp, z höger): framåt i filen är −z, höger är +x
+      const C = new THREE.Matrix4().makeRotationY(-Math.PI / 2).premultiply(new THREE.Matrix4().makeScale(s, s, s))
+        .premultiply(new THREE.Matrix4().makeTranslation(-0.30 + s * e[2], 1.08 - s * e[1], -0.31 - s * e[0]));
+      const g = src.geometry, P = g.attributes.position.array, I = g.index.array, nT = I.length / 3;
+      const W = fit.wheel || null, G = fit.glass || null, lab = new Uint8Array(nT); let nW = 0, nG = 0;
+      for (let t = 0; t < nT; t++) {
+        const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+        const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+        if (W) { const dx = cx - W.center[0], dy = cy - W.center[1], dz = cz - W.center[2], d = dx * W.axis[0] + dy * W.axis[1] + dz * W.axis[2];
+          if (d > W.along[0] && d < W.along[1]) { const rx = dx - d * W.axis[0], ry = dy - d * W.axis[1], rz = dz - d * W.axis[2];
+            if (rx * rx + ry * ry + rz * rz < W.r * W.r) { lab[t] = 1; nW++; continue; } } }
+        if (G && cz > G.z[0] && cz < G.z[1] && cy > G.y[0] && cy < G.y[1] && Math.abs(cx) < G.x) {
+          const [a0, a1, a2, a3, a4] = G.f, r = cy - (a0 + a1 * cz + a2 * cx * cx + a3 * cz * cz + a4 * cx);
+          if (Math.abs(r) < G.tol) { const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+            const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, sx = -(2 * a2 * cx + a4), sz = -(a1 + 2 * a3 * cz);
+            const dot = Math.abs(nx * sx + ny + nz * sz) / (Math.hypot(nx, ny, nz) * Math.hypot(sx, 1, sz) || 1);
+            if (dot > G.cos) { lab[t] = 2; nG++; } } }
+      }
+      const split = k => { const out = new Uint32Array((k === 0 ? nT - nW - nG : k === 1 ? nW : nG) * 3); let o = 0;
+        for (let t = 0; t < nT; t++) if (lab[t] === k) { out[o++] = I[t * 3]; out[o++] = I[t * 3 + 1]; out[o++] = I[t * 3 + 2]; } return out; };
+      const part = idx => { const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(new THREE.BufferAttribute(idx, 1)); return q; };
+      // materialet som i Tripo (färg, grovhet och normalkarta), utan metall: kupén har ingen omgivningsbild att spegla
+      const m0 = src.material, mat = new THREE.MeshStandardMaterial({ map: m0.map, normalMap: m0.normalMap, roughnessMap: m0.roughnessMap, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+      if (m0.normalMap) mat.normalScale.copy(m0.normalScale);
+      // färgbilden läses rakt av (skärmen visar linjära värden): med sRGB-avkodning blev kupén nästan svart
+      if (mat.map) { mat.map.anisotropy = 8; mat.map.encoding = THREE.LinearEncoding; mat.map.needsUpdate = true; }
       const cab = this.cabinG = new THREE.Group(), whl = this.cabinW = new THREE.Group(); cab.matrixAutoUpdate = whl.matrixAutoUpdate = false;
-      let gotWs = false; sc.traverse(m => { if (!m.isMesh) return;
-        if (m.name === 'windshield' || m.parent?.name === 'windshield') { const ws = this.cockWs; gotWs = true; this.cabinWsGeo = m.geometry; if (ws) { ws.geometry = m.geometry; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.frustumCulled = false; } return; } // rutsmutsen täcker hela framrutan
-        const node = m.parent && m.parent !== sc && !m.parent.isScene ? m.parent.name : m.name, mt = lam(m.material, m.geometry);
-        if ((node === 'shell' || node === 'hood') && m.material.name === 'paint') { mt.color.setRGB(paint[0] * 0.85, paint[1] * 0.85, paint[2] * 0.85); if (node === 'hood') this.cabinPaintMat = mt; }
-        const mesh = new THREE.Mesh(m.geometry, mt); mesh.frustumCulled = false; mesh.userData.node = node; mesh.userData.mat = m.material.name; (node === 'wheel' ? whl : cab).add(mesh); });
-      // handskarna på ratten (kransens mittradie 0,1495 m, rörets radie 0,0155 m – samma mått i tools/kupe/kupe.py)
-      const gv = this.cabinGloves = buildGloves({ R: 0.1495, rr: 0.0155, x0: -0.0013 }); whl.add(gv.group);
-      for (const m of this.cockProc || []) m.visible = false; // den enkla dörren, buren och golvplåtarna
-      if (gl.parser?.json?.asset?.extras?.net && this.cockNet) this.cockNet.visible = false; // kupén har ett eget fönsternät
-      if (this.cockWs && !gotWs) this.cockWs.visible = false; // ingen rektangel mitt i rutan om framrutan saknas
-      // de rörliga visarna flyttas till kupéns mätare: hastighet, varvräknare (den stora), temperatur + en fjärde för oljetrycket
-      const N = this.needles; if (N?.length >= 3) { const put = (pv, x, y, z, k) => { pv.position.set(x, y, z); pv.scale.setScalar(k); };
-        put(N[1], 0.304, 0.769, -0.398, 1.05); put(N[0], 0.31, 0.798, -0.215, 1.0); put(N[2], 0.312, 0.806, -0.299, 0.72);
-        const n4 = N[2].clone(); put(n4, 0.312, 0.806, -0.133, 0.72); body.add(n4); N[3] = n4; }
-      this.wheelTilt = tilt; this.cock.add(cab); this.cock.add(whl); this.cabinOn = true; if (this._cfHood) { const h = this._cfHood; this._cfHood = undefined; this.cockpitFront({ userData: { glb: 1, cockFit: { hood: h } } }, true); }
-    }).catch(() => { });
+      const rest = new THREE.Mesh(part(split(0)), mat); rest.matrixAutoUpdate = false; rest.matrix.copy(C); rest.frustumCulled = false; cab.add(rest);
+      if (nW) { const wm = new THREE.Mesh(part(split(1)), mat); wm.matrixAutoUpdate = false; wm.matrix.copy(C); wm.frustumCulled = false; whl.add(wm);
+        const c = new THREE.Vector3(...W.center).applyMatrix4(C), ax = new THREE.Vector3(...W.axis).transformDirection(C).negate(); // axeln pekar framåt, bort från föraren
+        this.cabinWheel = { c, ax }; }
+      // framrutan: genomskinlig, med spelets smuts och regn (Windshield) – egen geometri i kupékoordinater med plana UV
+      if (nG && this.cockWs) { const gi = split(2), pos = new Float32Array(gi.length * 3), uv = new Float32Array(gi.length * 2), v = new THREE.Vector3();
+        let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let k = 0; k < gi.length; k++) { v.fromArray(P, gi[k] * 3).applyMatrix4(C); v.toArray(pos, k * 3); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+        for (let k = 0; k < gi.length; k++) { uv[k * 2] = (pos[k * 3 + 2] - z0) / (z1 - z0); uv[k * 2 + 1] = (pos[k * 3 + 1] - y0) / (y1 - y0); }
+        const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); wg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); wg.computeVertexNormals();
+        const ws = this.cockWs; ws.geometry = wg; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.updateMatrix(); ws.frustumCulled = false; }
+      else if (this.cockWs) this.cockWs.visible = false;
+      this.cock.add(cab); this.cock.add(whl); this.cabinOn = true;
+    }).catch(e => console.warn('Kupén kunde inte byggas:', e));
   }
 
   // Förarvyn i en bilmodell: kupén får en motorhuv med bilmodellens mått (längd, lutning, välvning och bredd, som ModelLoader
   // har mätt upp ur modellen: cockFit.hood) i stället för kupéns egen huv. Bilar där måtten inte hittas behåller kupéns huv.
   cockpitFront(G, on) {
+    if (this.cabinOn) return; // kupen.glb har en egen front
     const fit = on && G?.userData?.glb ? G.userData.cockFit : null, h = fit?.hood || null;
     if (this._cfHood !== h) { this._cfHood = h; if (this.cabinHood) { this.cabinHood.parent?.remove(this.cabinHood); this.cabinHood.geometry.dispose(); this.cabinHood.material.dispose(); this.cabinHood = null; } }
     if (h && !this.cabinHood && this.cabinG) { this.cabinHood = this.buildHood(h); this.cabinG.add(this.cabinHood); }
@@ -1405,11 +1425,19 @@ export class View3 {
   poseCockpit(oc, gq) {
     if (gq && this.needles) { const a = u => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
     if (!oc || !this.cockParts) return;
-    oc.forEach((m, i) => { const p = this.cockParts[i]; if (p) { p.visible = !!m && !(this.cabinOn && i !== 2); if (m) p.matrix.fromArray(m); } });
+    oc.forEach((m, i) => { const p = this.cockParts[i]; if (p) { p.visible = !!m && !this.cabinOn; if (m) p.matrix.fromArray(m); } });
     const base = oc[0] || oc[3];
-    if (this.cabinOn) { this.cabinG.visible = !!base; if (base) this.cabinG.matrix.fromArray(base); this.cabinW.visible = !!oc[1]; if (oc[1]) this.cabinW.matrix.fromArray(oc[1]); }
-    if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!oc[0]; if (oc[0]) this.cockH.matrix.fromArray(oc[0]); }
-    poseArms(this.cockArms, oc[1], base, (this.cabinOn ? this.cabinGloves : this.procGloves)?.wrists, this.armElbow);
+    if (this.cabinOn) { const THREE = T(); this.cabinG.visible = !!base; if (base) this.cabinG.matrix.fromArray(base);
+      // ratten: vridningen ur spelets rattmatris (oc[1] = bas · flytt · lutning runt z · vridning runt x), runt kupens egen rattaxel
+      const W = this.cabinWheel; this.cabinW.visible = !!(base && oc[1]);
+      if (base && oc[1]) { const B = this._mB || (this._mB = new THREE.Matrix4()), R = this._mR || (this._mR = new THREE.Matrix4()); B.fromArray(base);
+        if (W) { R.copy(B).invert().multiply(new THREE.Matrix4().fromArray(oc[1])); const spin = Math.atan2(R.elements[6], R.elements[10]);
+          R.makeTranslation(-W.c.x, -W.c.y, -W.c.z).premultiply(new THREE.Matrix4().makeRotationAxis(W.ax, spin)).premultiply(new THREE.Matrix4().makeTranslation(W.c.x, W.c.y, W.c.z)); B.multiply(R); }
+        this.cabinW.matrix.copy(B); } }
+    if (this.cockX) { this.cockX.visible = !!base; if (base) this.cockX.matrix.fromArray(base); this.cockH.visible = !!oc[0] && !this.cabinOn; if (oc[0]) this.cockH.matrix.fromArray(oc[0]);
+      if (this.cabinOn) for (const c of this.cockX.children) c.visible = c === this.cockWs; } // bara kupen.glb (och rutans smuts) syns
+    if (this.cabinOn) { for (const a of this.cockArms || []) { a.sleeve.visible = a.cuff.visible = false; } }
+    else poseArms(this.cockArms, oc[1], base, this.procGloves?.wrists, this.armElbow);
   }
 
   resize() { const r = this.canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, target = { '540': 540, '720': 720, '1080': 1080, '1440': 1440 }[this.res];

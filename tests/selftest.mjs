@@ -105,7 +105,7 @@ console.log('3D-modeller (manifest + skyddade GLB-paket i assets/pak)');
   const chk = async (rel, max, what) => { try { const b = await glb(rel); b.readUInt32LE(0) === 0x46546C67 && b.readUInt32LE(8) === b.length && b.length < max ? good() : bad(`${what}: inte en hel GLB eller för stor`); } catch (e) { bad(`${what} saknas i assets/pak`); } };
   for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`); await chk('models/' + def.file, 4e6, def.file); }
   await chk('models/' + (man.driver?.file || 'driver.glb'), 2e6, 'föraren (driver.glb)');
-  for (const [k, max] of [['cabin', 4e6], ['rim', 1e6], ['crowd', 2e6], ['trees', 2e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
+  for (const [k, max] of [['cabin', 50e6], ['rim', 1e6], ['crowd', 2e6], ['trees', 2e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
   for (const f of [man.trees?.far, man.trees?.farWinter]) { try { const b = fs.readFileSync(new URL('../assets/models/' + f, import.meta.url)); b.readUInt32BE(0) === 0x89504E47 && man.trees.farSize.length === 6 ? good() : bad(f + ' är inte en PNG'); } catch (e) { bad('trädbilden ' + f + ' saknas'); } }
   await chk('models/' + (man.driverStand?.file || 'driver_stand.glb'), 2e6, 'chauffören (driver_stand.glb)');
   for (const [k, def] of Object.entries(man.pitProps || {})) { if (k.startsWith('_')) continue; await chk('models/' + def.file, 3e6, 'depåmodellen ' + def.file); }

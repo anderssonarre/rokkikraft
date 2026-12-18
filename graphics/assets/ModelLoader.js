@@ -7,6 +7,7 @@
 // delar i hörnen; då snurrar och styr spelet modellens egna hjul. Lackmaterial (paint/body/lack/carpaint eller det största
 // färgade materialet) får bilens lackfärg. Fysiken påverkas inte – modellen är bara utseende.
 import { protect } from './pack.js';
+import { MeshoptDecoder } from './meshopt.js';
 const T = () => window.THREE;
 const BASE = new URL('../../', import.meta.url).href;
 let manifestP = null, loaderP = null; const cache = new Map();
@@ -19,9 +20,10 @@ let loading = 0; export const modelLoads = () => loading;
 function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; let left = false; const out = () => { if (!left) { left = true; loading--; } };
   load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
 function gltfLoader() {
-  // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js)
-  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(counted(protect(new (T().GLTFLoader)())));
-    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(counted(protect(new (T().GLTFLoader)()))); s.onerror = rej; document.head.appendChild(s); });
+  // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js); Tripo-modellerna är komprimerade med meshoptimizer
+  const make = () => { const l = new (T().GLTFLoader)(); l.setMeshoptDecoder?.(MeshoptDecoder); return counted(protect(l)); };
+  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(make());
+    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(make()); s.onerror = rej; document.head.appendChild(s); });
 }
 
 // ---------- egna modeller i IndexedDB ----------
@@ -227,11 +229,11 @@ export function rimScene() {
   return rimP ??= manifest().then(man => { const f = man.rim?.file; if (!f) return null;
     return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Fälgen kunde inte laddas:', e); return null; });
 }
-// Kupén (Rokkikrafts egen, byggd i tools/kupe/kupe.py) som används i förarvyn och i-bil-vyn i alla bilar
+// Kupén (Arvids kupen.glb från Tripo, i full detalj) som används i förarvyn och i-bil-vyn i alla bilar; fit = hur den passas in
 let cabinP = null;
 export function cabinScene() {
   return cabinP ??= manifest().then(man => { const f = man.cabin?.file; if (!f) return null;
-    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g), undefined, rej))); }).catch(e => { console.warn('Kupén kunde inte laddas:', e); return null; });
+    return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => { g.fit = man.cabin.fit || null; res(g); }, undefined, rej))); }).catch(e => { console.warn('Kupén kunde inte laddas:', e); return null; });
 }
 // Publiken runt banorna: 16 personer (noder p0–p15), fötterna i origo, ansiktet mot +x, meter, en gemensam texturatlas
 let crowdP = null;
