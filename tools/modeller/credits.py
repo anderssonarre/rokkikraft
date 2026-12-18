@@ -41,6 +41,7 @@ def add(file, use):
     seen.add(file); ex, gen = extras(os.path.join(SRC, file))
     if 'tools/kupe' in gen: return  # vår egen kupé listas för sig
     author, aurl = split_author(ex.get('author', '')); lic, lurl = split_lic(ex.get('license', ''))
+    if lic == 'Tripo AI': lic, lurl = 'Rokkikraft', ''   # gjorda med Tripo AI på betald plan: modellerna ägs av Arvid Andersson
     title = re.sub(r'\s*\(.*\)\s*$', '', ex.get('title', '')).strip() or file
     base = next((v for k, v in CHANGES.items() if k in gen), 'Används i spelet.'); change = ex.get('changes') or base
     if change.startswith('Märken och sponsorlogotyper borttagna'): change = base.rstrip('. ') + '; märken och sponsorlogotyper borttagna.'  # tools/modeller/logos.py
@@ -57,8 +58,8 @@ add('city/city.glb', USE['city'])
 rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 
 OTHER = [
-    {'what': 'Kupén i förarvyn – stol, ratt, mätare, innertak och motorhuv, byggda från grunden', 'by': 'Rokkikraft', 'license': 'Rokkikraft'},
-    {'what': 'Inredningen i kupén (bur, instrumentbräda, golv och passagerarstol) – gjord med Tripo AI och förenklad för spelet', 'by': 'Arvid Andersson', 'license': 'Tripo AI', 'url': 'https://www.tripo3d.ai'},
+    {'what': 'Kupén i förarvyn – ratt, mätare, ruta, innertak och motorhuv, byggda från grunden', 'by': 'Rokkikraft', 'license': 'Rokkikraft'},
+    {'what': 'Inredningen i kupén (bur, förarstol med bälten, fönsternät, instrumentbräda, dörrar och golv) – gjord med Tripo AI och förenklad för spelet', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Kouvola-banans mark och höjder (3D-skanning av banan)', 'by': 'Timo Korkalainen', 'license': 'CC BY 4.0', 'url': 'https://sketchfab.com/timokorkalainen'},
     {'what': 'three.js (3D-motorn)', 'by': 'three.js authors', 'license': 'MIT', 'url': 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'},
@@ -77,4 +78,4 @@ js = '// Skrivs av tools/modeller/credits.py – ändra inte för hand. Visas un
 open(os.path.join(ROOT, 'js/credits.js'), 'w').write(js)
 print(len(rows), 'modeller;', sorted({r['license'] for r in rows}))
 for r in rows:
-    if (not r['source'] and r['license'] != 'Tripo AI') or not r['author']: print('  SAKNAS:', r['file'], r['title'], r['author'], r['source'])  # egna AI-modeller finns inte på nätet
+    if (not r['source'] and r['license'] != 'Rokkikraft') or not r['author']: print('  SAKNAS:', r['file'], r['title'], r['author'], r['source'])  # egna AI-modeller finns inte på nätet

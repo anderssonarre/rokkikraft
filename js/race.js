@@ -2101,7 +2101,7 @@ export class Race {
         pMat[1] * lx + pMat[5] * ly + pMat[9] * lz + pMat[13],
         pMat[2] * lx + pMat[6] * ly + pMat[10] * lz + pMat[14],
       ];
-      eye = transformPt(-0.62 + vibX, 1.06 + vibY, 0.02 + vibZ);
+      eye = transformPt(-0.64 + vibX, 1.12 + vibY, 0.12 + vibZ);   // bredvid förarstolens huvudstöd, inte bakom det
       at = transformPt(8.0, 0.25 + vibY * 1.4, -0.08 + p.steer * 0.85 + driftLook * 5.0);
       up = [pMat[4], pMat[5], pMat[6]];
       fov = clamp(1.28 + this.camGx * 0.002, 1.25, 1.32);

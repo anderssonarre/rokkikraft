@@ -1,5 +1,5 @@
 # Gör en spelbil av en Tripo AI-modell (en enda tät mesh, ofta flera miljoner trianglar, med EXT_meshopt_compression):
-#   gcc -O3 -o /tmp/meshopt_dec tools/kupe/meshopt_dec.c -lm && gcc -O3 -o /tmp/qem tools/modeller/qem.c -lm
+#   gcc -O3 -o /tmp/meshopt_dec tools/modeller/meshopt_dec.c -lm && gcc -O3 -o /tmp/qem tools/modeller/qem.c -lm
 #   python3 -B tools/modeller/tripo_bil.py <modell.glb> <ut.glb> <längd i meter> [jobb.json]
 # 1. modellen läggs med +X framåt, marken vid y = 0 och skalas till bilens riktiga längd
 # 2. hjulen hittas där däcken står på marken; däck och fälg lyfts ut till noderna wheel_fl … (spelet byter dem mot sina egna)
@@ -12,8 +12,8 @@ import numpy as np, cv2
 from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'kupe'))
-import inredning as INR                                   # avkodaren för EXT_meshopt_compression
+sys.path.insert(0, HERE)
+import meshopt as INR                                     # avkodaren för EXT_meshopt_compression
 QEM = os.environ.get('QEM', '/tmp/qem')
 ATLAS = int(os.environ.get('ATLAS', 2048)); TARGET = int(os.environ.get('TARGET', 50000)); PAD = 4
 
