@@ -6,7 +6,7 @@ import { Glare, Windshield, windify, gust, SUN_Y, WIND_U } from './weatherfx.js'
 import { hash, mulberry } from './gl.js';
 import { buildGloves, buildForearm, poseArms, trimDriverArms, ELBOW_GLB, ELBOW_SIMPLE } from './gloves.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, applyLook, lookMaterial, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
 const T = () => window.THREE;
@@ -94,7 +94,7 @@ const BP = {
   mondeo_j11: { L: 4.73, W: 1.81, H: 1.42, wb: 2.754, fo: 0.97, belt: 1.00, hoodF: 0.78, ws: 1.50, rf: 2.26, rr: 3.62, cb: 4.08 },
   sunny: { L: 4.48, W: 1.72, H: 1.42, wb: 2.56, fo: 0.92, belt: 0.95, hoodF: 0.74, ws: 1.40, rf: 2.10, rr: 3.42, cb: 3.87 },
   mazda3: { L: 4.42, W: 1.755, H: 1.465, wb: 2.64, fo: 0.94, belt: 0.98, hoodF: 0.76, ws: 1.36, rf: 2.10, rr: 3.66, cb: 4.26 },
-  kadett: { L: 4.11, W: 1.71, H: 1.43, wb: 2.606, fo: 0.82, belt: 0.92, hoodF: 0.72, ws: 1.25, rf: 1.96, rr: 3.55, cb: 4.00 },
+  kadett: { L: 4.0, W: 1.66, H: 1.43, wb: 2.606, fo: 0.82, belt: 0.92, hoodF: 0.72, ws: 1.25, rf: 1.96, rr: 3.55, cb: 4.00 },
   civic: { L: 4.71, W: 1.76, H: 1.43, wb: 2.665, fo: 0.98, belt: 0.92, hoodF: 0.78, ws: 1.42, rf: 2.10, rr: 4.46, cb: 4.62 },
   volvo_j22: { L: 4.71, W: 1.76, H: 1.43, wb: 2.665, fo: 0.98, belt: 0.92, hoodF: 0.78, ws: 1.42, rf: 2.10, rr: 4.46, cb: 4.62 },
   v940: { L: 4.79, W: 1.71, H: 1.45, wb: 2.64, fo: 0.99, belt: 0.88, hoodF: 0.82, ws: 1.50, rf: 2.15, rr: 4.56, cb: 4.70 },
@@ -138,6 +138,18 @@ const BP = {
   bmw_e30: { L: 4.345, W: 1.68, H: 1.37, wb: 2.565, fo: 0.82, belt: 0.86, hoodF: 0.72, ws: 1.40, rf: 2.05, rr: 3.25, cb: 3.70 },
   bmw_e90: { L: 4.52, W: 1.817, H: 1.421, wb: 2.76, fo: 0.82, belt: 0.98, hoodF: 0.72, ws: 1.50, rf: 2.25, rr: 3.62, cb: 4.05 },
 };
+// Arvids Tripo-bilar och bussen: formen (som syns innan 3D-modellen har laddats) lånas från en liknande bil och sträcks till
+// fordonets riktiga längd (L) och bredd (W); H skalar också höjden (bussen)
+for (const [id, base, L, W, H] of [['mazda3_v365', 'mazda3', 4.42, 1.76], ['passat_v65', 'passat_vetari', 4.67, 1.74], ['volvo_v215', 'volvo_j22', 4.71, 1.80],
+  ['golf_243', 'mazda3', 4.02, 1.70], ['passat_manda', 'passat_variant', 4.68, 1.74], ['ka_kaj', 'ka', 3.62, 1.64], ['passat_k165', 'passat_variant', 4.68, 1.74],
+  ['sierra_215', 'sierra', 4.43, 1.70], ['omega_163', 'v940', 4.82, 1.79], ['passat_ruinen', 'passat_variant', 4.68, 1.74], ['volvo740_s233', 'volvo_v8_super', 4.79, 1.75],
+  ['flixbus', 'v940', 12.1, 3.1, 3.9], ['mazda626_vit', 'mazda626_gd', 4.50, 1.69], ['mazda626_coupe', 'mazda626_gd', 4.50, 1.69], ['primera_p11', 'sunny', 4.52, 1.715],
+  ['primera_hatch', 'sunny', 4.43, 1.715],
+  ['audi_a6_v8', 'v940', 4.933, 1.855]]) {
+  const b = BP[base], k = L / b.L, h = H ? H / b.H : 1;
+  BP[id] = { ...b, L, W, wb: b.wb * k, fo: b.fo * k, ws: b.ws * k, rf: b.rf * k, rr: b.rr * k, cb: b.cb * k, H: b.H * h, belt: b.belt * h, hoodF: b.hoodF * h };
+  STYLE[id] = { ...STYLE[base], L, H: (STYLE[base].H || b.H) * h };
+}
 function carStyle(model, body) {
   const b = STYLE[model] || { L: body === 'wagon' ? 4.5 : body === 'sedan' ? 4.3 : 3.95, H: 1.39, nose: 'wedge', lights: 'rect', grille: 'slot', tails: 'wide', tailT: body === 'wagon' ? 'wagon' : body === 'sedan' ? 'notch' : 'hatch', deck: 0.75 };
   const st = { W: 1.68, round: 0.22, deck: 0.75, belt: 0.92, ...b };
@@ -151,49 +163,6 @@ function roundShape(pts, r) { const THREE = T(), s = new THREE.Shape(), n = pts.
   for (let i = 0; i < n; i++) { const p = pts[i], prev = pts[(i - 1 + n) % n], next = pts[(i + 1) % n], a = at(p, prev, r), b = at(p, next, r);
     if (i === 0) s.moveTo(a[0], a[1]); else s.lineTo(a[0], a[1]); s.quadraticCurveTo(p[0], p[1], b[0], b[1]); }
   s.closePath(); return s; }
-// Alkovhusbil (byggd i koden, ersätter den skannade husbilen): vit kaross med alkov över hytten, ränder, fönster, dörr och hjul.
-// Längsta axeln längs x, fronten mot +x, hjulen på y = 0.
-export function camperScene() { const THREE = T(), G = new THREE.Group(), W = 2.3, Wc = 2.06;
-  const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05, ...o });
-  const white = M(0xf1f1ec), cream = M(0xe4e2da), glass = M(0x141b24, { roughness: 0.12, metalness: 0.35, side: THREE.DoubleSide }), dark = M(0x26292d, { roughness: 0.8 }), grey = M(0x8d939a, { roughness: 0.4, metalness: 0.5 });
-  const blue = M(0x1d4f91, { side: THREE.DoubleSide }), red = M(0xc8282b, { side: THREE.DoubleSide }), tyre = M(0x121314, { roughness: 0.95 }), lamp = M(0xdfe9f2, { roughness: 0.1, metalness: 0.6, emissive: 0x30363c }), tail = M(0x9a1410, { emissive: 0x200404 });
-  const ext = (pts, w, m, r = 0.12, bv = 0.06) => { const g = new THREE.ExtrudeGeometry(roundShape(pts, r), { depth: w - bv * 2, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, -(w - bv * 2) / 2); const o = new THREE.Mesh(g, m); G.add(o); return o; };
-  const box = (x, y, z, sx, sy, sz, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); G.add(o); return o; };
-  const pane = (pts, z, m) => { for (const sg of [1, -1]) { const o = new THREE.Mesh(new THREE.ShapeGeometry(roundShape(pts, 0.07)), m); o.position.z = sg * z; G.add(o); } };
-  // bodelen med alkoven över hytten
-  ext([[-3.45, 0.52], [-3.47, 2.98], [1.9, 2.99], [2.42, 2.74], [2.36, 2.33], [1.05, 2.22], [0.92, 0.52]], W, white, 0.16);
-  // hytten (smalare): vindruta, motorhuv och stötfångare
-  ext([[0.7, 0.42], [0.72, 2.24], [1.26, 2.24], [2.24, 1.32], [3.02, 1.1], [3.46, 0.98], [3.5, 0.46]], Wc, cream, 0.1, 0.05);
-  // vindrutan längs lutningen
-  { const a = [1.3, 2.18], b = [2.2, 1.36], hz = Wc / 2 - 0.12, n = [b[1] - a[1], -(b[0] - a[0])], L = Math.hypot(n[0], n[1]), o = 0.066 / L; // utanför avfasningen (bevelSize 0,05)
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a[0] - n[0] * o, a[1] - n[1] * o, -hz, b[0] - n[0] * o, b[1] - n[1] * o, -hz, b[0] - n[0] * o, b[1] - n[1] * o, hz, a[0] - n[0] * o, a[1] - n[1] * o, hz], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); G.add(new THREE.Mesh(g, glass)); }
-  // fönster: hyttens sidorutor, bodelens fönster och alkovens fönster
-  pane([[1.0, 1.36], [1.0, 2.06], [1.28, 2.08], [2.02, 1.4]], Wc / 2 + 0.006, glass);
-  pane([[-2.95, 1.38], [-2.95, 1.98], [-2.0, 1.98], [-2.0, 1.38]], W / 2 + 0.008, glass);
-  pane([[-0.95, 1.36], [-0.95, 2.0], [0.35, 2.0], [0.35, 1.36]], W / 2 + 0.008, glass);
-  pane([[1.35, 2.46], [1.35, 2.78], [2.0, 2.78], [2.0, 2.46]], W / 2 + 0.008, glass);
-  // ränder längs sidorna och en mörk list nertill
-  pane([[-3.42, 1.0], [-3.42, 1.2], [0.95, 1.2], [0.95, 1.0]], W / 2 + 0.01, blue);
-  pane([[-3.42, 1.24], [-3.42, 1.3], [0.95, 1.3], [0.95, 1.24]], W / 2 + 0.01, red);
-  pane([[1.6, 2.36], [1.6, 2.42], [2.3, 2.42], [2.3, 2.36]], W / 2 + 0.01, red);
-  pane([[-3.44, 0.54], [-3.44, 0.66], [0.9, 0.66], [0.9, 0.54]], W / 2 + 0.009, dark);
-  // dörren med ett litet fönster (höger sida)
-  { const d = new THREE.Mesh(new THREE.ShapeGeometry(roundShape([[-1.85, 0.6], [-1.85, 2.3], [-1.22, 2.3], [-1.22, 0.6]], 0.06)), cream); d.position.z = W / 2 + 0.012; G.add(d);
-    const w = new THREE.Mesh(new THREE.ShapeGeometry(roundShape([[-1.74, 1.65], [-1.74, 2.15], [-1.33, 2.15], [-1.33, 1.65]], 0.05)), glass); w.position.z = W / 2 + 0.016; G.add(w);
-    box(-1.3, 1.45, W / 2 + 0.03, 0.05, 0.14, 0.03, grey); box(-1.53, 0.42, W / 2 + 0.22, 0.6, 0.06, 0.34, grey); }
-  // front: grill, strålkastare, stötfångare och backspeglar
-  box(3.55, 0.8, 0, 0.04, 0.22, 1.1, dark); for (const z of [-0.74, 0.74]) { box(3.545, 0.86, z, 0.05, 0.2, 0.42, dark); box(3.565, 0.86, z, 0.03, 0.13, 0.34, lamp); }
-  box(3.55, 0.52, 0, 0.12, 0.2, Wc - 0.02, dark); for (const z of [-1.18, 1.18]) box(2.05, 1.62, z, 0.08, 0.3, 0.2, dark);
-  // bak: bakljus och stege; tak: takfönster och luftkonditionering
-  for (const z of [-0.98, 0.98]) box(-3.54, 0.95, z, 0.05, 0.5, 0.16, tail); box(-3.55, 0.56, 0, 0.1, 0.12, W - 0.1, dark);
-  for (let k = 0; k < 6; k++) box(-3.56, 1.0 + k * 0.33, 0.62, 0.03, 0.03, 0.42, grey); for (const z of [0.42, 0.82]) box(-3.57, 1.85, z, 0.03, 1.9, 0.03, grey);
-  box(-1.2, 3.06, 0, 0.9, 0.12, 0.9, M(0xd8dde2, { roughness: 0.25, metalness: 0.2 })); box(0.6, 3.12, 0, 0.95, 0.26, 0.75, white);
-  // hjulen (dubbla bak)
-  for (const [x, zz] of [[2.48, Wc / 2 - 0.12], [-1.35, W / 2 - 0.14]]) for (const sg of [1, -1]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.24, 20), tyre); t.rotation.x = Math.PI / 2; t.position.set(x, 0.37, sg * zz); G.add(t);
-    const h = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 16), grey); h.rotation.x = Math.PI / 2; h.position.set(x, 0.37, sg * (zz + 0.125)); G.add(h); }
-  box(0.55, 0.3, 0, 5.2, 0.2, 1.5, dark); // chassi
-  G.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return G; }
 // Nascar-nät (verkko): svarta remmar i rutnät, genomskinligt mellan
 let _netMat = null;
 function netMat() { const THREE = T(); if (_netMat) return _netMat;
@@ -342,7 +311,7 @@ export class View3 {
       this.precip = new THREE.Points(g, new THREE.PointsMaterial({ color: wx === 'sno' ? 0xffffff : 0xb2c2d4, size: wx === 'sno' ? 0.13 : 0.065, transparent: true, opacity: wx === 'sno' ? 0.9 : 0.58, depthWrite: false }));
       this.precip.frustumCulled = false; S.add(this.precip); this.precipV = wx === 'sno' ? 1.8 : 16.5;
     }
-    const sc = sun.shadow.camera, sr = P.shadowR; sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 440; sun.shadow.mapSize.set(P.smap || 512, P.smap || 512); sun.shadow.radius = wp.sRad; sun.shadow.bias = -0.00045; sun.shadow.normalBias = 0.032;
+    const sc = sun.shadow.camera, sr = P.shadowR; sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 440; sun.shadow.mapSize.set(P.smap || 512, P.smap || 512); sun.shadow.radius = wp.sRad; sun.shadow.bias = -0.00045; sun.shadow.normalBias = 0.032; sc.layers.enable(1); /* lager 1: skuggan av spelarens bil i full detalj (den lätta modellen) */
     S.add(sun); S.add(sun.target);
     this.flags = [];
     this.buildTerrain(); this.buildTrack(); this.buildForest(); this.buildProps(); this.buildDetails(); this.buildGrass(); this.buildClouds(); if (trk.exit) { this.clearExit(); this.buildExit(); } this.marks = new TrackMarks(S, P.marks, w);
@@ -857,7 +826,7 @@ export class View3 {
   // bil i heatet en parkerad tävlingsbil. info[i] = { color: [r,g,b], car: bilen i heatet har den här platsen }
   buildPits(info = []) { const ex = this.trk.exit; if (!ex?.field || this.pitsBuilt) return; this.pitsBuilt = true; const THREE = T(), S = this.scene, F = ex.field, SL = ex.slots, N = SL.length;
     const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; S.add(m); return m; };
-    // rallybilarna som står kvar på platserna (de som inte kör i heatet); husbilen/bussen och tälten kommer från modellerna (pitProps)
+    // rallybilarna som står kvar på platserna (de som inte kör i heatet); bussen och tälten kommer från modellerna (pitProps)
     const body = mk(new THREE.BoxGeometry(4.2, 0.75, 1.72), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), cab = mk(new THREE.BoxGeometry(2.1, 0.62, 1.5), new THREE.MeshLambertMaterial({ color: 0x2a3138 }), N);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
     const rnd = mulberry(hash(this.trk.id + 'pits')), pal = [[0.85, 0.16, 0.12], [0.1, 0.35, 0.8], [0.95, 0.75, 0.1], [0.1, 0.6, 0.3], [0.9, 0.45, 0.1], [0.55, 0.2, 0.7], [0.15, 0.15, 0.17], [0.92, 0.92, 0.9], [0.2, 0.7, 0.85]];
@@ -868,11 +837,10 @@ export class View3 {
     for (const m of [body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     this.pitProps(F, ex);
   }
-  // varje teamplats: ett tält som rallybilen kör in under (rakt in med nosen först), husbilen/bussen bakom tältet och ibland ett tält till
-  // bredvid (manifest.pitProps + alkovhusbilen som byggs i koden). Skärmtältet får sina väggar bortplockade så att bilen kommer in,
+  // varje teamplats: ett tält som rallybilen kör in under (rakt in med nosen först), en buss bakom tältet (den svarta eller den
+  // orange, slumpvis) och ibland ett tält till bredvid (manifest.pitProps). Skärmtältet får sina väggar bortplockade så att bilen kommer in,
   // och de tre små tälten i "tents_small" delas upp i tre egna tält (två likadana efter varandra räcker för en bil).
   pitProps(F, ex) { const S0 = this.scene; pitPropScenes().then(P0 => { if (this.scene !== S0) return; const THREE = T(), S = this.scene, trk = this.trk, P = { ...(P0 || {}) };
-    if (!P.camper_alkov) P.camper_alkov = { def: { kind: 'vehicle', scale: 1, name: 'Alkovhusbil' }, scene: camperScene() };
     const prep = k => { const it = P[k]; if (!it) return null; if (it.parts) return it; const sc = it.scene; sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3())
       , s = it.def.scale || 1, rot = sz.z > sz.x ? Math.PI / 2 : 0;
       // normalisering: centrera, ställ på marken, längsta axeln längs x, skala till riktig storlek
@@ -899,7 +867,7 @@ export class View3 {
       for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
         list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; S.add(im); } };
     const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry }); };
-    const veh = ['camper_van', 'bus_city', 'camper_alkov', 'bus_city', 'camper_alkov'].map(prep).filter(Boolean), crews = ['crew0', 'crew1', 'crew2'].map(k => D[k]).filter(Boolean);
+    const veh = ['bus_black', 'bus_orange'].map(prep).filter(Boolean), crews = ['crew0', 'crew1', 'crew2'].map(k => D[k]).filter(Boolean);
     // tältet över bilens plats: skärmtältet (6 × 3 m), två likadana små tält eller två paviljonger efter varandra
     const ports = [];
     if (D.port_display) ports.push(sl => { add(D.port_display, sl.port.x, sl.port.z, sl.port.h); return 1; });
@@ -1140,7 +1108,7 @@ export class View3 {
     rollP.add(bodyG); liftG.add(rollP); G.add(liftG);
     G.userData.bodyG = bodyG; G.userData.chassis = bodyG; G.userData.rollP = rollP; G.userData.liftG = liftG; G.userData.halfW = W / 2;
     G.userData.halfL = L / 2; G.userData.halfW = W / 2; this.scene.add(G); this.cars.push(G);
-    if (opt.model && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.model, paint).catch(() => { }); // riktig 3D-modell (GLB) om det finns en
+    if (opt.model && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.model, paint, { full: !!opt.full, shadowProxy: true }).then(ok => ok && opt.liv && this.r ? applyLook(G, opt.model, { renderer: this.r, liv: opt.liv, paint }) : 0).catch(() => { }); // riktig 3D-modell (GLB) om det finns en; spelarens bil i full detalj
     return G; }
   // Synliga skador: bucklar in lackerade delar (deterministiskt per bil) och gör lacken mattare/repig
   // Skador på karossen: riktiga bucklor där smällarna träffade (dents från fysiken) + lätt allmän tilltryckning och matt/smutsig lack
@@ -1388,22 +1356,57 @@ export class View3 {
         for (let k = 0; k < gi.length; k++) { v.fromArray(P, gi[k] * 3).applyMatrix4(C); v.toArray(pos, k * 3); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
         for (let k = 0; k < gi.length; k++) { uv[k * 2] = (pos[k * 3 + 2] - z0) / (z1 - z0); uv[k * 2 + 1] = (pos[k * 3 + 1] - y0) / (y1 - y0); }
         const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); wg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); wg.computeVertexNormals();
+        // rutans fot (lägsta delen av glaset) – där förarvyns motorhuv börjar (cockpitFront)
+        let bx = 0, by = 1e9; for (let k = 0; k < gi.length; k++) if (pos[k * 3 + 1] < by) { by = pos[k * 3 + 1]; bx = pos[k * 3]; } this.cabinGH = { belt: by, wsBase: [bx, by] };
         const ws = this.cockWs; ws.geometry = wg; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.updateMatrix(); ws.frustumCulled = false; }
       else if (this.cockWs) this.cockWs.visible = false;
       this.cock.add(cab); this.cock.add(whl); this.cabinOn = true;
     }).catch(e => console.warn('Kupén kunde inte byggas:', e));
   }
 
-  // Förarvyn i en bilmodell: kupén får en motorhuv med bilmodellens mått (längd, lutning, välvning och bredd, som ModelLoader
-  // har mätt upp ur modellen: cockFit.hood) i stället för kupéns egen huv. Bilar där måtten inte hittas behåller kupéns huv.
+  // Förarvyn: kupen.glb har ingen front, så kupén får en motorhuv. Bilar med egen Tripo-modell (livery) får en kopia av
+  // modellens egen front (huven och skärmarna framför rutan, med modellens egen textur) – andra bilar en slät huv med
+  // bilmodellens mått i bilens lackfärg (cockFit.hood, som i den första kupén). Ingen huv om måtten inte hittas.
   cockpitFront(G, on) {
-    if (this.cabinOn) return; // kupen.glb har en egen front
-    const fit = on && G?.userData?.glb ? G.userData.cockFit : null, h = fit?.hood || null;
-    if (this._cfHood !== h) { this._cfHood = h; if (this.cabinHood) { this.cabinHood.parent?.remove(this.cabinHood); this.cabinHood.geometry.dispose(); this.cabinHood.material.dispose(); this.cabinHood = null; } }
-    if (h && !this.cabinHood && this.cabinG) { this.cabinHood = this.buildHood(h); this.cabinG.add(this.cabinHood); }
-    if (this.cabinG) for (const m of this.cabinG.children) if (m.userData.node === 'hood') m.visible = !this.cabinHood || m.userData.mat === 'black'; // torkarna står kvar
+    const U = G?.userData, holder = U?.glb && this.cabinG ? U.glb : null, key = holder ? holder.uuid + '|' + (U.lookKey || '') : null;
+    if (on && this._cfKey !== key) { this._cfKey = key; // byggs när förarvyn används första gången (och om modellen eller dekoren byts), sedan bara visas/döljs den
+      if (this.cabinHood) { this.cabinHood.parent?.remove(this.cabinHood); this.cabinHood.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.userData.ownMat) m.material.dispose(); } }); this.cabinHood = null; }
+      if (holder) { try { this.cabinHood = U.livery ? this.copyHood(G) : (U.cockFit?.hood ? this.buildHood(U.cockFit.hood, U) : null); } catch (e) { console.warn('Motorhuven kunde inte byggas:', e); }
+        if (this.cabinHood) this.cabinG.add(this.cabinHood); } }
+    if (this.cabinHood) this.cabinHood.visible = !!on && this._cfKey === key;
   }
-  buildHood(h) {
+
+  // kopia av bilmodellens front i bilens koordinater (x fram, y upp, z höger = kupéns): trianglarna framför rutans fot och
+  // ungefär i huvens höjd (inte rutan, stolparna eller backspeglarna, inte stötfångarens underkant)
+  copyHood(G) {
+    const THREE = T(), ws = this.cabinGH?.wsBase || [0.62, 0.80], x0 = ws[0] - 0.04, yTop = ws[1] + 0.07, yLow = ws[1] - 0.55, out = new THREE.Group();
+    G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), toH = new THREE.Matrix4().copy(G.userData.glb.matrixWorld).invert().multiply(G.matrixWorld);
+    G.userData.glb.traverse(m => {
+      if (!m.isMesh || !m.visible || !m.geometry?.attributes?.position) return;
+      const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), g = m.geometry, P = g.attributes.position, n = P.count, Q = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); Q[i * 3] = v.x; Q[i * 3 + 1] = v.y; Q[i * 3 + 2] = v.z; }
+      const I = g.index ? g.index.array : null, nt = (I ? I.length : n) / 3, keep = [];
+      for (let t = 0; t < nt; t++) { const a = I ? I[t * 3] : t * 3, b = I ? I[t * 3 + 1] : t * 3 + 1, c = I ? I[t * 3 + 2] : t * 3 + 2;
+        const x = (Q[a * 3] + Q[b * 3] + Q[c * 3]) / 3, y = (Q[a * 3 + 1] + Q[b * 3 + 1] + Q[c * 3 + 1]) / 3, z = (Q[a * 3 + 2] + Q[b * 3 + 2] + Q[c * 3 + 2]) / 3;
+        if (x > x0 && y < yTop && y > yLow && Math.abs(z) < 1.1) keep.push(a, b, c); }
+      if (!keep.length) return;
+      const map = new Int32Array(n).fill(-1); let k = 0; for (const i of keep) if (map[i] < 0) map[i] = k++;
+      const ng = new THREE.BufferGeometry(), pos = new Float32Array(k * 3);
+      for (let i = 0; i < n; i++) if (map[i] >= 0) { pos[map[i] * 3] = Q[i * 3]; pos[map[i] * 3 + 1] = Q[i * 3 + 1]; pos[map[i] * 3 + 2] = Q[i * 3 + 2]; }
+      ng.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const nm = new THREE.Matrix3().getNormalMatrix(M);
+      for (const [name, att] of Object.entries(g.attributes)) { if (name === 'position') continue; const isz = att.itemSize, arr = new Float32Array(k * isz);
+        for (let i = 0; i < n; i++) if (map[i] >= 0) for (let j = 0; j < isz; j++) arr[map[i] * isz + j] = j === 0 ? att.getX(i) : j === 1 ? att.getY(i) : j === 2 ? att.getZ(i) : att.getW(i);
+        if (name === 'normal') { for (let i = 0; i < k; i++) { v.fromArray(arr, i * 3).applyMatrix3(nm).normalize(); v.toArray(arr, i * 3); } }
+        ng.setAttribute(name, new THREE.BufferAttribute(arr, isz, att.normalized && name !== 'normal' ? false : false)); }
+      // normaliserade heltal (Tripos UV) är redan omräknade av getX/getY ovan om attributet är normaliserat
+      for (const name of ['uv', 'uv2']) { const att = g.attributes[name]; if (att?.normalized) { const arr = ng.attributes[name].array, sc = att.array instanceof Uint16Array ? 65535 : att.array instanceof Int16Array ? 32767 : att.array instanceof Uint8Array ? 255 : att.array instanceof Int8Array ? 127 : 1; for (let i = 0; i < arr.length; i++) arr[i] /= sc; } }
+      ng.setIndex(new THREE.BufferAttribute(Uint32Array.from(keep, i => map[i]), 1));
+      const base = m.userData.livOrig || m.material, hm = new THREE.Mesh(ng, G.userData.look ? lookMaterial(G.userData, base, toH) : base); hm.frustumCulled = false; hm.userData.ownMat = !!G.userData.look; out.add(hm);
+    });
+    out.userData.node = 'carHood'; return out.children.length ? out : null;
+  }
+  buildHood(h, U) {
     const THREE = T(), gh = this.cabinGH || { belt: 0.80, wsBase: [0.62, 0.80] }, x0 = gh.wsBase[0] - 0.02, NX = 16, NZ = 25, pos = [], idx = [];
     const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     const y = (u, zz) => gh.belt - 0.004 - h.drop * Math.pow(u, 1.4) + h.crown * (1 - zz * zz) + 0.018 * Math.pow(zz, 8) - 0.04 * ss(0.88, 1, u);
@@ -1416,8 +1419,9 @@ export class View3 {
     for (const [s, off] of [[0, top + NZ], [NZ - 1, top + NZ + NX]]) for (let i = 0; i < NX - 1; i++) { const a = i * NZ + s, b = off + i; idx.push(a, b, b + 1, a, b + 1, a + NZ); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     // lackad plåt: lackfärgen som kupéns karossdelar, med lite glans (huven speglar himlen)
-    const m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: this.cabinPaintMat ? this.cabinPaintMat.color.clone() : new THREE.Color(0x888888), shininess: 40, specular: new THREE.Color(0x3a3a3a), side: THREE.DoubleSide }));
-    m.frustumCulled = false; m.userData.node = 'carHood'; return m;
+    const pc = U?.paintMat?.color || this.cabinPaintMat?.color, m = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ color: pc ? pc.clone() : new THREE.Color(0x888888), shininess: 40, specular: new THREE.Color(0x3a3a3a), side: THREE.DoubleSide }));
+    if (U?.look && U.glb?.parent) { const toH = new THREE.Matrix4().copy(U.glb.matrixWorld).invert().multiply(U.glb.parent.matrixWorld), lm = lookMaterial(U, m.material, toH, true); m.material.dispose(); m.material = lm; }
+    m.frustumCulled = false; m.userData.node = 'carHood'; m.userData.ownMat = true; return m;
   }
 
   // Kupéns delar på plats: oc = [i-bil-kupé, ratt, doftgran, förarvy] (kolumnvisa matriser eller null). gq = mätarvärden (frivilligt).
@@ -1693,7 +1697,7 @@ export class Showroom {
     const G = View3.prototype.addCar.call(holder, o.body, o.paint, { model: o.model, num: o.num, bw: o.bw, bars: o.bars, mirrors: o.mirrors, glb: false }); G.userData.bodyBase = 0;
     // karosskador från senaste loppen syns tills spelaren riktar plåtarna i garaget
     const dent = () => { if ((o.dmg || 0) > 0.5 || o.dents?.length) View3.prototype.damageCar.call(this, G, o.dmg || 0, o.dents || [], 1); };
-    applyVehicleModel(G, o.model, o.paint).then(ok => { if (ok) { G.traverse(m => { if (m.isMesh) m.castShadow = true; }); dent(); } }).catch(() => { });
+    applyVehicleModel(G, o.model, o.paint, { full: true }).then(async ok => { if (ok) { G.traverse(m => { if (m.isMesh) m.castShadow = true; }); dent(); if (o.liv && this.car === G) await applyLook(G, o.model, { renderer: this.r, liv: o.liv, paint: o.paint }); } }).catch(() => { });
     G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
     for (const w of G.userData.wheels) w.wh.rotation.z = 0;
     dent();

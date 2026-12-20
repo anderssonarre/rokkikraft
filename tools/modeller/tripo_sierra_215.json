@@ -1,0 +1,28 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: riesan.glb (Arvid Andersson, gjord med Tripo AI) → models/sierra_215_full.glb och models/sierra_215.glb, längd 4.43 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "riesan.glb",
+  "length": 4.43,
+  "wheel_r": 0.32,
+  "extras": {
+    "title": "Ford Sierra (Riesan) (riesan.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i fronten",
+      "lo": [
+        1.615,
+        0.67,
+        -0.075
+      ],
+      "hi": [
+        2.415,
+        0.73,
+        0.09
+      ]
+    }
+  ]
+}

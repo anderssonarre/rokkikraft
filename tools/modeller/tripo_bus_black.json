@@ -1,0 +1,118 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: svarta_bussn.glb (Arvid Andersson, gjord med Tripo AI) → models/bus_black_full.glb och models/bus_black.glb, längd 13.0 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "svarta_bussn.glb",
+  "length": 13.0,
+  "wheel_r": 0.55,
+  "extras": {
+    "title": "Svart buss (svarta_bussn.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "modellnamnet fram",
+      "lo": [
+        5.9,
+        1.02,
+        -0.21
+      ],
+      "hi": [
+        6.7,
+        1.13,
+        0.26
+      ]
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        5.9,
+        0.415,
+        -0.26
+      ],
+      "hi": [
+        6.7,
+        0.575,
+        0.3
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "stort märke bak",
+      "lo": [
+        -6.7,
+        2.03,
+        -0.68
+      ],
+      "hi": [
+        -5.9,
+        2.59,
+        0.64
+      ]
+    },
+    {
+      "what": "text under märket bak",
+      "lo": [
+        -6.7,
+        1.74,
+        -1.13
+      ],
+      "hi": [
+        -5.9,
+        1.98,
+        1.13
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -6.7,
+        0.98,
+        -0.32
+      ],
+      "hi": [
+        -5.9,
+        1.13,
+        0.265
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "modellnamnet fram till höger",
+      "lo": [
+        4.44,
+        1.82,
+        1.0
+      ],
+      "hi": [
+        4.74,
+        1.94,
+        2.0
+      ],
+      "whites": 110
+    },
+    {
+      "what": "modellnamnet fram till vänster",
+      "lo": [
+        4.44,
+        1.82,
+        -2.0
+      ],
+      "hi": [
+        4.74,
+        1.94,
+        -1.0
+      ],
+      "whites": 110
+    }
+  ]
+}

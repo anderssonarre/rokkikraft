@@ -1,0 +1,161 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "14_1.glb",
+ "length": 3.68,
+ "wheel_r": 0.285,
+ "extras": {
+  "title": "Toyota Starlet KP60 (14_1.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "märkesnamnet vänster sida",
+   "lo": [
+    -0.99,
+    0.76,
+    -1.2
+   ],
+   "hi": [
+    -0.49,
+    0.855,
+    -0.5
+   ],
+   "grow": 0.01,
+   "like": [
+    176,
+    144,
+    64
+   ],
+   "near": 55
+  },
+  {
+   "what": "modelltext vänster sida",
+   "lo": [
+    -0.83,
+    0.6,
+    -1.2
+   ],
+   "hi": [
+    -0.49,
+    0.76,
+    -0.5
+   ],
+   "grow": 0.01,
+   "like": [
+    176,
+    144,
+    64
+   ],
+   "near": 55
+  },
+  {
+   "what": "märkesnamnet höger sida",
+   "lo": [
+    -0.99,
+    0.76,
+    0.5
+   ],
+   "hi": [
+    -0.49,
+    0.855,
+    1.2
+   ],
+   "grow": 0.01,
+   "like": [
+    176,
+    144,
+    64
+   ],
+   "near": 55
+  },
+  {
+   "what": "modelltext höger sida",
+   "lo": [
+    -0.83,
+    0.6,
+    0.5
+   ],
+   "hi": [
+    -0.49,
+    0.76,
+    1.2
+   ],
+   "grow": 0.01,
+   "like": [
+    176,
+    144,
+    64
+   ],
+   "near": 55
+  },
+  {
+   "what": "text på motorhuven",
+   "lo": [
+    0.6,
+    0.83,
+    -0.55
+   ],
+   "hi": [
+    1.7,
+    0.9,
+    0.55
+   ],
+   "whites": 130
+  },
+  {
+   "what": "märket i fronten",
+   "lo": [
+    1.24,
+    0.5,
+    -0.06
+   ],
+   "hi": [
+    2.04,
+    0.545,
+    0.06
+   ]
+  },
+  {
+   "what": "modellnamnet bak",
+   "lo": [
+    -2.04,
+    0.79,
+    0.47
+   ],
+   "hi": [
+    -1.24,
+    0.83,
+    0.645
+   ]
+  },
+  {
+   "what": "märket bak höger",
+   "lo": [
+    -2.04,
+    0.79,
+    -0.63
+   ],
+   "hi": [
+    -1.24,
+    0.83,
+    -0.545
+   ]
+  },
+  {
+   "what": "märket bak",
+   "lo": [
+    -2.04,
+    0.8,
+    -0.02
+   ],
+   "hi": [
+    -1.24,
+    0.84,
+    0.03
+   ]
+  }
+ ]
+}

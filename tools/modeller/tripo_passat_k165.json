@@ -1,0 +1,76 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: panssari.glb (Arvid Andersson, gjord med Tripo AI) → models/passat_k165_full.glb och models/passat_k165.glb, längd 4.68 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "panssari.glb",
+  "length": 4.68,
+  "wheel_r": 0.33,
+  "extras": {
+    "title": "VW Passat Variant (Panssari) (panssari.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.54,
+        0.93,
+        -0.055
+      ],
+      "hi": [
+        -1.74,
+        1.025,
+        0.045
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.54,
+        0.93,
+        -0.535
+      ],
+      "hi": [
+        -1.74,
+        0.975,
+        -0.34
+      ],
+      "whites": 110,
+      "grow": 0.012
+    },
+    {
+      "what": "motorbeteckningen bak",
+      "lo": [
+        -2.54,
+        0.945,
+        0.51
+      ],
+      "hi": [
+        -1.74,
+        0.975,
+        0.6
+      ],
+      "whites": 110,
+      "grow": 0.012
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.54,
+        0.74,
+        -0.245
+      ],
+      "hi": [
+        -1.74,
+        0.86,
+        0.245
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

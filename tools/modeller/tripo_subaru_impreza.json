@@ -1,0 +1,214 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "10_1.glb",
+ "length": 4.206,
+ "wheel_r": 0.32,
+ "extras": {
+  "title": "Subaru Impreza WRC (10_1.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "stjärnorna vänster sida",
+   "lo": [
+    -0.69,
+    0.46,
+    -1.2
+   ],
+   "hi": [
+    -0.22,
+    0.78,
+    -0.5
+   ],
+   "only": [
+    215,
+    210,
+    125
+   ],
+   "tol": 90,
+   "maxblob": 30000,
+   "like": [
+    40,
+    59,
+    96
+   ],
+   "near": 40,
+   "dil": 4,
+   "grow": 0.008
+  },
+  {
+   "what": "stjärnorna höger sida",
+   "lo": [
+    -0.69,
+    0.46,
+    0.5
+   ],
+   "hi": [
+    -0.22,
+    0.78,
+    1.2
+   ],
+   "only": [
+    215,
+    210,
+    125
+   ],
+   "tol": 90,
+   "maxblob": 30000,
+   "like": [
+    40,
+    59,
+    96
+   ],
+   "near": 40,
+   "dil": 4,
+   "grow": 0.008
+  },
+  {
+   "what": "märkesnamnet vänster sida",
+   "lo": [
+    -0.86,
+    0.38,
+    -1.2
+   ],
+   "hi": [
+    -0.44,
+    0.455,
+    -0.5
+   ],
+   "only": [
+    215,
+    210,
+    125
+   ],
+   "tol": 90,
+   "maxblob": 30000,
+   "like": [
+    40,
+    59,
+    96
+   ],
+   "near": 40,
+   "dil": 4,
+   "grow": 0.01
+  },
+  {
+   "what": "märkesnamnet höger sida",
+   "lo": [
+    -0.86,
+    0.38,
+    0.5
+   ],
+   "hi": [
+    -0.44,
+    0.455,
+    1.2
+   ],
+   "only": [
+    215,
+    210,
+    125
+   ],
+   "tol": 90,
+   "maxblob": 30000,
+   "like": [
+    40,
+    59,
+    96
+   ],
+   "near": 40,
+   "dil": 4,
+   "grow": 0.01
+  },
+  {
+   "what": "WRC-märket vänster dörr",
+   "lo": [
+    0.82,
+    0.64,
+    -1.2
+   ],
+   "hi": [
+    0.99,
+    0.74,
+    -0.5
+   ]
+  },
+  {
+   "what": "WRC-märket höger framskärm",
+   "lo": [
+    0.8,
+    0.57,
+    0.5
+   ],
+   "hi": [
+    1.0,
+    0.67,
+    1.2
+   ]
+  },
+  {
+   "what": "banderollen på vindrutan",
+   "lo": [
+    -0.2,
+    1.27,
+    -0.62
+   ],
+   "hi": [
+    1.4,
+    1.38,
+    0.62
+   ],
+   "whites": 130
+  },
+  {
+   "what": "stjärnorna och namnet på motorhuven",
+   "lo": [
+    1.1,
+    0.75,
+    -0.37
+   ],
+   "hi": [
+    2.4,
+    0.89,
+    0.37
+   ],
+   "only": [
+    215,
+    210,
+    140
+   ],
+   "tol": 100,
+   "dil": 4,
+   "near": 70
+  },
+  {
+   "what": "märket i grillen",
+   "lo": [
+    1.503,
+    0.63,
+    -0.05
+   ],
+   "hi": [
+    2.303,
+    0.69,
+    0.055
+   ]
+  },
+  {
+   "what": "text på stötfångaren",
+   "lo": [
+    1.503,
+    0.55,
+    -0.15
+   ],
+   "hi": [
+    2.303,
+    0.6,
+    0.17
+   ]
+  }
+ ]
+}

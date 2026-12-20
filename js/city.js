@@ -7,7 +7,7 @@ import { SURF } from './data.js';
 import { fmt } from './engine.js';
 import { View3 } from './view3.js';
 import { Controls } from './input.js';
-import { applyVehicleModel, poseModelWheels } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, applyLook, poseModelWheels } from '../graphics/assets/ModelLoader.js';
 import { tr } from './i18n.js';
 import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
 import { showLoading } from './loading.js';
@@ -101,7 +101,8 @@ export class City {
     const holder = { scene: S, cars: [] }; this.holder = holder;
     c.obj = View3.prototype.addCar.call(holder, this.cfg.body || 'sedan', this.cfg.paint, { model: this.cfg.model, num: this.cfg.num, bw: this.cfg.bw, bars: true, mirrors: false });
     c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
-    applyVehicleModel(c.obj, this.cfg.model, this.cfg.paint).then(ok => { if (ok) c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; }); }).catch(() => { });
+    applyVehicleModel(c.obj, this.cfg.model, this.cfg.paint, { full: true }).then(ok => { if (!ok) return; c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
+      if (this.cfg.liv) return applyLook(c.obj, this.cfg.model, { renderer: this.R, liv: this.cfg.liv, paint: this.cfg.paint }); }).catch(() => { });
     this.camH = c.h; this.camPos = null;
     // trafik och utmaningar
     this.initTraffic(holder);

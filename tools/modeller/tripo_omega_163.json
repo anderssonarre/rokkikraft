@@ -1,0 +1,55 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: omegan.glb (Arvid Andersson, gjord med Tripo AI) → models/omega_163_full.glb och models/omega_163.glb, längd 4.82 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "omegan.glb",
+  "length": 4.82,
+  "wheel_r": 0.35,
+  "extras": {
+    "title": "Opel Omega (Omegan) (omegan.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.61,
+        0.87,
+        -0.055
+      ],
+      "hi": [
+        -1.81,
+        0.98,
+        0.06
+      ]
+    },
+    {
+      "what": "modellbeteckningen bak",
+      "lo": [
+        -2.61,
+        0.705,
+        -0.72
+      ],
+      "hi": [
+        -1.81,
+        0.755,
+        -0.58
+      ],
+      "grow": 0.01
+    },
+    {
+      "what": "märket på höger framskärm",
+      "lo": [
+        0.99,
+        0.575,
+        0.6
+      ],
+      "hi": [
+        1.14,
+        0.635,
+        1.2
+      ]
+    }
+  ]
+}

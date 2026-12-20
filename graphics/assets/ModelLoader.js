@@ -16,8 +16,11 @@ export function manifest() {
   return manifestP ??= fetch(BASE + 'assets/models/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : { cars: {} }).catch(() => ({ cars: {} }));
 }
 // antal 3D-filer som håller på att laddas (laddningsskärmen väntar tills alla är klara)
-let loading = 0; export const modelLoads = () => loading;
-function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; let left = false; const out = () => { if (!left) { left = true; loading--; } };
+let loading = 0, started = 0, finished = 0; export const modelLoads = () => loading;
+export const loadStats = () => ({ started, finished }); // för laddningsskärmens procent
+// arbete som laddningsskärmen ska vänta på (t.ex. hela bytet till en bilmodell, inte bara själva filen)
+export function trackLoad(p) { loading++; started++; let left = false; const out = () => { if (!left) { left = true; loading--; finished++; } }; Promise.resolve(p).then(out, out); return p; }
+function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; started++; let left = false; const out = () => { if (!left) { left = true; loading--; finished++; } };
   load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
 function gltfLoader() {
   // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js); Tripo-modellerna är komprimerade med meshoptimizer
@@ -95,12 +98,12 @@ function prepModel(scene, o) {
   // c) ta bort trianglar som ligger helt inne i ett hjul (däck, fälg, bromsskiva) – stora karossytor som bara korsar kanten får vara kvar
   const zIn = Math.min(...wheels.map(w => Math.abs(w.z))) - 0.1; // ca 40 cm inåt från hjulets mitt: däck, fälg, bromsskiva och ok
   const shared = new Map(); for (const m of meshes) shared.set(m.geometry, (shared.get(m.geometry) || 0) + 1);
-  for (const m of meshes) { if (!m.parent) continue; const a = Q.get(m); let g = m.geometry; const idx = g.index, n = idx ? idx.count : g.attributes.position.count, keep = [];
-    let drop = 0; const inW = i => { const p = N(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); if (Math.abs(p[2]) < zIn) return false; for (const w of wheels) { const rc = w.r * 1.12; if (Math.sign(p[2]) === Math.sign(w.z) && (p[0] - w.x) ** 2 + (p[1] - w.y) ** 2 < rc * rc) return true; } return false; };
-    for (let t = 0; t < n; t += 3) { const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2; if (inW(i0) && inW(i1) && inW(i2)) drop++; else keep.push(i0, i1, i2); }
+  for (const m of meshes) { if (!m.parent) continue; const a = Q.get(m); let g = m.geometry; const idx = g.index, n = idx ? idx.count : g.attributes.position.count, keep = new Uint32Array(n);
+    let drop = 0, kn = 0; const inW = i => { const p = N(a[i * 3], a[i * 3 + 1], a[i * 3 + 2]); if (Math.abs(p[2]) < zIn) return false; for (const w of wheels) { const rc = w.r * 1.12; if (Math.sign(p[2]) === Math.sign(w.z) && (p[0] - w.x) ** 2 + (p[1] - w.y) ** 2 < rc * rc) return true; } return false; };
+    for (let t = 0; t < n; t += 3) { const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2; if (inW(i0) && inW(i1) && inW(i2)) drop++; else { keep[kn++] = i0; keep[kn++] = i1; keep[kn++] = i2; } }
     if (!drop) continue; if (shared.get(g) > 1) { g = g.clone(); m.geometry = g; }
-    if (!keep.length) { m.visible = false; continue; }
-    g.setIndex(keep); }
+    if (!kn) { m.visible = false; continue; }
+    const kp = g.attributes.position.count > 65535 ? keep.slice(0, kn) : Uint16Array.from(keep.subarray(0, kn)); g.setIndex(new THREE.BufferAttribute(kp, 1)); }
   fit.wheels = wheels.map(w => ({ ...w, x: w.x * len + cx, y: w.y * len + y0, z: w.z * len + cz, r: w.r * len })); // tillbaka till q-ramen
   // livery: bilen behåller sin egen dekor (lack, dekaler och rutor i texturen, inredningen i modellen), t.ex. lagets egna bilar
   if (!o.livery) try { splitGlass(scene, meshes, Q, N, fit, len, cx, cz, y0); } catch (e) { console.warn('Rutorna kunde inte delas upp:', e); }
@@ -204,13 +207,20 @@ function tintTexture(tex, dom, paint) {
   if (TINT.size > 40) TINT.delete(TINT.keys().next().value); TINT.set(key, t2); return t2;
 }
 
-async function sourceFor(modelId) {
+// full = högdetaljversionen (manifestets "full": 200 000 trianglar och textur i 4096 px ur Tripo-filen) – bara spelarens egen bil. De stora filerna hålls inte kvar i minnet
+// mer än två åt gången (garaget bläddrar igenom bilarna), den äldsta släpps och dess geometri och texturer frigörs.
+const FULL = [];
+function keepFull(file) { const i = FULL.indexOf(file); if (i >= 0) FULL.splice(i, 1); FULL.push(file);
+  while (FULL.length > 2) { const f = FULL.shift(), p = cache.get(f); cache.delete(f);
+    p?.then(sc => sc.traverse(m => { if (!m.isMesh) return; m.geometry?.dispose(); for (const mt of [].concat(m.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) mt?.[k]?.dispose(); })).catch(() => { }); } }
+async function sourceFor(modelId, full = false) {
   const c = await customModel(modelId);
   if (c?.buf) { const key = 'custom:' + modelId; if (!cache.has(key)) cache.set(key, parseGlb(c.buf)); const opt = { rot: c.rot || 0, flip: !!c.flip, paint: c.paint !== false, paintMat: c.paintMat || '' }, sc = await cache.get(key); prepModel(sc, opt); return { scene: sc, opt }; }
-  const man = await manifest(), def = man.cars?.[modelId]; if (!def) return null;
-  if (!cache.has(def.file)) cache.set(def.file, gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + def.file, g => res(g.scene), undefined, rej))));
+  const man = await manifest(), def = man.cars?.[modelId]; if (!def) return null; const file = full ? def.full : def.file; if (!file) return null;
+  if (!cache.has(file)) { const p = gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + file, g => res(g.scene), undefined, rej))); cache.set(file, p); p.catch(() => cache.delete(file)); }
+  if (full) keepFull(file);
   const opt = { rot: def.rotY ? Math.round(def.rotY / (Math.PI / 2)) : 0, flip: !!def.flip, paint: def.paint !== false, paintMat: def.paintMat || '', scale: def.scale, offset: def.offset, wheels: def.wheels, keepWheels: !!def.keepWheels, lift: def.lift || 0, livery: !!def.livery };
-  const sc = await cache.get(def.file); prepModel(sc, opt); return { scene: sc, opt };
+  const sc = await cache.get(file); prepModel(sc, opt); return { scene: sc, opt };
 }
 
 // ---------- föraren: en riktig 3D-figur (assets/models/driver.glb) som sitter i alla bilar ----------
@@ -296,9 +306,23 @@ function autoPaint(stats) {
   return stats.find(x => !GLASS_RE.test(x.name) && !WHEEL_RE.test(x.name) && !/interior|seat|dash|chrome|krom|black|svart|rubber|gummi|plastic/i.test(x.name) && lum(x.mat) > 0.25 && (x.mat.metalness ?? 0) < 0.95)?.mat || null;
 }
 // Byter karossen i en bil från View3.addCar mot en GLB-modell. Returnerar true om en modell användes.
-export async function applyVehicleModel(G, modelId, paint) {
+// opt.full: spelarens egen bil – först den lätta modellen (syns direkt), sedan högdetaljversionen när den har laddats.
+// opt.shadowProxy: den lätta modellen blir kvar som skugga (lager 1, som bara solens skuggkamera ritar) i stället för att
+// den fulla modellens miljontals trianglar ritas en gång till i skuggkartan varje bild.
+export function applyVehicleModel(G, modelId, paint, opt = {}) { return trackLoad(applyVehicleModelNow(G, modelId, paint, opt)); }
+async function applyVehicleModelNow(G, modelId, paint, opt) {
+  const ok = await applyOne(G, modelId, paint, false);
+  if (!opt.full || G?.userData?.disposed) return ok;
+  const man = await manifest().catch(() => null); if (!man?.cars?.[modelId]?.full) return ok;
+  const light = G.userData.glb; if (!(await applyOne(G, modelId, paint, true)) || G.userData.glb === light) return ok;
+  const U = G.userData; U.full = true;
+  if (light) { if (opt.shadowProxy) { light.visible = true; light.traverse(m => { m.layers.set(1); if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; } }); U.glb.traverse(m => { if (m.isMesh) m.castShadow = false; }); U.shadowProxy = light; }
+    else light.parent?.remove(light); }
+  return true;
+}
+async function applyOne(G, modelId, paint, full) {
   if (!G?.userData?.bodyG) return false; let src;
-  try { src = await sourceFor(modelId); } catch (e) { console.warn('Bilmodell kunde inte laddas:', modelId, e); return false; }
+  try { src = await sourceFor(modelId, full); } catch (e) { console.warn('Bilmodell kunde inte laddas:', modelId, full ? '(hög detalj)' : '', e); return false; }
   if (!src || G.userData.disposed) return false;
   const THREE = T(), U = G.userData, o = src.opt, root = src.scene.clone(true), holder = new THREE.Group();
   holder.add(root);
@@ -341,19 +365,19 @@ export async function applyVehicleModel(G, modelId, paint) {
     let cf; Object.defineProperty(U, 'cockFit', { configurable: true, enumerable: false, get: () => cf === undefined ? (cf = cockFit(holder, U.kit)) : cf });
   }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
-  for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder;
+  for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder; U.livery = !!o.livery; U.paintMat = o.paint && pick ? paintM : null; // förarvyns motorhuv (View3.cockpitFront)
   if (F.wheels && U.liftG) {
     G.updateMatrixWorld(true); const v = new THREE.Vector3();
     for (const w of U.wheels) {
       const m = F.wheels.find(q => q.front === w.front && Math.sign(q.z - F.cz) === Math.sign(w.piv.position.z)); if (!m) continue;
       w.orig ||= [w.piv.position.x, w.piv.position.z, w.baseY ?? 0.31];
       v.set(m.x - F.cx, 0, m.z - F.cz).multiplyScalar(s); w.piv.position.x = v.x; w.piv.position.z = v.z;
-      const r = clampR(m.r * s); w.baseY = r; w.piv.position.y = r; w.wh.scale.setScalar(r / 0.31);
+      const r = clampR(m.r * s, L); w.baseY = r; w.piv.position.y = r; w.wh.scale.setScalar(r / 0.31);
     }
   }
   return true;
 }
-const clampR = r => Math.max(0.24, Math.min(0.42, r)); // rimliga hjulradier (m)
+const clampR = (r, L = 4.4) => Math.max(0.24, Math.min(0.42 * Math.max(1, L / 4.8), r)); // rimliga hjulradier (m); bussens hjul får vara större
 let GM = null, KM = null;
 function glassMats() { const THREE = T(); return GM ||= {
   front: new THREE.MeshStandardMaterial({ color: 0xa9c2cf, transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide }),
@@ -456,3 +480,109 @@ function cockFit(holder, kit) {
 export function poseModelWheels(U, steer, spin) { if (!U.glbWheels) return; for (const w of U.glbWheels) w.o.rotation.set(0, w.front ? -steer * 0.45 : 0, -spin, 'YXZ'); }
 // Tar bort en inläst modell och visar de inbyggda delarna igen
 export function removeVehicleModel(G) { const U = G?.userData; if (!U?.glb) return; for (const w of U.wheels || []) if (w.orig) { w.piv.position.x = w.orig[0]; w.piv.position.z = w.orig[1]; w.baseY = w.orig[2]; w.piv.position.y = w.orig[2]; w.wh.scale.setScalar(1); w.orig = null; } U.bodyG.remove(U.glb); U.glb = null; U.glbWheels = null; for (const c of U.bodyG.children) c.visible = true; for (const w of U.wheels) w.piv.visible = true; }
+
+// ---------- dekor (livery) från vilken bil som helst på vilken bil som helst ----------
+// En bils dekor ritas av ovanifrån, från sidorna, framifrån och bakifrån (ortografiskt, utan ljus) till en bild per
+// renderare (liveryAtlas). En annan bil får sedan dekoren projicerad på sin kaross efter läge i bilens ram (0–1 i
+// längd, höjd och bredd) och ytans riktning. Bara den egna lacken byts: punkter vars egen färg liknar bilens lackfärg
+// (medianen på sidan) – rutor, lampor, däck, gummilister och nummer behåller sin egen färg. look.liv = 'paint' lägger
+// i stället en vanlig lackfärg (look.paint) på bilar som har egen dekor.
+const LIV = new WeakMap();
+async function carFrame(modelId) {
+  const src = await sourceFor(modelId); if (!src) return null;
+  const THREE = T(), F = src.scene.userData.fit || prepModel(src.scene, src.opt), root = src.scene.clone(true), s = 1 / Math.max(0.1, F.len), g = new THREE.Group();
+  root.rotation.set(0, F.rot, 0); root.scale.setScalar(s); root.position.set(-F.cx * s, -F.minY * s, -F.cz * s); g.add(root); g.updateMatrixWorld(true); return g;
+}
+export function liveryAtlas(renderer, modelId) {
+  let m = LIV.get(renderer); if (!m) LIV.set(renderer, m = new Map());
+  if (!m.has(modelId)) { const p = trackLoad(renderAtlas(renderer, modelId)); m.set(modelId, p); p.catch(() => m.delete(modelId)); }
+  return m.get(modelId);
+}
+async function renderAtlas(renderer, modelId) {
+  const THREE = T(), g = await carFrame(modelId); if (!g) return null; const own = [];
+  g.traverse(o => { if (!o.isMesh) return; if (o.userData.glass) { o.visible = false; return; }
+    const sw = mt => { const b = new THREE.MeshBasicMaterial({ map: mt?.map || null, color: mt?.color ? mt.color.clone() : new THREE.Color(1, 1, 1), side: THREE.DoubleSide, vertexColors: !!mt?.vertexColors }); b.toneMapped = false; own.push(b); return b; };
+    o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });
+  const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const rt = new THREE.WebGLRenderTarget(1024, 1024); rt.scissorTest = true; rt.texture.generateMipmaps = true; rt.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const sc = new THREE.Scene(); sc.add(g); const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+  const prev = { rt: renderer.getRenderTarget(), cc: renderer.getClearColor(new THREE.Color()), ca: renderer.getClearAlpha(), sci: renderer.getScissorTest(), vp: renderer.getViewport(new THREE.Vector4()), s4: renderer.getScissor(new THREE.Vector4()), auto: renderer.autoClear };
+  try {
+    renderer.setClearColor(0x000000, 0); renderer.autoClear = false;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const view = (x, y, w, h, dir, up, hw, hh) => { Object.assign(cam, { left: -hw, right: hw, top: hh, bottom: -hh }); cam.position.copy(c).addScaledVector(dir, -5); cam.up.copy(up); cam.lookAt(c); cam.updateProjectionMatrix();
+      rt.viewport.set(x, y, w, h); rt.scissor.set(x, y, w, h); renderer.setRenderTarget(rt); renderer.clear(true, true, true); renderer.render(sc, cam); };
+    view(0, 0, 1024, 320, V(0, 0, 1), V(0, 1, 0), sz.x / 2, sz.y / 2);        // vänster sida (kameran till vänster, tittar mot +z)
+    view(0, 320, 1024, 320, V(0, 0, -1), V(0, 1, 0), sz.x / 2, sz.y / 2);     // höger sida
+    view(0, 640, 1024, 192, V(0, -1, 0), V(0, 0, -1), sz.x / 2, sz.z / 2);     // uppifrån
+    view(0, 832, 512, 192, V(-1, 0, 0), V(0, 1, 0), sz.z / 2, sz.y / 2);       // framifrån
+    view(512, 832, 512, 192, V(1, 0, 0), V(0, 1, 0), sz.z / 2, sz.y / 2);      // bakifrån
+    // bilens lackfärg: medianen av sidans mitt (mellan hjulhusen, under rutorna)
+    const px = new Uint8Array(512 * 80 * 4); renderer.readRenderTargetPixels(rt, 256, 320 + 100, 512, 80, px); const ch = [[], [], []];
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) for (let k = 0; k < 3; k++) ch[k].push(px[i + k]);
+    const med = a => { if (!a.length) return 128; a.sort((x, y) => x - y); return a[a.length >> 1]; };
+    const body = new THREE.Color(med(ch[0]) / 255, med(ch[1]) / 255, med(ch[2]) / 255);
+    return { tex: rt.texture, rt, body };
+  } finally {
+    rt.viewport.set(0, 0, 1024, 1024); rt.scissor.set(0, 0, 1024, 1024); rt.scissorTest = false;
+    renderer.setRenderTarget(prev.rt); renderer.setClearColor(prev.cc, prev.ca); renderer.setScissorTest(prev.sci); renderer.setViewport(prev.vp); renderer.setScissor(prev.s4); renderer.autoClear = prev.auto;
+    for (const b of own) b.dispose();
+  }
+}
+const LIV_VS = ['#include <begin_vertex>', `#include <begin_vertex>
+  vLivP = (uToCar * vec4(transformed, 1.0)).xyz; vLivN = normalize(mat3(uToCar) * normal);`];
+const LIV_FS = `
+#ifdef USE_MAP
+  vec4 texelColor = texture2D( map, vUv ); texelColor = mapTexelToLinear( texelColor ); vec3 livBase = diffuseColor.rgb * texelColor.rgb; diffuseColor.a *= texelColor.a;
+#else
+  vec3 livBase = diffuseColor.rgb;
+#endif
+  float livM = uLivAll > 0.5 ? 1.0 : 1.0 - smoothstep(uLivTol, uLivTol * 1.9, length(sqrt(max(livBase, 0.0)) - sqrt(uLivBody)));
+  vec3 livP = clamp((vLivP - uLivMin) / uLivSize, 0.0, 1.0), livN = normalize(vLivN), livCol = uLivPaint; float livCov = 1.0;
+  if (uLivMode > 1.5) {
+    float wl = pow(max(-livN.z, 0.0), 3.0), wr = pow(max(livN.z, 0.0), 3.0), wt = pow(max(livN.y, 0.0), 3.0), wf = pow(max(livN.x, 0.0), 3.0), wb = pow(max(-livN.x, 0.0), 3.0);
+    vec4 sL = texture2D(uLiv, vec2(1.0 - livP.x, livP.y * 0.3125)), sR = texture2D(uLiv, vec2(livP.x, 0.3125 + livP.y * 0.3125)), sT = texture2D(uLiv, vec2(livP.x, 0.625 + (1.0 - livP.z) * 0.1875));
+    vec4 sF = texture2D(uLiv, vec2((1.0 - livP.z) * 0.5, 0.8125 + livP.y * 0.1875)), sB = texture2D(uLiv, vec2(0.5 + livP.z * 0.5, 0.8125 + livP.y * 0.1875));
+    float a = sL.a * wl + sR.a * wr + sT.a * wt + sF.a * wf + sB.a * wb, wsum = wl + wr + wt + wf + wb + 1e-4;
+    livCol = a > 1e-3 ? (sL.rgb * sL.a * wl + sR.rgb * sR.a * wr + sT.rgb * sT.a * wt + sF.rgb * sF.a * wf + sB.rgb * sB.a * wb) / a : livBase; livCov = clamp(a / wsum * 1.5, 0.0, 1.0);
+  }
+  float livSh = clamp(dot(livBase, vec3(0.3, 0.59, 0.11)) / max(0.02, dot(uLivBody, vec3(0.3, 0.59, 0.11))), 0.55, 1.45);
+  diffuseColor.rgb = mix(livBase, livCol * (uLivMode > 1.5 ? clamp(livSh, 0.75, 1.25) : livSh), livM * livCov);
+`;
+// en kopia av materialet mt med dekoren/lacken U.look; toHolder = ytans koordinater → bilmodellens (holder) koordinater.
+// all = hela ytan byts (spelets lack, kodbyggd huv), annars bara de punkter som har bilens egen lackfärg.
+export function lookMaterial(U, mt, toHolder, all = !U?.livery) {
+  const L = U?.look; if (!L || !mt) return mt; const THREE = T(), c = mt.clone(), body = all ? (mt.color || new THREE.Color(1, 1, 1)) : L.body;
+  const un = { uToCar: { value: toHolder.clone() }, uLiv: { value: L.src ? L.src.tex : null }, uLivMin: { value: L.min }, uLivSize: { value: L.size }, uLivBody: { value: new THREE.Vector3(body.r, body.g, body.b) },
+    uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.13 }, uLivAll: { value: all ? 1 : 0 } };
+  c.onBeforeCompile = sh => { Object.assign(sh.uniforms, un);
+    sh.vertexShader = 'uniform mat4 uToCar; varying vec3 vLivP; varying vec3 vLivN;\n' + sh.vertexShader.replace(LIV_VS[0], LIV_VS[1]);
+    sh.fragmentShader = 'uniform sampler2D uLiv; uniform vec3 uLivMin, uLivSize, uLivBody, uLivPaint; uniform float uLivMode, uLivTol, uLivAll; varying vec3 vLivP; varying vec3 vLivN;\n'
+      + sh.fragmentShader.replace('#include <map_fragment>', LIV_FS); };
+  c.customProgramCacheKey = () => 'livery' + (L.src ? 2 : 1); c.userData.look = true; return c;
+}
+// look = { renderer, liv: null | 'paint' | modelId, paint: [r, g, b] } – null/'' = bilens egen dekor
+export async function applyLook(G, modelId, look) {
+  const U = G?.userData, holder = U?.glb; if (!holder || !look?.renderer) return;
+  const THREE = T(), liv = look.liv || null, wantPaint = liv === 'paint' && U.livery, wantLiv = !!liv && liv !== 'paint' && liv !== modelId;
+  const restore = () => holder.traverse(m => { if (m.isMesh && m.userData.livOrig) { const cur = m.material; m.material = m.userData.livOrig; delete m.userData.livOrig;
+    for (const x of [].concat(cur)) if (x?.userData?.look) x.dispose(); } });
+  if (!wantPaint && !wantLiv) { if (U.lookKey) { restore(); U.lookKey = null; U.look = null; } return; }
+  const key = JSON.stringify([liv, look.paint]); if (U.lookKey === key) return;
+  const mine = U.livery ? await liveryAtlas(look.renderer, modelId) : { body: null }, src = wantLiv ? await liveryAtlas(look.renderer, liv) : null;
+  if (U.glb !== holder || !mine || (wantLiv && !src)) return;
+  restore(); holder.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(), box = new THREE.Box3(), bb = new THREE.Box3();
+  const inKit = m => { for (let k = m.parent; k && k !== holder; k = k.parent) if (k === U.kit) return true; return false; };
+  holder.traverse(m => { if (!m.isMesh || !m.visible || m.userData.glass || inKit(m)) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    box.union(bb.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld))); });
+  if (box.isEmpty()) return;
+  const pc = look.paint || [0.5, 0.5, 0.5];
+  U.look = { src, body: mine.body, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(pc[0], pc[1], pc[2]) }; U.lookKey = key;
+  holder.traverse(m => {
+    if (!m.isMesh || m.userData.glass || inKit(m)) return;
+    const mats = [].concat(m.material); if (!U.livery && !mats.some(mt => mt?.userData?.paint)) return; // spelets lack: bara lacken får den andra bilens dekor
+    const toCar = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), sw = mt => !mt || (!U.livery && !mt.userData?.paint) ? mt : lookMaterial(U, mt, toCar);
+    m.userData.livOrig = m.material; m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material);
+  });
+}

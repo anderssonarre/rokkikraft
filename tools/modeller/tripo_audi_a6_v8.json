@@ -1,0 +1,129 @@
+{
+  "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+  "src": "v8audin.glb",
+  "length": 4.933,
+  "wheel_r": 0.35,
+  "extras": {
+    "title": "Audi A6 C6 Avant 4.2 V8 (v8audin.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "ringarna i grillen",
+      "lo": [
+        1.8665,
+        0.61,
+        -0.17
+      ],
+      "hi": [
+        2.6665,
+        0.72,
+        0.17
+      ]
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        1.8665,
+        0.395,
+        -0.28
+      ],
+      "hi": [
+        2.6665,
+        0.545,
+        0.285
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "ringarna bak",
+      "lo": [
+        -2.6665,
+        0.91,
+        -0.13
+      ],
+      "hi": [
+        -1.8665,
+        1.005,
+        0.125
+      ]
+    },
+    {
+      "what": "märket bak vänster",
+      "lo": [
+        -2.6665,
+        0.9,
+        0.45
+      ],
+      "hi": [
+        -1.8665,
+        0.94,
+        0.57
+      ]
+    },
+    {
+      "what": "märket bak höger",
+      "lo": [
+        -2.6665,
+        0.9,
+        -0.575
+      ],
+      "hi": [
+        -1.8665,
+        0.94,
+        -0.455
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.6665,
+        0.71,
+        -0.27
+      ],
+      "hi": [
+        -1.8665,
+        0.87,
+        0.27
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "märket vänster framskärm",
+      "lo": [
+        0.91,
+        0.83,
+        -1.2
+      ],
+      "hi": [
+        1.01,
+        0.87,
+        -0.5
+      ]
+    },
+    {
+      "what": "märket höger framskärm",
+      "lo": [
+        0.9,
+        0.845,
+        0.5
+      ],
+      "hi": [
+        1.0,
+        0.885,
+        1.2
+      ]
+    }
+  ]
+}

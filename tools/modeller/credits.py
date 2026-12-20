@@ -35,25 +35,35 @@ def split_lic(s):
     if not url: url = {'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/', 'Sketchfab Standard': 'https://sketchfab.com/licenses'}.get(name, '')
     return name, url
 
+# Tripo-modellerna: lagets bilar och de andra egna bilarna behåller sin egen dekor (livery), och de nya har dessutom en
+# högdetaljversion för spelarens egen bil (manifestets full); bussarna i depån är bara förenklade
+LIVERY = 'Förenklad från 5 miljoner till 55 000 trianglar med ny texturbild; hjulen ersatta av spelets egna; märken och sponsorlogotyper borttagna.'
+LIVERY_FULL = ('Förenklad från 5 miljoner till 55 000 trianglar med ny texturbild för motståndarna och till 200 000 trianglar med '
+               'textur i 4096 px för spelarens egen bil; hjulen ersatta av spelets egna; märken och sponsorlogotyper borttagna.')
+PIT_TRIPO = 'Förenklad från 5 miljoner till 25 000 trianglar med ny texturbild; märken och registreringsskyltar borttagna.'
+
 rows, seen = [], set()
-def add(file, use):
+MAN_NAME = {'models/' + v['file']: v.get('name', '') for v in list(MAN.get('cars', {}).values()) + [x for x in MAN.get('pitProps', {}).values() if isinstance(x, dict)] if isinstance(v, dict) and v.get('file')}
+def add(file, use, kind=None):
     if file in seen or not os.path.exists(os.path.join(SRC, file)): return
     seen.add(file); ex, gen = extras(os.path.join(SRC, file))
     if 'tools/kupe' in gen: return  # vår egen kupé listas för sig
     author, aurl = split_author(ex.get('author', '')); lic, lurl = split_lic(ex.get('license', ''))
     if lic == 'Tripo AI': lic, lurl = 'Rokkikraft', ''   # gjorda med Tripo AI på betald plan: modellerna ägs av Arvid Andersson
     title = re.sub(r'\s*\(.*\)\s*$', '', ex.get('title', '')).strip() or file
+    if 'tripo' in gen and MAN_NAME.get(file): title = MAN_NAME[file]   # egna Tripo-modeller: namnet ur manifestet (utan tävlingsnummer och lagnamn)
     base = next((v for k, v in CHANGES.items() if k in gen), 'Används i spelet.'); change = ex.get('changes') or base
     if change.startswith('Märken och sponsorlogotyper borttagna'): change = base.rstrip('. ') + '; märken och sponsorlogotyper borttagna.'  # tools/modeller/logos.py
     change = change.replace('; Märken och sponsorlogotyper borttagna', '; märken och sponsorlogotyper borttagna')
     if file.endswith('city.glb'): change = 'Används som stad i stadskörningen (modellen oförändrad).'
+    if 'tripo_bil' in gen and kind: change = {'livery': LIVERY, 'full': LIVERY_FULL, 'pit': PIT_TRIPO}[kind]
     rows.append({'file': file, 'use': use, 'title': title, 'author': author, 'authorUrl': aurl, 'license': lic, 'licenseUrl': lurl, 'source': ex.get('source', ''), 'changes': change})
 
-for k, v in MAN.get('cars', {}).items(): add('models/' + v['file'], 'Bil: ' + v.get('name', k))
+for k, v in MAN.get('cars', {}).items(): add('models/' + v['file'], 'Bil: ' + v.get('name', k), 'full' if v.get('full') else 'livery' if v.get('livery') else None)
 for k in ('driver', 'driverStand', 'rim', 'crowd', 'trees', 'cabin'):
     if MAN.get(k, {}).get('file'): add('models/' + MAN[k]['file'], USE[k])
 for k, v in MAN.get('pitProps', {}).items():
-    if isinstance(v, dict) and v.get('file'): add('models/' + v['file'], 'Depån: ' + v.get('name', k))
+    if isinstance(v, dict) and v.get('file'): add('models/' + v['file'], 'Depån: ' + v.get('name', k), 'pit')
 add('city/city.glb', USE['city'])
 rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 

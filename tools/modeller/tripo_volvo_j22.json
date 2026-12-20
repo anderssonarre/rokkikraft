@@ -2,7 +2,7 @@
   "_info": "Jobb för tools/modeller/tripo_bil.py: modified_off-road_car_3d_model.glb (Volvon J22, Andersson Motorsport; gjord med Tripo AI av Arvid Andersson) → models/volvo_j22.glb, längd 4,71 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
   "wheel_r": 0.3,
   "extras": {
-    "title": "Volvo J22 (modified_off-road_car_3d_model.glb)",
+    "title": "Volvo V70 flakbil (modified_off-road_car_3d_model.glb)",
     "author": "Arvid Andersson",
     "license": "Tripo AI (https://www.tripo3d.ai)",
     "source": "",

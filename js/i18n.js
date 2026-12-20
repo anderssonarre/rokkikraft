@@ -69,7 +69,7 @@ function splitTr(s, sep, depth) {
 }
 
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
-const ATTRS = ['placeholder', 'title', 'aria-label'];
+const ATTRS = ['placeholder', 'title', 'aria-label', 'label']; // label: <optgroup>
 const done = new WeakMap(); // textnod → texten vi själva skrev dit (så att observern inte översätter om den)
 function trText(node) {
   const v = node.nodeValue; if (!v || done.get(node) === v || !/[A-Za-zÅÄÖåäö]/.test(v)) return;

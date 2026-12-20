@@ -1,0 +1,58 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: rally_car_3d_model.glb (Arvid Andersson, gjord med Tripo AI) → models/passat_v65_full.glb och models/passat_v65.glb, längd 4.67 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "rally_car_3d_model.glb",
+  "length": 4.67,
+  "wheel_r": 0.375,
+  "extras": {
+    "title": "VW Passat B5 (orange) (rally_car_3d_model.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.535,
+        0.97,
+        -0.06
+      ],
+      "hi": [
+        -1.735,
+        1.06,
+        0.04
+      ]
+    },
+    {
+      "what": "modellnamnet bak, höger",
+      "lo": [
+        -2.535,
+        0.95,
+        -0.585
+      ],
+      "hi": [
+        -1.735,
+        0.995,
+        -0.34
+      ],
+      "whites": 110,
+      "grow": 0.012
+    },
+    {
+      "what": "motorbeteckningen bak, vänster",
+      "lo": [
+        -2.535,
+        0.95,
+        0.33
+      ],
+      "hi": [
+        -1.735,
+        0.995,
+        0.535
+      ],
+      "whites": 110,
+      "grow": 0.012
+    }
+  ]
+}

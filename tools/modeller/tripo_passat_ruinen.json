@@ -1,0 +1,61 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: ruinen.glb (Arvid Andersson, gjord med Tripo AI) → models/passat_ruinen_full.glb och models/passat_ruinen.glb, längd 4.68 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "ruinen.glb",
+  "length": 4.68,
+  "wheel_r": 0.34,
+  "extras": {
+    "title": "VW Passat Variant (Ruinen) (ruinen.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.54,
+        0.917,
+        -0.054
+      ],
+      "hi": [
+        -1.74,
+        1.015,
+        0.04
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.54,
+        0.919,
+        -0.609
+      ],
+      "hi": [
+        -1.74,
+        0.952,
+        -0.42
+      ],
+      "whites": 110,
+      "grow": 0.012
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.54,
+        0.752,
+        -0.27
+      ],
+      "hi": [
+        -1.74,
+        0.887,
+        0.255
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

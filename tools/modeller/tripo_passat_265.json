@@ -1,7 +1,7 @@
 {
   "_info": "Jobb för tools/modeller/tripo_bil.py: damaged_car_3d_model.glb (Arvid Anderssons K265, gjord med Tripo AI) → models/vw_passat_265.glb, längd 4,675 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
   "extras": {
-    "title": "Passat B5 #265 (damaged_car_3d_model.glb)",
+    "title": "VW Passat B5 (krockad) (damaged_car_3d_model.glb)",
     "author": "Arvid Andersson",
     "license": "Tripo AI (https://www.tripo3d.ai)",
     "source": "",

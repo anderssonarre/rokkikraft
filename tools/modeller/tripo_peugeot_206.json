@@ -1,0 +1,160 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "13_1.glb",
+ "length": 4.005,
+ "wheel_r": 0.32,
+ "extras": {
+  "title": "Peugeot 206 WRC (13_1.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "märkesnamnet vänster sida",
+   "lo": [
+    -1.42,
+    0.81,
+    -1.2
+   ],
+   "hi": [
+    -0.7,
+    1.01,
+    -0.5
+   ],
+   "grow": 0.008,
+   "like": [
+    110,
+    110,
+    112
+   ],
+   "near": 45
+  },
+  {
+   "what": "märkesnamnet höger sida",
+   "lo": [
+    -1.43,
+    0.81,
+    0.5
+   ],
+   "hi": [
+    -0.7,
+    1.01,
+    1.2
+   ],
+   "grow": 0.008,
+   "like": [
+    110,
+    110,
+    112
+   ],
+   "near": 45
+  },
+  {
+   "what": "modelltext vänster dörr",
+   "lo": [
+    -0.94,
+    0.462,
+    -1.2
+   ],
+   "hi": [
+    -0.55,
+    0.537,
+    -0.5
+   ],
+   "grow": 0.004,
+   "like": [
+    110,
+    110,
+    112
+   ],
+   "near": 45
+  },
+  {
+   "what": "modelltext höger dörr",
+   "lo": [
+    -0.94,
+    0.462,
+    0.5
+   ],
+   "hi": [
+    -0.55,
+    0.537,
+    1.2
+   ],
+   "grow": 0.004,
+   "like": [
+    110,
+    110,
+    112
+   ],
+   "near": 45
+  },
+  {
+   "what": "märket i fronten",
+   "lo": [
+    1.4025,
+    0.56,
+    -0.07
+   ],
+   "hi": [
+    2.2025,
+    0.67,
+    0.08
+   ]
+  },
+  {
+   "what": "märket bak",
+   "lo": [
+    -2.2025,
+    0.835,
+    -0.045
+   ],
+   "hi": [
+    -1.4025,
+    0.91,
+    0.045
+   ]
+  },
+  {
+   "what": "modellmärket bak vänster",
+   "lo": [
+    -2.2025,
+    0.69,
+    0.45
+   ],
+   "hi": [
+    -1.4025,
+    0.735,
+    0.57
+   ]
+  },
+  {
+   "what": "modellmärket bak höger",
+   "lo": [
+    -2.2025,
+    0.69,
+    -0.57
+   ],
+   "hi": [
+    -1.4025,
+    0.735,
+    -0.45
+   ]
+  },
+  {
+   "what": "märkesnamnet på taklisten höger",
+   "lo": [
+    -1.13,
+    1.35,
+    0.3
+   ],
+   "hi": [
+    -0.6,
+    1.45,
+    1.2
+   ]
+  }
+ ]
+}

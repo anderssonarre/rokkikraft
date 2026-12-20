@@ -1,0 +1,122 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: golfen.glb (Arvid Andersson, gjord med Tripo AI) → models/golf_243_full.glb och models/golf_243.glb, längd 4.02 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "golfen.glb",
+  "length": 4.02,
+  "wheel_r": 0.33,
+  "extras": {
+    "title": "VW Golf III (Golfen) (golfen.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.8,
+        0.61,
+        -0.06
+      ],
+      "hi": [
+        2.3,
+        0.77,
+        0.11
+      ]
+    },
+    {
+      "what": "dekal bredvid höger strålkastare",
+      "lo": [
+        1.7,
+        0.64,
+        0.44
+      ],
+      "hi": [
+        2.3,
+        0.78,
+        0.72
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.3,
+        0.96,
+        -0.13
+      ],
+      "hi": [
+        -1.8,
+        1.1,
+        0.03
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.3,
+        0.72,
+        0.45
+      ],
+      "hi": [
+        -1.8,
+        0.83,
+        0.85
+      ]
+    },
+    {
+      "what": "sponsortext på bakrutan",
+      "lo": [
+        -2.3,
+        1.18,
+        -0.98
+      ],
+      "hi": [
+        -1.2,
+        1.47,
+        -0.2
+      ],
+      "whites": 130
+    },
+    {
+      "what": "sponsordekal på vänster sida",
+      "lo": [
+        0.58,
+        0.85,
+        -1.2
+      ],
+      "hi": [
+        1.02,
+        1.02,
+        -0.6
+      ],
+      "whites": 140
+    },
+    {
+      "what": "sponsordekalen på höger sida",
+      "lo": [
+        0.45,
+        0.72,
+        0.6
+      ],
+      "hi": [
+        1.02,
+        1.02,
+        1.2
+      ]
+    },
+    {
+      "what": "sponsortext på höger bakdörr",
+      "lo": [
+        -1.1,
+        0.84,
+        0.6
+      ],
+      "hi": [
+        -0.7,
+        1.0,
+        1.2
+      ],
+      "whites": 140
+    }
+  ]
+}

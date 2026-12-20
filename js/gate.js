@@ -63,7 +63,7 @@ function askCode(reason) {
 
 async function checkDown() {
   try {
-    const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+    const r = await fetch(new URL('../status.json', import.meta.url).href + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null; // samma fil även från garage/
     const s = await r.json(); return s && s.down ? s : null;
   } catch (e) { return null; }
 }

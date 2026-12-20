@@ -49,7 +49,7 @@ export function makeCar(def, trk, slot, isPlayer, gridRows = 2, totalCars = 6) {
   const cool = [], marg = []; for (let r = 0; r <= s.redline + 500; r += 500) { const e = engineAt(s, Math.max(r, 800)); cool.push(e.qCool); marg.push(e.margin); }
   let upRpm = s.redline - 120; { let bp = 0; for (let r = 2000; r <= s.redline; r += 250) { const p = tq(r) * r; if (p > bp) { bp = p; upRpm = Math.min(s.redline - 120, r + 350); } } }
   return {
-    name: def.name, paint: def.paint, bw: def.bw || 'wb', isPlayer, spec: s, tq, cool, marg, upRpm,
+    name: def.name, paint: def.paint, bw: def.bw || 'wb', liv: def.liv || null, isPlayer, spec: s, tq, cool, marg, upRpm,
     x, z, h, vx: 0, vy: 0, r: 0, ax: 0, ay: 0, rpm: s.idle, gear: 1, thr: 0, brk: 0, steer: 0, hb: 0,
     i: trk.w(Math.round(trk.n - back)), pf: trk.n - back, lat, prog: -back, onSurf: true,
     jokerDone: false, coneDown: false, jump: false, retired: false, kaato: false,
@@ -532,12 +532,18 @@ export function addDent(c, wx, wz, mag) {
   c.dentV = (c.dentV || 0) + 1;
   if (c.sb) c.sb.impact(ux, uz, mag); // mjukkroppsfysik (BeamNG-läge)
 }
+// krockkroppen: cirklar längs bilens mittlinje – två för en bil, fler för långa fordon (bussen) så att hela längden tar emot smällar
+const COL_CAR = [1.15, -1.15];
+function colO(c) { const s = c.spec, L = s.len || 4.4; if (L < 6) return COL_CAR; if (s._colO) return s._colO;
+  const r = colR(c), h = L / 2 - r, n = Math.ceil(2 * h / 1.4) + 1; return (s._colO = Array.from({ length: n }, (_, i) => h - 2 * h * i / (n - 1))); }
+const colR = c => (c.spec.len || 4.4) < 6 ? 0.95 : (c.spec.wid || 1.75) / 2 + 0.05;
 export function collide(A, B) {
   let hit = 0;
   collide.front = ''; collide.type = '';
-  for (const oa of [1.15, -1.15]) for (const ob of [1.15, -1.15]) {
+  const OA = colO(A), OB = colO(B), R = colR(A) + colR(B);
+  for (const oa of OA) for (const ob of OB) {
     const ax = A.x + Math.cos(A.h) * oa, az = A.z + Math.sin(A.h) * oa, bx = B.x + Math.cos(B.h) * ob, bz = B.z + Math.sin(B.h) * ob;
-    let dx = bx - ax, dz = bz - az; const d = Math.hypot(dx, dz), R = 1.9;
+    let dx = bx - ax, dz = bz - az; const d = Math.hypot(dx, dz);
     if (d >= R || d < 1e-4) continue;
     dx /= d; dz /= d; const pen = (R - d) / 2; A.x -= dx * pen; A.z -= dz * pen; B.x += dx * pen; B.z += dz * pen;
     const wv = c => { const ch = Math.cos(c.h), sh = Math.sin(c.h); return [c.vx * ch - c.vy * sh, c.vx * sh + c.vy * ch]; };
@@ -884,7 +890,7 @@ export class Race {
     this.player.dmg = cfg.dmg0 || 0; this.player.tireWearF = cfg.wear0?.[0] || 0; this.player.tireWearR = cfg.wear0?.[1] || 0; this.player.radLeak = !!cfg.radLeak0; if (cfg.parts0) { const P = this.player; P.steerDmg = cfg.parts0.steer || 0; P.gearDmg = cfg.parts0.gear || 0; P.pullSign = cfg.parts0.sign || 0; P.pull = (P.pullSign || 0) * 0.075 * P.steerDmg / 100; P.gearLoss = P.gearDmg >= 80 ? 2 : P.gearDmg >= 45 ? 1 : 0; }
     const needMirrors = !this.sideContact;
     for (const c of this.cars) {
-      if (this.R) c.obj = this.view.addCar(c.spec.body, c.paint, { model: c.spec.id, bars: c.spec.dmg < 1, mirrors: needMirrors, bw: c.bw, num: c.isPlayer ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98) });
+      if (this.R) c.obj = this.view.addCar(c.spec.body, c.paint, { model: c.spec.id, liv: c.liv, full: c.isPlayer && !(cfg.settings?.softBody && !cfg.replay), bars: c.spec.dmg < 1, mirrors: needMirrors, bw: c.bw, num: c.isPlayer ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98) });
       c.y = trk.heightAt(c.x, c.z); c.wspin = 0;
       if (cfg.settings?.softBody && !cfg.replay) c.sb = new SoftBody(c.obj?.userData.halfL || 2.2, c.obj?.userData.halfW || 0.86); // BeamNG-läge: nod-balk-kaross
       if (c.ai) {
@@ -1707,7 +1713,7 @@ export class Race {
     // Bil mot bil + varningskoder
     for (let a = 0; a < this.cars.length; a++) for (let b = a + 1; b < this.cars.length; b++) {
       const A = this.cars[a], B = this.cars[b]; if (A.exit || B.exit) continue; // bilar på utkörningsvägen krockar inte
-      if (Math.abs(A.x - B.x) > 6 || Math.abs(A.z - B.z) > 6) continue;
+      const near = 4.5 + ((A.spec.len || 4.4) + (B.spec.len || 4.4)) / 4; if (Math.abs(A.x - B.x) > near || Math.abs(A.z - B.z) > near) continue; // bussen är längre
       let rm = null, sv;
       if (this.net) {
         if (A.remote && B.remote) continue; if (A.lost || B.lost) continue;
@@ -2080,12 +2086,14 @@ export class Race {
     const pMat = M4.car(p.x, pY + (p.bY || 0) + (p.suspY || 0) * 0.75, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) - (p.vR || 0), (p.tPitch || 0) + (p.bPitch || 0) + (p.vP || 0));
 
     let eye, at, up = [0, 1, 0], fov = 1.05;
+    // långa fordon (bussen): förarplatsen sitter längre fram och högre upp (spec.camF/camY) och jaktkamerorna hamnar längre bak
+    const camT = p.spec.camF || p.spec.camY ? M4.localRotX(p.spec.camF || 0, p.spec.camY || 0, 0, 0, 0) : null, pMatC = camT ? M4.mul(pMat, camT) : pMat, ext = Math.max(0, (p.spec.len || 4.4) / 2 - 2.2);
     if (this.cam === DEFAULT_CAM) {
       // Förarens ögon bakom ratten: subtila G-kraftsrörelser, grusvibrationer, blick in i sladden och landningsimpuls efter krön
       const hs = clamp(-this.camGy * 0.0044, -0.042, 0.042);
       const hf = clamp(-this.camGx * 0.0054, -0.046, 0.046);
       const hy = clamp(this.camLandY + Math.sin(this.t * 39) * 0.0022 * grvVib + shkY, -0.065, 0.04);
-      const m = M4.car(p.x, pY + (p.bY || 0) * 0.65 + (p.suspY || 0) * 0.45, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) * 0.28 - hs * 0.35 + shkX * 0.4, (p.tPitch || 0) + (p.bPitch || 0) * 0.22 + this.camLandY * 0.45);
+      const m0 = M4.car(p.x, pY + (p.bY || 0) * 0.65 + (p.suspY || 0) * 0.45, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) * 0.28 - hs * 0.35 + shkX * 0.4, (p.tPitch || 0) + (p.bPitch || 0) * 0.22 + this.camLandY * 0.45), m = camT ? M4.mul(m0, camT) : m0;
       const point = (x, y, z) => [m[0]*x + m[4]*y + m[8]*z + m[12], m[1]*x + m[5]*y + m[9]*z + m[13], m[2]*x + m[6]*y + m[10]*z + m[14]];
       eye = point(-0.30 + hf, 1.08 + hy, -0.31 + hs + shkX);
       at = point(25, 0.95 + hy * 0.5, -0.31 + hs + driftLook * 25);
@@ -2096,10 +2104,10 @@ export class Race {
       const vibY = (Math.sin(this.t * 45) * 0.0018 * (p.rpm / 6000) + (Math.sin(this.t * 58) * 0.6 + Math.cos(this.t * 31) * 0.4) * 0.0038 * grvVib) + this.camLandY * 0.55 + shkY;
       const vibZ = Math.sin(this.t * 43) * 0.0026 * grvVib + clamp(-this.camGy * 0.0016, -0.018, 0.018) + shkX;
       const vibX = clamp(-this.camGx * 0.002, -0.02, 0.02);
-      const transformPt = (lx, ly, lz) => [
-        pMat[0] * lx + pMat[4] * ly + pMat[8] * lz + pMat[12],
-        pMat[1] * lx + pMat[5] * ly + pMat[9] * lz + pMat[13],
-        pMat[2] * lx + pMat[6] * ly + pMat[10] * lz + pMat[14],
+      const Mc = pMatC, transformPt = (lx, ly, lz) => [
+        Mc[0] * lx + Mc[4] * ly + Mc[8] * lz + Mc[12],
+        Mc[1] * lx + Mc[5] * ly + Mc[9] * lz + Mc[13],
+        Mc[2] * lx + Mc[6] * ly + Mc[10] * lz + Mc[14],
       ];
       eye = transformPt(-0.64 + vibX, 1.12 + vibY, 0.12 + vibZ);   // bredvid förarstolens huvudstöd, inte bakom det
       at = transformPt(8.0, 0.25 + vibY * 1.4, -0.08 + p.steer * 0.85 + driftLook * 5.0);
@@ -2108,16 +2116,16 @@ export class Race {
     } else if (this.cam === 1) {
       // HUVKAMERA (framme på motorhuven) med subtil grusvibration & landningsimpuls
       const c = Math.cos(p.h), s = Math.sin(p.h), hy = this.camLandY * 0.65 + (p.suspY || 0) * 0.5 + Math.sin(this.t * 48) * 0.0025 * grvVib + shkY;
-      eye = [p.x + c * 0.55, pY + 1.18 + hy, p.z + s * 0.55];
+      const hf = 0.55 + (p.spec.camF || 0) * 1.05, hy0 = 1.18 + (p.spec.camY || 0) * 1.2; eye = [p.x + c * hf, pY + hy0 + hy, p.z + s * hf];
       at = [p.x + c * 14, pY + 0.85 + 14 * (p.slope || 0) + hy * 0.4, p.z + s * 14];
       fov = clamp(1.15 + this.camGx * 0.002, 1.12, 1.19);
     } else if (this.cam === 2) {
       // BAKOM NÄRA
-      eye = [p.x - ch * 6.8, 0, p.z - sh * 6.8]; eye[1] = Math.max(pY + 2.7, this.trk.heightAt(eye[0], eye[2]) + 1.6);
-      at = [p.x + ch * 5, pY + 0.9, p.z + sh * 5];
+      const d2 = 6.8 + ext * 1.7; eye = [p.x - ch * d2, 0, p.z - sh * d2]; eye[1] = Math.max(pY + 2.7 + ext * 0.5, this.trk.heightAt(eye[0], eye[2]) + 1.6);
+      at = [p.x + ch * (5 + ext), pY + 0.9 + ext * 0.3, p.z + sh * (5 + ext)];
     } else {
       // BAKOM HÖG
-      eye = [p.x - ch * 12.5, 0, p.z - sh * 12.5]; eye[1] = Math.max(pY + 6.8, this.trk.heightAt(eye[0], eye[2]) + 3);
+      const d3 = 12.5 + ext * 1.6; eye = [p.x - ch * d3, 0, p.z - sh * d3]; eye[1] = Math.max(pY + 6.8 + ext * 0.6, this.trk.heightAt(eye[0], eye[2]) + 3);
       at = [p.x + ch * 6, pY + 0.6, p.z + sh * 6];
     }
 
@@ -2127,14 +2135,14 @@ export class Race {
     if (this.cfg.mode === 'time') this.ghostPose();
     if (this.view.setMud && (this.mudT = (this.mudT || 0) + 1) % 6 === 0) for (const c of this.cars) if (c.obj) this.view.setMud(c.obj, Math.min(1, (c.mud || 0) * 1.1));
     // i kupén syns den egna bilen inte; i förarvyerna får kupén en motorhuv med bilmodellens mått (View3.cockpitFront)
-    const inside = !this.photo && !this.fly && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM), front = inside && this.cam !== 1 && !!p.obj?.userData?.cockFit;
+    const inside = !this.photo && !this.fly && orbK < 0.5 && this.state !== 'form' && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM), front = inside && this.cam !== 1 && !!p.obj?.userData?.glb;
     this.view.cockpitFront?.(p.obj, front);
     for (const c of this.cars) this.view.poseCar(c.obj, c.x, c.y, c.z, c.h, c.tRoll || 0, c.tPitch || 0, c.steer, c.wheelSpin ?? c.wspin, c.brk > 0.1, c.exit?.phase !== 'gone' && !(c === p && inside), (c.bodyRoll || 0) + (c.vR || 0), (c.bodyPitch || 0) + (c.vP || 0), (c.bY || 0) + (c.suspY || 0), c);
     let cockpit = null;
     if (this.cam === 0) { const sway = clamp((p.ay || 0) * 0.045 + Math.sin(this.t * 6.0) * 0.03, -0.45, 0.45);
-      cockpit = [pMat, M4.mul(pMat, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMat, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
+      cockpit = [pMatC, M4.mul(pMatC, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), M4.mul(pMatC, M4.localRotX(0.30, 1.06, -0.02, 0.0, sway)), null]; }
     if (this.cam === DEFAULT_CAM) {
-      const m = pMat;
+      const m = pMatC;
       cockpit = [null, M4.mul(m, M4.localRotX(0.16, 0.78, -0.31, this.view.wheelTilt ?? 0.22, p.steer * 0.85 + (p.tugVis || 0))), null, m];
     }
     if (this.state === 'form' && this.formDepot) { // FORMATION FRÅN DEPÅN: kameran följer din bil bakifrån och lite ovanifrån

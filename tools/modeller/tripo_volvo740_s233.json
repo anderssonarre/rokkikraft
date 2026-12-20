@@ -1,0 +1,54 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: 740.glb (Arvid Andersson, gjord med Tripo AI) → models/volvo740_s233_full.glb och models/volvo740_s233.glb, längd 4.79 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "740.glb",
+  "length": 4.79,
+  "wheel_r": 0.345,
+  "extras": {
+    "title": "Volvo 740 (svart) (740.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på motorhuven",
+      "lo": [
+        1.9,
+        0.86,
+        -0.045
+      ],
+      "hi": [
+        2.6,
+        0.915,
+        0.05
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.595,
+        0.945,
+        -0.04
+      ],
+      "hi": [
+        -1.795,
+        1.02,
+        0.03
+      ]
+    },
+    {
+      "what": "märket på höger framskärm",
+      "lo": [
+        0.94,
+        0.67,
+        0.6
+      ],
+      "hi": [
+        1.03,
+        0.72,
+        1.2
+      ]
+    }
+  ]
+}

@@ -12,14 +12,16 @@ import { LANGS, getLang } from '../i18n.js';
 import { seasonCard } from './sasong.js';
 
 // ---------- meny ----------
+// lägesväljaren högst upp (som Battle Royale / Save the World): Rokkikraft och Rokkiralli Garage, två program i samma spel
+const modeSwitch = () => `<div class="mode-sw" role="tablist" data-noi18n><button class="on" role="tab" aria-selected="true">🏁 ROKKI<em>KRAFT</em></button><button role="tab" aria-selected="false" data-act="mode" data-arg="garage">🔧 ROKKIRALLI <em>GARAGE</em></button></div>`;
 export function menu() {
-  if (!activeCar()) return `<section class="hero"><div class="hero-l"><span class="kick">INGEN BIL I GARAGET</span><h1>Rokki<em>kraft</em></h1><p>${Object.keys(S.cars).length ? 'Din bil ligger ute på Marketplace. Köp en till bil eller ta bort annonsen för att fortsätta tävla' : 'Din bil har sålts. Köp en ny bil för att fortsätta tävla'} – du har <b>${eur(S.money)}</b>.</p>
+  if (!activeCar()) return `${modeSwitch()}<section class="hero"><div class="hero-l"><span class="kick">INGEN BIL I GARAGET</span><h1>Rokki<em>kraft</em></h1><p>${Object.keys(S.cars).length ? 'Din bil ligger ute på Marketplace. Köp en till bil eller ta bort annonsen för att fortsätta tävla' : 'Din bil har sålts. Köp en ny bil för att fortsätta tävla'} – du har <b>${eur(S.money)}</b>.</p>
     <div class="row"><button class="btn" data-act="go" data-arg="garage">🚗 Till bilhandeln</button><button class="btn ghost" data-act="go" data-arg="settings">⚙ Inställningar</button><button class="btn ghost" data-act="go" data-arg="komp">📖 Kompendium</button></div></div></section>`;
   const insp = currentInsp(), s = insp.spec, k = curve(s), car = carById(S.active), cs = activeCar();
   const owned = Object.keys(S.cars).length, parts = Object.values(S.cars).reduce((a, c) => a + Object.values(c.upg).reduce((x, y) => x + y, 0), 0);
   const numStr = formatCarNum(cs.num, insp.cls), sc = seasonCard();
   const btn = (arg, icon, tag, title, sub, cls) => `<button class="mcard ${cls}" data-act="go" data-arg="${arg}"><div class="mc-top"><span class="mc-ico">${icon}</span><span class="mc-tag">${tag}</span></div><strong>${title}</strong><span>${sub}</span></button>`;
-  return `<section class="hero"><div class="hero-l"><span class="kick">ROKKIRALLI RY SÄÄNTÖKIRJA 21.04.2026</span><h1>Rokki<em>kraft</em></h1>
+  return `${modeSwitch()}<section class="hero"><div class="hero-l"><span class="kick">ROKKIRALLI RY SÄÄNTÖKIRJA 21.04.2026</span><h1>Rokki<em>kraft</em></h1>
       <p>Bygg enligt officiella reglementet (kaaret med två dörrsträvor, Nascar-verkko, keulan vahvistus innanför rambenen, max 110 dB), välj klass och kör på bl.a. Tammisaari (Grabbskogin Rata) och Rantasalmi (RUA).</p>
       <div class="pills"><div><span>Aktiv bil & klass</span><b>${car.name}</b><small>#${numStr} · ${insp.rules.name} (${insp.ok ? '✓ Katsastettu' : '⚠ Ej godkänd'})</small></div>
         <div><span>Effekt</span><b>${fmt(k.hp)} hk</b><small>${fmt(k.peakP.P, 1)} kW @ ${fmt(k.peakP.rpm)}</small></div>

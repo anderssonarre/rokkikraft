@@ -6,7 +6,13 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window
 window.addEventListener('appinstalled', () => { window.__rkInstall = null; window.__rkInstalled = true; document.dispatchEvent(new Event('rk-install')); });
 await initI18n(); // språk (sv/fi/en) – laddar ordlistan innan första vyn ritas
 await initGate(); // åtkomstkod (och avstängning via status.json)
+// laddningsskärmen står kvar tills menyn och allt den visar (bilen i 3D, bilder, typsnitt) har laddats till 100 %
+const { showLoading } = await import('./loading.js');
+const BOOT = showLoading({ title: 'Rokkikraft', state: 'Laddar spelet…', min: 500, auto: true });
 initUI();
+const imgsLoaded = () => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })));
+await Promise.all([document.fonts?.ready, imgsLoaded()].map(p => Promise.resolve(p).catch(() => { })));
+BOOT.done();
 setTimeout(() => import('./loading.js').then(m => m.preloadPoster()).catch(() => { }), 2500); // laddningsskärmens affisch i förväg
 // Håll spelet uppdaterat: service workern hämtar alltid nyaste filerna (se sw.js).
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });

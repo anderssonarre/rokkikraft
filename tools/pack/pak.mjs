@@ -11,7 +11,7 @@ const key = Buffer.from(P.packKey());
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 function used() {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/models/manifest.json'), 'utf8')), L = ['city/city.glb'];
-  for (const v of Object.values(m.cars || {})) L.push('models/' + v.file);
+  for (const v of Object.values(m.cars || {})) { L.push('models/' + v.file); if (v.full) L.push('models/' + v.full); } // full: spelarens bil i full detalj
   for (const k of ['driver', 'driverStand', 'rim', 'crowd', 'trees', 'cabin']) if (m[k]?.file) L.push('models/' + m[k].file);
   for (const v of Object.values(m.pitProps || {})) if (v?.file) L.push('models/' + v.file);
   return [...new Set(L)];

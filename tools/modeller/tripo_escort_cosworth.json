@@ -1,0 +1,28 @@
+{
+  "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+  "src": "8.glb",
+  "length": 4.25,
+  "wheel_r": 0.31,
+  "extras": {
+    "title": "Ford Escort RS Cosworth (8.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.525,
+        0.615,
+        -0.05
+      ],
+      "hi": [
+        2.325,
+        0.68,
+        0.07
+      ]
+    }
+  ]
+}

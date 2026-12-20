@@ -1,0 +1,90 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: kaj.glb (Arvid Andersson, gjord med Tripo AI) → models/ka_kaj_full.glb och models/ka_kaj.glb, längd 3.62 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "kaj.glb",
+  "length": 3.62,
+  "wheel_r": 0.285,
+  "extras": {
+    "title": "Ford Ka (Kaj) (kaj.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.21,
+        0.59,
+        -0.06
+      ],
+      "hi": [
+        2.01,
+        0.635,
+        0.065
+      ]
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        1.21,
+        0.32,
+        -0.235
+      ],
+      "hi": [
+        2.01,
+        0.45,
+        0.255
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.01,
+        0.795,
+        -0.09
+      ],
+      "hi": [
+        -1.21,
+        0.86,
+        0.05
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.01,
+        0.895,
+        0.43
+      ],
+      "hi": [
+        -1.21,
+        0.945,
+        0.515
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.01,
+        0.37,
+        -0.25
+      ],
+      "hi": [
+        -1.21,
+        0.505,
+        0.24
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

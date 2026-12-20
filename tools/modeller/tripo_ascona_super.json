@@ -1,0 +1,55 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "9.glb",
+ "length": 4.32,
+ "wheel_r": 0.31,
+ "extras": {
+  "title": "Opel Ascona B (9.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "märket i grillen",
+   "lo": [
+    1.56,
+    0.635,
+    -0.06
+   ],
+   "hi": [
+    2.36,
+    0.78,
+    0.105
+   ]
+  },
+  {
+   "what": "dekal på motorhuven",
+   "lo": [
+    0.6,
+    0.96,
+    -0.26
+   ],
+   "hi": [
+    1.6,
+    1.02,
+    0.3
+   ],
+   "whites": 140
+  },
+  {
+   "what": "modelltext bak",
+   "lo": [
+    -2.36,
+    0.84,
+    0.47
+   ],
+   "hi": [
+    -1.56,
+    0.9,
+    0.715
+   ]
+  }
+ ]
+}

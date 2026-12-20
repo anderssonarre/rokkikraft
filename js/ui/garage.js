@@ -4,12 +4,23 @@ import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, 
 import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV, checkInspection } from '../engine.js';
 import { doneList } from '../market.js';
 import { S, save, activeCar, bodyOf, setBody } from '../state.js';
-import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats } from '../../graphics/assets/ModelLoader.js';
+import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats, manifest } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
 import { U, acc, currentInsp, clsChips, drvNote, carNick, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
 import { xpLevel } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
+// Bilar med egen dekor (egna Tripo-modeller): dekoren kan läggas på vilken annan bil som helst, som en lackfärg
+let LIVS = null, LIVIDS = new Set();
+manifest().then(m => { const seen = new Set(); LIVS = [];
+  for (const [id, d] of Object.entries(m?.cars || {})) { if (!d?.livery || !carById(id)) continue; LIVIDS.add(id); if (!seen.has(d.file)) { seen.add(d.file); LIVS.push({ id, name: carById(id).name }); } }
+  LIVS.sort((a, b) => a.name.localeCompare(b.name, 'sv')); }).catch(() => { LIVS = []; });
+export const liveryOf = cs => typeof cs?.liv === 'string' && /^[a-z0-9_]{1,40}$/.test(cs.liv) ? cs.liv : null;
+function liveryRow(cs) {
+  const own = LIVIDS.has(S.active), cur = liveryOf(cs) || '', o = (v, t) => `<option value="${v}"${cur === v ? ' selected' : ''}>${esc(t)}</option>`;
+  return `<div class="row wrap"><span class="lbl">Dekor</span><select class="txt" data-in="liv">${o('', own ? 'Bilens egen dekor' : 'Lackfärgen ovan')}${own ? o('paint', 'Bara lack (färgen ovan)') : ''}
+    ${LIVS?.length ? `<optgroup label="Dekor från en annan bil">${LIVS.filter(l => l.id !== S.active).map(l => o(l.id, l.name)).join('')}</optgroup>` : ''}</select></div>`;
+}
 import { marketplace } from './marketplace.js';
 
 // ---------- garage ----------
@@ -381,7 +392,7 @@ function garageTab() {
     <div class="row wrap">${PAINTS.map(p => p.lvl && xpLevel() < p.lvl ? `<button class="swatch locked" style="--c:${hex(p.rgb)}" disabled title="${p.name} – låses upp på nivå ${p.lvl}">🔒</button>` : `<button class="swatch ${cs.paint === p.id ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}${p.lvl ? ' (nivå ' + p.lvl + ')' : ''}"></button>`).join('')}
     <span class="lbl">Nummer (${ CLASS_RULES[insp.cls]?.prefix || '1–999' })</span><input class="num" type="number" min="1" max="999" value="${cs.num}" data-in="num">
     <button class="chip s ${cs.bw !== 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="wb">Svart på vit botten</button>
-    <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div>`, { ico: '🎨', sub: `${esc(paintOf(cs.paint).name)} · #${numStr}` });
+    <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div>${liveryRow(cs)}`, { ico: '🎨', sub: `${esc(paintOf(cs.paint).name)} · #${numStr}` });
   h += glbPanel(S.active, car.name);
   return h;
 }
@@ -561,7 +572,7 @@ export const ACT_GARAGE = {
       toast(`🔧 Motorbyte klart: ${eDef.name} sitter nu under huven!`);
     }
   },
-  paint(a) { activeCar().paint = a; save(); },
+  paint(a) { const cs = activeCar(); cs.paint = a; if (!liveryOf(cs) && LIVIDS.has(S.active)) cs.liv = 'paint'; save(); }, // egen dekor: en vald färg lackar om bilen
   'glb-rot'() { glbEdit(r => { r.rot = ((r.rot || 0) + 1) % 4; }); return false; },
   'glb-flip'() { glbEdit(r => { r.flip = !r.flip; }); return false; },
   'glb-pm'(a) { glbEdit(r => { r.paintMat = a || ''; r.paint = true; }); return false; },

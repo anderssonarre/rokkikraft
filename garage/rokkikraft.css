@@ -1,0 +1,10 @@
+/* Knappen i hörnet tillbaka till spelet (Rokkiralli Garage är ett eget läge i Rokkikraft). Ligger fast uppe till
+   vänster ovanpå allt, även inloggningen, och sidan får lite luft upptill så att den inte täcker något. */
+.rk-back { position: fixed; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 2147483000;
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 11px;
+  background: linear-gradient(180deg, #f5c518, #d9a90c); color: #111 !important; font: 800 13px/1.1 system-ui, sans-serif; text-decoration: none;
+  letter-spacing: .02em; box-shadow: 0 3px 12px #0008; white-space: nowrap; }
+.rk-back:hover { filter: brightness(1.08); }
+body { padding-top: 46px !important; }
+@media (max-width: 560px) { .rk-back { padding: 7px 10px; font-size: 12px; } body { padding-top: 42px !important; } }
+.rk-back.in-dlg { position: static; display: inline-flex; margin: 0 0 12px; }

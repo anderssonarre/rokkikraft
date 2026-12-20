@@ -1,0 +1,290 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "7_1.glb",
+ "length": 3.868,
+ "wheel_r": 0.31,
+ "extras": {
+  "title": "Peugeot 205 T16 (7_1.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "banderollen på vindrutan",
+   "lo": [
+    -0.2,
+    1.25,
+    -0.58
+   ],
+   "hi": [
+    1.3,
+    1.35,
+    0.55
+   ]
+  },
+  {
+   "what": "modelltext på motorhuven",
+   "lo": [
+    1.334,
+    0.75,
+    -0.26
+   ],
+   "hi": [
+    2.134,
+    0.81,
+    0.27
+   ]
+  },
+  {
+   "what": "märket mellan lamporna",
+   "lo": [
+    1.334,
+    0.6,
+    -0.04
+   ],
+   "hi": [
+    2.134,
+    0.72,
+    0.045
+   ]
+  },
+  {
+   "what": "däckmärket fram vänster",
+   "lo": [
+    1.334,
+    0.48,
+    -0.85
+   ],
+   "hi": [
+    2.134,
+    0.54,
+    -0.48
+   ]
+  },
+  {
+   "what": "däckmärket fram höger",
+   "lo": [
+    1.334,
+    0.48,
+    0.49
+   ],
+   "hi": [
+    2.134,
+    0.54,
+    0.84
+   ]
+  },
+  {
+   "what": "modelltext bak",
+   "lo": [
+    -2.134,
+    0.8,
+    0.17
+   ],
+   "hi": [
+    -1.334,
+    0.88,
+    0.57
+   ]
+  },
+  {
+   "what": "märkesnamnet bak",
+   "lo": [
+    -2.134,
+    0.8,
+    -0.57
+   ],
+   "hi": [
+    -1.334,
+    0.88,
+    -0.14
+   ]
+  },
+  {
+   "what": "modelltext vänster framskärm",
+   "lo": [
+    0.67,
+    0.7,
+    -1.2
+   ],
+   "hi": [
+    0.9,
+    0.81,
+    -0.6
+   ]
+  },
+  {
+   "what": "modelltext höger framskärm",
+   "lo": [
+    0.68,
+    0.7,
+    0.6
+   ],
+   "hi": [
+    0.91,
+    0.82,
+    1.2
+   ]
+  },
+  {
+   "what": "däckmärket vänster dörr",
+   "lo": [
+    -0.93,
+    0.43,
+    -1.2
+   ],
+   "hi": [
+    -0.51,
+    0.51,
+    -0.6
+   ]
+  },
+  {
+   "what": "däckmärket höger dörr",
+   "lo": [
+    -0.92,
+    0.42,
+    0.6
+   ],
+   "hi": [
+    -0.5,
+    0.52,
+    1.2
+   ]
+  },
+  {
+   "what": "märkesnamnet vänster bakskärm",
+   "lo": [
+    -1.52,
+    0.91,
+    -1.2
+   ],
+   "hi": [
+    -1.1,
+    1.01,
+    -0.5
+   ]
+  },
+  {
+   "what": "märkesnamnet höger bakskärm",
+   "lo": [
+    -1.52,
+    0.91,
+    0.5
+   ],
+   "hi": [
+    -1.1,
+    1.01,
+    1.2
+   ]
+  },
+  {
+   "what": "sponsordekal vänster bakskärm",
+   "lo": [
+    -1.37,
+    1.05,
+    -1.2
+   ],
+   "hi": [
+    -1.12,
+    1.16,
+    -0.5
+   ]
+  },
+  {
+   "what": "sponsordekal höger bakskärm",
+   "lo": [
+    -1.37,
+    1.05,
+    0.5
+   ],
+   "hi": [
+    -1.12,
+    1.16,
+    1.2
+   ]
+  },
+  {
+   "what": "däckmärket vänster stötfångare",
+   "lo": [
+    1.69,
+    0.48,
+    -1.2
+   ],
+   "hi": [
+    2.1,
+    0.54,
+    -0.5
+   ]
+  },
+  {
+   "what": "däckmärket höger stötfångare",
+   "lo": [
+    1.69,
+    0.48,
+    0.5
+   ],
+   "hi": [
+    2.1,
+    0.54,
+    1.2
+   ]
+  },
+  {
+   "what": "sponsortext vänster bakhörn",
+   "lo": [
+    -2.1,
+    0.74,
+    -1.2
+   ],
+   "hi": [
+    -1.76,
+    0.92,
+    -0.5
+   ]
+  },
+  {
+   "what": "sponsortext höger bakhörn",
+   "lo": [
+    -2.1,
+    0.74,
+    0.5
+   ],
+   "hi": [
+    -1.78,
+    0.92,
+    1.2
+   ]
+  },
+  {
+   "what": "märket på framskärmens ovansida vänster",
+   "lo": [
+    1.334,
+    0.785,
+    -0.58
+   ],
+   "hi": [
+    2.134,
+    0.82,
+    -0.47
+   ],
+   "grow": 0.01
+  },
+  {
+   "what": "märket på framskärmens ovansida höger",
+   "lo": [
+    1.334,
+    0.785,
+    0.47
+   ],
+   "hi": [
+    2.134,
+    0.82,
+    0.58
+   ],
+   "grow": 0.01
+  }
+ ]
+}

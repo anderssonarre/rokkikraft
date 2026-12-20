@@ -2,7 +2,15 @@
 // Visas när ett lopp eller stadskörningen laddas. Stängs när banan och 3D-bilarna är klara (minst några sekunder så att
 // man hinner läsa ett tips) – eller tidigare om man trycker när det står "Tryck för att köra".
 import { tr } from './i18n.js';
-import { modelLoads } from '../graphics/assets/ModelLoader.js';
+import { modelLoads, loadStats } from '../graphics/assets/ModelLoader.js';
+
+// allt som laddas via three.js (texturer och bilder, även de som 3D-modellerna har med sig) räknas också
+const TX = { pending: 0, started: 0, done: 0 };
+function hookTextures() { const M = window.THREE?.DefaultLoadingManager; if (!M || M.__rk) return; M.__rk = 1;
+  const s = M.itemStart.bind(M), e = M.itemEnd.bind(M); M.itemStart = u => { TX.pending++; TX.started++; s(u); }; M.itemEnd = u => { TX.pending = Math.max(0, TX.pending - 1); TX.done++; e(u); }; }
+hookTextures();
+export const pendingLoads = () => modelLoads() + TX.pending;
+const counts = () => { const m = loadStats(); return { s: m.started + TX.started, f: m.finished + TX.done }; };
 
 // stående bild för stående skärm, breda bilder (16:9) för liggande skärm och dator – de breda turas om, en ny vid varje laddning
 const POSTER = 'assets/loading/poster.jpg', BLUR = 'assets/loading/poster-blur.jpg';
@@ -52,7 +60,10 @@ const landscape = () => matchMedia('(orientation: landscape)').matches;
 export function preloadPoster() { const w = WIDES[wi]; for (const s of landscape() ? [w.img, w.blur, BLUR] : [POSTER, BLUR, w.blur]) { const i = new Image(); i.src = s; } }
 
 // title = vad som laddas (t.ex. "Träningsheat"), sub = banan. Returnerar { done(), close(), onClose }.
-export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, max = 15000 } = {}) {
+// Skärmen står kvar tills allt har laddats till 100 % (inga filer kvar att ladda och den som öppnade den har sagt done()).
+// stall = sekunder utan något framsteg alls innan den ändå stängs (t.ex. om nätet har dött), så att man inte fastnar för evigt.
+export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, stall = 120, auto = false } = {}) {
+  hookTextures();
   document.getElementById('rkLoad')?.remove();
   const W = WIDES[wi]; wi = (wi + 1) % WIDES.length;
   const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
@@ -71,7 +82,8 @@ export function showLoading({ title = '', sub = '', state = 'Laddar banan och bi
   const tipEl = q('.rl-tip p'), showTip = () => { tipEl.classList.remove('in'); void tipEl.offsetWidth; tipEl.textContent = T(nextTip()); tipEl.classList.add('in'); };
   showTip();
   setTimeout(preloadPoster, 4000); // nästa bild i förväg medan den här visas
-  const t0 = performance.now(); let quiet = 0, closed = false;
+  const t0 = performance.now(), base = counts(); let quiet = 0, closed = false, lastF = base.f, lastT = t0, shown = 0;
+  const bar = q('.rl-bar i'), st = q('.rl-state');
   const api = {
     ready: false, onClose: null,
     done() { api.ready = true; },
@@ -79,9 +91,14 @@ export function showLoading({ title = '', sub = '', state = 'Laddar banan och bi
   };
   const tipIv = setInterval(showTip, 6500);
   const iv = setInterval(() => {
-    const age = performance.now() - t0, idle = api.ready && modelLoads() === 0; quiet = idle ? quiet + 1 : 0;
-    if (quiet >= 3 && !el.classList.contains('ready')) { el.classList.add('ready'); q('.rl-state').textContent = T('Klart – tryck för att köra'); }
-    if (age > max || (quiet >= 3 && age >= min)) api.close();
+    const now = performance.now(), age = now - t0, pend = pendingLoads(), idle = api.ready && pend === 0; quiet = idle ? quiet + 1 : 0;
+    const c = counts(), tot = c.s - base.s, dn = Math.min(tot, c.f - base.f); if (c.f !== lastF) { lastF = c.f; lastT = now; }
+    // procent: färdiga filer av alla som har börjat laddas sedan skärmen öppnades (100 % först när allt är klart)
+    const pct = idle ? 100 : Math.min(99, tot ? Math.floor(dn / tot * 100) : 0); shown = Math.max(shown, pct);
+    if (bar) { bar.style.width = shown + '%'; bar.style.animation = 'none'; }
+    if (!el.classList.contains('ready')) st.textContent = `${T(state)} ${shown} %`;
+    if (quiet >= 3 && !el.classList.contains('ready')) { el.classList.add('ready'); st.textContent = auto ? T('Klart') : T('Klart – tryck för att köra'); }
+    if ((quiet >= 3 && age >= min) || (api.ready && now - lastT > stall * 1000)) api.close();
   }, 150);
   el.addEventListener('pointerdown', () => { if (el.classList.contains('ready')) api.close(); });
   return api;

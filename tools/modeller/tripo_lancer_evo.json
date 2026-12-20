@@ -1,0 +1,54 @@
+{
+  "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+  "src": "11_1.glb",
+  "length": 4.397,
+  "wheel_r": 0.32,
+  "extras": {
+    "title": "Mitsubishi Lancer Evolution (11_1.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.5985,
+        0.61,
+        -0.055
+      ],
+      "hi": [
+        2.3985,
+        0.7,
+        0.07
+      ]
+    },
+    {
+      "what": "märkesnamnet vänster bakskärm",
+      "lo": [
+        -1.91,
+        0.92,
+        -1.2
+      ],
+      "hi": [
+        -1.29,
+        1.03,
+        -0.5
+      ]
+    },
+    {
+      "what": "märkesnamnet höger bakskärm",
+      "lo": [
+        -1.89,
+        0.92,
+        0.5
+      ],
+      "hi": [
+        -1.29,
+        1.03,
+        1.2
+      ]
+    }
+  ]
+}

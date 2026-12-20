@@ -55,6 +55,7 @@ p { margin: .4em 0 .8em; } a { color: var(--hi); cursor: pointer; text-decoratio
 input[type=range] { accent-color: var(--hi); width: 100%; max-width: 220px; height: 28px; }
 input.num, input.txt, .asks input { background: var(--bg2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: .5em .7em; font: 600 1rem var(--mono); width: 110px; }
 input.txt { width: 200px; }
+select.txt { background: var(--bg2); border: 1px solid var(--line); color: var(--ink); border-radius: 10px; padding: .5em .7em; font: 600 .95rem var(--sans, system-ui); max-width: 100%; min-width: 220px; color-scheme: dark; } /* dekorvalet i garaget */
 .lock { font: 700 .7rem var(--mono); letter-spacing: .1em; color: var(--dim); border: 1px dashed var(--line); border-radius: 8px; padding: .4em .6em; }
 .warnbox, .okbox { border-radius: 12px; padding: .7em 1em; font-size: .92rem; } .warnbox { background: rgba(255,90,79,.12); border: 1px solid rgba(255,90,79,.4); color: #ffb3ad; } .okbox { background: rgba(88,214,141,.1); border: 1px solid rgba(88,214,141,.35); color: #b6efcd; }
 .toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--hi); color: #111; font: 800 .95rem var(--cond); letter-spacing: .05em; padding: .7em 1.3em; border-radius: 999px; z-index: 50; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: pop .25s ease-out; }
@@ -607,3 +608,14 @@ p.small, .dim.small { font-size: .82rem; }
 .cred-h { display: grid; gap: 2px; margin-bottom: 6px; } .cred-h .dim { font-size: .78rem; }
 .cred-r { display: grid; grid-template-columns: 96px 1fr; gap: 8px; padding: 2px 0; } .cred-r .lbl { font-size: .7rem; } .cred a { color: #9cc9ff; overflow-wrap: anywhere; }
 .cred-other { margin: 6px 0 0 18px; padding: 0; font-size: .86rem; } .cred-other li { margin: 4px 0; }
+
+/* lägesväljaren i huvudmenyn: Rokkikraft / Rokkiralli Garage */
+.mode-sw { display: flex; gap: 6px; margin: 0 0 12px; padding: 5px; border-radius: 16px; background: #0c0f0d; border: 1px solid #2a312c; width: max-content; max-width: 100%; }
+.mode-sw button { font: 900 clamp(.78rem, 2.6vw, 1rem)/1 system-ui, sans-serif; letter-spacing: .06em; padding: 12px 16px; border-radius: 12px; border: 0; background: transparent; color: #9aa59d; cursor: pointer; white-space: nowrap; }
+.mode-sw button em { font-style: normal; color: inherit; }
+.mode-sw button.on { background: linear-gradient(180deg, #f5c518, #d9a90c); color: #111; cursor: default; box-shadow: 0 4px 14px #f5c51840; }
+.mode-sw button:not(.on):hover { background: #1b211d; color: #fff; }
+.mode-sw button:not(.on) em { color: #ff8a3d; }
+body.rk-leaving::after { content: ''; position: fixed; inset: 0; z-index: 99990; background: #0b0d0f; animation: rkfade .25s ease-out; }
+@keyframes rkfade { from { opacity: 0; } to { opacity: 1; } }
+.rk-load .rl-bar i { transition: width .25s ease-out; }

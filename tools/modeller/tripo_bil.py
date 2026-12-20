@@ -33,8 +33,8 @@ def find_wheels(Q, r_fix=None):
         c = g[(np.sign(g[:, 0]) == sx) & (np.sign(g[:, 2]) == sz)]
         x0, x1 = np.percentile(c[:, 0], [1, 99]); z0, z1 = np.percentile(c[:, 2], [1, 99]); cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         m = (np.abs(Q[:, 0] - cx) < 0.015) & (Q[:, 2] > min(z0, z1) + 0.03) & (Q[:, 2] < max(z0, z1) - 0.03) & (Q[:, 1] < 1.0)
-        ys = np.sort(Q[m, 1]); ys = ys[ys > 0.25]; gap = np.argmax(np.diff(ys) > 0.05)   # första glappet ovanför däckets topp
-        r = r_fix or ys[gap] / 2
+        if r_fix: r = r_fix
+        else: ys = np.sort(Q[m, 1]); ys = ys[ys > 0.25]; r = ys[np.argmax(np.diff(ys) > 0.05)] / 2   # första glappet ovanför däckets topp
         W.append({'name': name, 'c': np.array([cx, r, cz]), 'r': r, 'w': abs(z1 - z0), 'zo': max(abs(z0), abs(z1))})
     return W
 
@@ -57,7 +57,7 @@ def weld(P, T, eps=1e-5):
 
 
 def qem(P, T, target, tag):
-    a, b = f'/tmp/_qem_{tag}_in.bin', f'/tmp/_qem_{tag}_ut.bin'
+    a, b = f'/tmp/_qem_{os.getpid()}_{tag}_in.bin', f'/tmp/_qem_{os.getpid()}_{tag}_ut.bin'   # processens id: flera körningar samtidigt
     with open(a, 'wb') as f: f.write(struct.pack('<ii', len(P), len(T))); f.write(P.astype('<f8').tobytes()); f.write(T.astype('<i4').tobytes())
     subprocess.run([QEM, a, b, str(target), '7'], check=True, stderr=subprocess.DEVNULL)
     d = open(b, 'rb').read(); nv, nt = struct.unpack('<ii', d[:8]); P2 = np.frombuffer(d, '<f8', nv * 3, 8).reshape(-1, 3).copy()
@@ -207,25 +207,62 @@ def fill_empty(img, valid):
 
 
 def scrub(img, pos, valid, nmap, job):
-    """Märken och sponsortexter: bildpunkter vars läge ligger i en låda (lo/hi) eller ett rör (p0/p1/r) målas över.
-    fill = 'inpaint' (omgivningens färg), en färg [r, g, b] eller 'blur' (kraftigt suddig, för text på rutor)."""
+    """Märken och sponsortexter: bildpunkter vars läge ligger i en låda (lo/hi, utökad med grow, 2 cm) eller ett rör (p0/p1/r)
+    målas över. fill = 'smooth' (standard: färgerna strax utanför lådan på ytor som vetter åt samma håll sprids jämnt in över
+    märket), 'ring' (deras medianfärg), 'inpaint' (omgivningen i bilden) eller en färg [r, g, b] (t.ex. en tom registreringsskylt)."""
     for b in job.get('scrub', []):
+        g = b.get('grow', 0.02)
         if 'p0' in b:                                          # ett rör: punkter närmare sträckan p0–p1 än r (t.ex. en sned list)
             a, c = np.array(b['p0'], np.float32), np.array(b['p1'], np.float32); d = c - a
-            t = np.clip(((pos - a) @ d) / float(d @ d), 0, 1); m = valid & (np.linalg.norm(pos - a - t[..., None] * d, axis=2) <= b['r'])
+            t = np.clip(((pos - a) @ d) / float(d @ d), 0, 1); dist = np.linalg.norm(pos - a - t[..., None] * d, axis=2)
+            m = valid & (dist <= b['r'] + g); ring = valid & (dist <= b['r'] + g + 0.04) & ~m
         else:
-            lo, hi = np.array(b['lo']), np.array(b['hi']); m = valid & np.all((pos >= lo) & (pos <= hi), axis=2)
-        if not m.any(): print('  (tom låda)', b.get('what')); continue
+            lo, hi = np.array(b['lo'], np.float32), np.array(b['hi'], np.float32)
+            m = valid & np.all((pos >= lo - g) & (pos <= hi + g), axis=2); ring = valid & np.all((pos >= lo - g - 0.04) & (pos <= hi + g + 0.04), axis=2) & ~m
         if 'facing' in b: m &= (nmap @ np.array(b['facing'], np.float32)) > b.get('cos', 0.7)   # bara ytor som vetter åt det hållet
         if b.get('whites'):                                    # bara ljusa, gråa punkter (lappar och dekalrester), inte lacken runt om
             hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV); m &= (hsv[..., 2] > b['whites']) & (hsv[..., 1] < 60)
-        m8 = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8))
-        f = b.get('fill', 'inpaint')
+        if 'only' in b:                                        # bara punkter i den färgen ([r, g, b] ± tol), t.ex. gula stjärnor på blå lack
+            col = np.array(b['only'], np.float32); tol = b.get('tol', 70)
+            def match(msk): iy, ix = np.nonzero(msk); ok = np.linalg.norm(img[iy, ix].astype(np.float32) - col, axis=1) < tol; r = np.zeros_like(msk); r[iy[ok], ix[ok]] = True; return r
+            if b.get('maxblob'):                               # bara små fläckar (märket), inte stora fält i samma färg (dekoren) – storleken räknas
+                bg = b.get('blobgrow', 0.3); big = valid & np.all((pos >= lo - g - bg) & (pos <= hi + g + bg), axis=2) if 'lo' in b else m   # även utanför lådan
+                cm = match(big); n, lab, st, _ = cv2.connectedComponentsWithStats(cm.astype(np.uint8), connectivity=8)
+                small = st[:, cv2.CC_STAT_AREA] <= b['maxblob']; small[0] = False; m = m & cm & small[lab]
+            else: m = match(m)
+        if not m.any(): print('  (tom låda)', b.get('what')); continue
+        k = 1 + 2 * b.get('dil', 1)                            # dil: så många bildpunkter till runt märket (kantpunkter som är blandade med lacken)
+        m8 = cv2.dilate(m.astype(np.uint8), np.ones((k, k), np.uint8)); mb = m8.astype(bool)
+        f = b.get('fill', 'smooth')
         if f == 'inpaint': img[:] = cv2.inpaint(img, m8, 6, cv2.INPAINT_TELEA)
-        elif f == 'median':
-            ring = valid & ~m & cv2.dilate(m8, np.ones((15, 15), np.uint8)).astype(bool); c = np.median(img[ring], 0) if ring.any() else np.array([128, 128, 128])
-            img[m8.astype(bool)] = c.astype(np.uint8)
-        else: img[m8.astype(bool)] = np.array(f, np.uint8)
+        elif f == 'smooth':
+            # normaliserad faltning: bildpunkterna i ringen runt lådan (samma håll) sprids in över märket med allt bredare
+            # oskärpa, så att lackens skuggning och reflexer fortsätter jämnt över platsen; det som inte nås får ringens median
+            nm = nmap[m].mean(0); nm /= max(np.linalg.norm(nm), 1e-6); rr = ring & ((nmap @ nm.astype(np.float32)) > 0.5)
+            if rr.sum() < 50: rr = ring
+            # bara lack som liknar det mesta runt märket (inte rutan, listerna eller lampor som råkar ligga i ringen)
+            iy, ix = np.nonzero(rr); cc = img[iy, ix].astype(np.float32); med = np.array(b['like'], np.float32) if 'like' in b else np.median(cc, 0)   # like: fyll med den färgen ur ringen
+            ok = np.linalg.norm(cc - med, axis=1) < b.get('near', 55)
+            if ok.sum() > (50 if 'like' in b else 0.3 * len(cc)): rr = np.zeros_like(rr); rr[iy[ok], ix[ok]] = True   # angiven färg (like): bara den
+            ys, xs = np.nonzero(mb); pad = 260; y0, y1 = max(0, ys.min() - pad), min(img.shape[0], ys.max() + pad + 1); x0, x1 = max(0, xs.min() - pad), min(img.shape[1], xs.max() + pad + 1)
+            sub, W, todo = img[y0:y1, x0:x1].astype(np.float32), rr[y0:y1, x0:x1].astype(np.float32), mb[y0:y1, x0:x1].copy()
+            out = sub.copy(); num0 = sub * W[..., None]
+            hh, ww = W.shape
+            def blur(a, sg):                                   # stor oskärpa görs i en nedskalad bild (snabbt även för hela texturen)
+                f = max(1, int(sg // 4)); sm = cv2.resize(a, (max(1, ww // f), max(1, hh // f)), interpolation=cv2.INTER_AREA) if f > 1 else a
+                sm = cv2.GaussianBlur(sm, (0, 0), sg / f); return cv2.resize(sm, (ww, hh), interpolation=cv2.INTER_LINEAR) if f > 1 else sm
+            for sg in (6, 16, 40, 90):
+                den = blur(W, sg); num = blur(num0, sg); ok = todo & (den > 0.02)
+                out[ok] = num[ok] / den[ok][:, None]; todo &= ~ok
+                if not todo.any(): break
+            if todo.any(): out[todo] = np.median(img[rr], 0) if rr.any() else np.median(img[m], 0)
+            img[y0:y1, x0:x1][mb[y0:y1, x0:x1]] = np.clip(out[mb[y0:y1, x0:x1]], 0, 255).astype(np.uint8)
+        elif f in ('ring', 'median'):
+            nm = nmap[m].mean(0); nm /= max(np.linalg.norm(nm), 1e-6); rr = ring & ((nmap @ nm.astype(np.float32)) > 0.5)
+            if rr.sum() < 50: rr = ring
+            c = np.median(img[rr], 0) if rr.any() else np.median(img[m], 0)
+            img[mb] = c.astype(np.uint8)
+        else: img[mb] = np.array(f, np.uint8)
         print('  övermålat:', b.get('what'), int(m.sum()), 'punkter')
     return img
 

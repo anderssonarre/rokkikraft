@@ -1,0 +1,90 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: yellow_car_3d_model.glb (Arvid Andersson, gjord med Tripo AI) → models/mazda3_v365_full.glb och models/mazda3_v365.glb, längd 4.42 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "yellow_car_3d_model.glb",
+  "length": 4.42,
+  "wheel_r": 0.34,
+  "extras": {
+    "title": "Mazda 3 (gul) (yellow_car_3d_model.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.61,
+        0.7,
+        -0.075
+      ],
+      "hi": [
+        2.41,
+        0.82,
+        0.085
+      ]
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        1.61,
+        0.445,
+        -0.235
+      ],
+      "hi": [
+        2.41,
+        0.59,
+        0.25
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.41,
+        0.845,
+        -0.085
+      ],
+      "hi": [
+        -1.61,
+        0.965,
+        0.07
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.41,
+        0.705,
+        -0.58
+      ],
+      "hi": [
+        -1.61,
+        0.765,
+        -0.345
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -2.41,
+        0.39,
+        -0.25
+      ],
+      "hi": [
+        -1.61,
+        0.53,
+        0.23
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+  "src": "4_1.glb",
+  "length": 4.227,
+  "wheel_r": 0.32,
+  "extras": {
+    "title": "BMW 116i E87 (4_1.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket på motorhuven",
+      "lo": [
+        1.5,
+        0.81,
+        -0.045
+      ],
+      "hi": [
+        2.4,
+        0.88,
+        0.055
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.3135,
+        0.82,
+        -0.055
+      ],
+      "hi": [
+        -1.5135,
+        0.925,
+        0.055
+      ]
+    }
+  ]
+}

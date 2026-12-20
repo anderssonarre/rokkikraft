@@ -7,7 +7,7 @@ import { getTrack } from '../track.js';
 import { Room, Presence, makeCode, cleanCode, clean } from '../net.js';
 import { newChamp, simHeat, setResult, advance, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, A_TABLE, NORMAL_PRIZE } from '../champ.js';
 import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, toast } from './core.js';
-import { SETUP_UI } from './garage.js';
+import { SETUP_UI, liveryOf } from './garage.js';
 import { aiSpec, carModeRow, makeOpps, record, replayBtn, resTable, startRace, withBonus } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
@@ -20,7 +20,7 @@ import { trackMapCanvas, trackMapLegend } from './trackmap.js';
 export const ON = { code: '', room: null, last: null, copied: 0, ch: null, O: {} };
 export function netMe() {
   const cs = activeCar(), insp = currentInsp(), s = insp.spec;
-  return { name: netName(), again: ON.againFor || 0, car: { spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', num: formatCarNum(cs.num, insp.cls), model: carById(S.active).name, hp: Math.round(curve(s).hp), kgHp: curve(s).kgHp, cls: insp.rules.name, tune: { ...defaultTune(), ...(cs.tune || {}) } } };
+  return { name: netName(), again: ON.againFor || 0, car: { spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), num: formatCarNum(cs.num, insp.cls), model: carById(S.active).name, hp: Math.round(curve(s).hp), kgHp: curve(s).kgHp, cls: insp.rules.name, tune: { ...defaultTune(), ...(cs.tune || {}) } } };
 }
 // ---- chatt i online-rummet ----
 export const QUICK = ['GG', 'En till?', 'Lycka till! 🍀', 'Vänta lite', 'Redo!', 'Haha 😂', 'Bra kört 👏', 'Revansch!'];
@@ -102,7 +102,7 @@ export function netRace(h, grid, cfg, lead, watch) {
   const amLead = lead === room.id;
   const defs = grid.filter(g => watch || g.id !== room.id).map(g => g.ai
     ? { name: g.name, paint: g.paint, bw: g.bw, diff: g.diff, powScale: g.powScale, spec: g.spec, nid: g.id, remote: watch || !amLead }
-    : { name: g.name, paint: g.car.paint, bw: g.car.bw, num: g.car.num, skill: 1, spec: cfg.cm ? specCar(cfg.cm) : cfg.hc && cfg.hcSpec ? cfg.hcSpec : g.car.spec, nid: g.id, remote: true });
+    : { name: g.name, paint: g.car.paint, bw: g.car.bw, liv: liveryOf(g.car), num: g.car.num, skill: 1, spec: cfg.cm ? specCar(cfg.cm) : cfg.hc && cfg.hcSpec ? cfg.hcSpec : g.car.spec, nid: g.id, remote: true });
   const base = { trackId: cfg.track, laps: cfg.laps, gridRows: 2, useJoker: !!cfg.joker, sideContact: true, mode: 'heat', weather: cfg.weather, tod: cfg.tod || 'dag', net: room, heatId: h, netLead: lead, specLvl: cfg.cm || 0, playerSpec: !cfg.cm && cfg.hc && cfg.hcSpec ? cfg.hcSpec : null };
   if (watch) { const hum = defs.filter(d => grid.find(g => g.id === d.nid && !g.ai)), first = hum.find(d => d.nid !== room.id) || hum[0] || defs[0], rest = defs.filter(d => d !== first); // börja på en kompis, inte en AI
     startRace({ ...base, opps: rest, player: first, spectate: true, grid: 0, title: '👁 Online', onDone: () => { room.backToLobby(); U.view = 'online'; render(); } }); return; }
@@ -183,7 +183,7 @@ function rematchPanel(room, cs, H) {
 }
 // bilmodeller för AI:n i läget "egen bil": en av varje modell, inte samma som någon spelares bil, i slumpad ordning
 const AI_CARS = ['mazda626', 'passat_rx', 'mondeo_st', 'sunny', 'mazda3', 'kadett', 'ka', 'civic', 'v343', 'sierra', 'v940', 'bmw325', 'starlet_super', 'ascona_super', 'saab9000',
-  'corsa_b', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'passat_k265', 'mondeo_j11', 'lada2107', 'corolla_dx', 'bmw116', 'bmw_e30', 'bmw_e90', 'mazda121', 'mazda626_gd', 'mini_cooper', 'lancia_fulvia', 'bmw_m3_e30', 'fiat_131', 'escort_rs1800', 'porsche_911', 'alpine_a110', 'lancia_stratos', 'renault5_turbo', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200', 'lancia_delta', 'toyota_celica', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206'];
+  'corsa_b', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'passat_k265', 'mondeo_j11', 'lada2107', 'corolla_dx', 'bmw116', 'bmw_e30', 'bmw_e90', 'mazda121', 'mazda626_gd', 'mini_cooper', 'lancia_fulvia', 'bmw_m3_e30', 'fiat_131', 'escort_rs1800', 'porsche_911', 'alpine_a110', 'lancia_stratos', 'renault5_turbo', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200', 'lancia_delta', 'toyota_celica', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'ka_kaj', 'passat_k165', 'sierra_215', 'omega_163', 'passat_ruinen', 'volvo740_s233', 'mazda626_vit', 'primera_hatch', 'mazda626_coupe', 'primera_p11', 'audi_a6_v8'];
 export function aiCarIds(humans) {
   const taken = new Set(humans.map(m => m.car?.model)), ids = AI_CARS.filter(id => !taken.has(carById(id)?.name));
   return shuffle(ids.length ? ids : AI_CARS.slice());

@@ -7,7 +7,7 @@ import { cleanCode, clean } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
 import { U, app, currentInsp, esc, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
-import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, setup, skick, trim } from './ui/garage.js';
+import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, liveryOf, setup, skick, trim } from './ui/garage.js';
 import { ACT_MARKET, initMarket } from './ui/marketplace.js';
 import { karriar } from './ui/karriar.js';
 import { drawTrackMaps } from './ui/trackmap.js';
@@ -52,13 +52,15 @@ export function after() {
   // 3D-bilen: snurrande plattform i garaget, och på huvudmenyn står den stilla med chauffören framför (samma scen flyttas mellan vyerna)
   const sr = document.getElementById('showroom'), ms = document.getElementById('menuShow'), host = sr || ms;
   if (host) { try { SR ??= new Showroom(); if (SR.ok && activeCar()) { const cs = activeCar(), insp = currentInsp(), sp = insp.spec, b = bodyOf(cs);
-    SR.setCar({ model: S.active, body: sp.body, paint: paintOf(cs.paint).rgb, num: formatCarNum(cs.num, insp.cls), bw: cs.bw || 'wb', bars: sp.dmg < 1, mirrors: insp.cls === 'super', glbv: U.glbV || 0, dmg: b?.dmg || 0, dents: b?.dents || null });
+    SR.setCar({ model: S.active, body: sp.body, paint: paintOf(cs.paint).rgb, num: formatCarNum(cs.num, insp.cls), bw: cs.bw || 'wb', bars: sp.dmg < 1, mirrors: insp.cls === 'super', glbv: U.glbV || 0, dmg: b?.dmg || 0, dents: b?.dents || null, liv: liveryOf(cs) });
     SR.mount(host, sr ? 'garage' : 'menu'); if (ms) ms.parentElement.classList.add('on3d'); } else if (sr) sr.parentElement.style.display = 'none'; } catch (e) { if (sr) sr.parentElement.style.display = 'none'; } }
 }
 export let SR = null;
 // ---------- händelser ----------
 // Knapparnas åtgärder: allmänna här, resten i respektive vy-modul (js/ui/*.js)
 export const ACT = {
+  // Rokkiralli Garage är ett eget läge (garage/) – som att byta spelläge i menyn; laddskärmen visas medan det öppnas
+  mode(a) { if (a !== 'garage') return; document.body.classList.add('rk-leaving'); location.href = 'garage/'; },
   'song-dd'() { U.songOpen = !U.songOpen; },
   song(a) { U.songOpen = false; if (!SONGS[a]) return; S.settings.menuSong = a; save(); MUSIC.want = true; MUSIC.setFile(SONGS[a][0]); MUSIC.play(); }, // vald låt loopar i menyerna
   go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad' || a === 'mplace') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
@@ -72,6 +74,7 @@ export const INP = {
   dead(v) { S.settings.binds = S.settings.binds || {}; S.settings.binds.dead = +v; save(); },
   'q-ai'(v) { U.quick.ai = +v; },
   num(v) { activeCar().num = Math.max(1, Math.min(999, Math.round(+v) || 1)); save(); return false; },
+  liv(v) { activeCar().liv = v || null; save(); }, // dekor från en annan bil (eller bara lack)
   name(v) { S.name = clean(v.trim(), 18) || 'Du'; save(); pushBoard(); return false; },
   team(v) { S.team = clean(String(v).trim(), 30); save(); return false; }, // ett teamnamn per spelare
   nick(v) { const cs = activeCar(); if (!cs) return false; const n = clean(String(v).trim(), 24); // bilens eget namn – alla bilar ska ha olika namn

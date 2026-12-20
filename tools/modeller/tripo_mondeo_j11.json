@@ -2,7 +2,7 @@
   "_info": "Jobb för tools/modeller/tripo_bil.py: blue_rally_car_3d_model.glb (Mondeon J11, Andersson Motorsport; gjord med Tripo AI av Arvid Andersson) → models/ford_mondeo_j11.glb, längd 4,73 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
   "wheel_r": 0.37,
   "extras": {
-    "title": "Mondeo J11 (blue_rally_car_3d_model.glb)",
+    "title": "Ford Mondeo flakbil (blue_rally_car_3d_model.glb)",
     "author": "Arvid Andersson",
     "license": "Tripo AI (https://www.tripo3d.ai)",
     "source": "",

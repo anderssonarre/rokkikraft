@@ -1,0 +1,100 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: manda.glb (Arvid Andersson, gjord med Tripo AI) → models/passat_manda_full.glb och models/passat_manda.glb, längd 4.68 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "manda.glb",
+  "length": 4.68,
+  "wheel_r": 0.35,
+  "extras": {
+    "title": "VW Passat Variant (Manda) (manda.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.74,
+        0.625,
+        -0.09
+      ],
+      "hi": [
+        2.54,
+        0.79,
+        0.09
+      ]
+    },
+    {
+      "what": "handlardekal på stötfångaren",
+      "lo": [
+        1.74,
+        0.43,
+        0.6
+      ],
+      "hi": [
+        2.54,
+        0.5,
+        0.78
+      ]
+    },
+    {
+      "what": "märket på bakluckan",
+      "lo": [
+        -2.54,
+        0.945,
+        -0.06
+      ],
+      "hi": [
+        -1.74,
+        1.05,
+        0.055
+      ]
+    },
+    {
+      "what": "modellnamnet bak",
+      "lo": [
+        -2.54,
+        0.945,
+        -0.6
+      ],
+      "hi": [
+        -1.74,
+        0.99,
+        -0.36
+      ],
+      "whites": 110,
+      "grow": 0.012
+    },
+    {
+      "what": "sponsordekal under skylten",
+      "lo": [
+        -2.54,
+        0.62,
+        -0.29
+      ],
+      "hi": [
+        -1.74,
+        0.79,
+        0.31
+      ]
+    },
+    {
+      "what": "skylten bak",
+      "lo": [
+        -2.54,
+        0.775,
+        -0.35
+      ],
+      "hi": [
+        -1.74,
+        0.925,
+        0.335
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

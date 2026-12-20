@@ -1,0 +1,43 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: fläsh.glb (Arvid Andersson, gjord med Tripo AI) → models/volvo_v215_full.glb och models/volvo_v215.glb, längd 4.71 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "fläsh.glb",
+  "length": 4.71,
+  "wheel_r": 0.36,
+  "extras": {
+    "title": "Volvo V70 (Fläsh) (fläsh.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "emblemet i grillen",
+      "lo": [
+        1.755,
+        0.7,
+        -0.05
+      ],
+      "hi": [
+        2.555,
+        0.825,
+        0.065
+      ]
+    },
+    {
+      "what": "diagonalen i grillen",
+      "lo": [
+        1.755,
+        0.68,
+        -0.14
+      ],
+      "hi": [
+        2.555,
+        0.85,
+        0.17
+      ],
+      "whites": 120,
+      "grow": 0.01
+    }
+  ]
+}

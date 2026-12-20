@@ -36,6 +36,8 @@ export function buildSpec(carId, cs, tune) {
     bs: eng?.bs || c.boostStart || 2500, bf: eng?.bf || c.boostFull || 3800, ic: eng?.ic ?? c.ic ?? 0, pmepF: 1, vtec: eng?.vtec || 0,
     ignMax: 5, knockCtl: 0, radSafe: 0, shift: eng?.shift || 0.28, eff: 0.88, trac: 0, mu: 1, susp: 0, brake: 1, dmg: 1,
     superReady: c.cls === 'super' ? 1 : 0, rallyTire: 0, chop: 0, tqS: 1, tqUp: 0,
+    // fordonets yttermått (krockkropparna och kamerorna; bussen är 12 m lång), förarplatsens läge och hur långt hjulen kan styra
+    len: c.len || 4.4, wid: c.wid || 1.75, camF: c.camF || 0, camY: c.camY || 0, lockK: c.lock || 1,
     // motorns egenskaper ur drivlineregistret (se js/drivlina.js)
     heatK: eng?.heat || 1, engTough: eng?.robust ? 0.6 : 1, engRisk: eng?.risk || 0, resp: eng?.resp ? 1 : 0, trimMax: eng?.trimMax || 0,
   };
@@ -154,7 +156,7 @@ export function applySetup(s, t) {
   const rake = (t.rideR + t.rake - t.rideF) * 0.006;                                            // högre bak = mer överstyrning
   s.muF = base * (1 + rake) * (1 - Math.abs(t.toeF) * 0.04);
   s.muR = base * (1 - rake) * (1 + t.toeR * 0.05 - Math.max(0, -t.toeR) * 0.08);
-  s.steerK = (1 - t.toeF * 0.12) * (1 - 0.08 * dp);                                                                 // toe-out fram = skarpare instyrning
+  s.steerK = (1 - t.toeF * 0.12) * (1 - 0.08 * dp) * (s.lockK || 1);                                                                 // toe-out fram = skarpare instyrning
   // fjädring/dämpning: mjukt på grus och is, styvt på asfalt. Låg bil skrapar på grus.
   const sp = t.spring, dm = t.damper, scrape = Math.max(0, 9 - Math.min(t.rideF, t.rideR)) * 0.02;
   s.surfK = { grus: 1 + 0.03 - 0.006 * (sp - 3.5) ** 2 / 2 - 0.004 * (dm - 4) ** 2 / 2 - scrape, asfalt: 1 + 0.03 - 0.004 * (sp - 7) ** 2 / 2 - 0.004 * (dm - 7) ** 2 / 2, is: 1 + 0.02 - 0.005 * (sp - 3) ** 2 / 2 - scrape };

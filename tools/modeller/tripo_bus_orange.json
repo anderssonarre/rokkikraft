@@ -1,0 +1,64 @@
+{
+  "_info": "Jobb för tools/modeller/tripo_full.py och tripo_bil.py: pöri.glb (Arvid Andersson, gjord med Tripo AI) → models/bus_orange_full.glb och models/bus_orange.glb, längd 12.0 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger).",
+  "src": "pöri.glb",
+  "length": 12.0,
+  "wheel_r": 0.55,
+  "extras": {
+    "title": "Orange buss (Pöri) (pöri.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket och diagonalen i fronten",
+      "lo": [
+        5.4,
+        0.86,
+        -0.36
+      ],
+      "hi": [
+        6.2,
+        1.31,
+        0.41
+      ]
+    },
+    {
+      "what": "registreringsskylten fram",
+      "lo": [
+        5.4,
+        0.53,
+        -0.34
+      ],
+      "hi": [
+        6.2,
+        0.72,
+        0.35
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    },
+    {
+      "what": "registreringsskylten bak",
+      "lo": [
+        -6.2,
+        1.16,
+        -0.42
+      ],
+      "hi": [
+        -5.4,
+        1.355,
+        0.355
+      ],
+      "fill": [
+        222,
+        222,
+        218
+      ]
+    }
+  ]
+}

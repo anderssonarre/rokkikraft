@@ -1,5 +1,5 @@
 {
- "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem). zBack = material som ligger i samma plan som lacken och ska skjutas bakåt (annars blinkar de igenom som prickar).",
+ "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem). zBack = material som ligger i samma plan som lacken och ska skjutas bakåt (annars blinkar de igenom som prickar). full = samma bil i hög detalj (200 000 trianglar och textur i 4096 px ur Tripo-filen, märken bortmålade) som bara spelarens egen bil laddar.",
  "cars": {
   "mazda626": {
    "file": "mazda626_gf.glb",
@@ -48,11 +48,12 @@
    "wheels": "^matre_wheel|^matre_tire|^matre_hub"
   },
   "kadett": {
-   "file": "opel_astra_g.glb",
-   "name": "Opel Astra G",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "primary",
-   "wheels": false
+   "file": "kadett.glb",
+   "full": "kadett_full.glb",
+   "name": "Opel Kadett E",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "civic": {
    "file": "volvo_850.glb",
@@ -73,11 +74,12 @@
    "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
   },
   "v940": {
-   "file": "volvo_740.glb",
-   "name": "Volvo 740 HD",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "volvo740__env_15_spec",
-   "flip": true
+   "file": "v940.glb",
+   "full": "v940_full.glb",
+   "name": "Volvo 240",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "bmw325": {
    "file": "bmw_e36.glb",
@@ -85,15 +87,20 @@
    "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
   },
   "starlet_super": {
-   "file": "toyota_starlet.glb",
-   "name": "Toyota Starlet KP61",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
+   "file": "starlet_super.glb",
+   "full": "starlet_super_full.glb",
+   "name": "Toyota Starlet KP60",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "ascona_super": {
-   "file": "opel_ascona.glb",
-   "name": "Stylized Opel Ascona",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paint": false
+   "file": "ascona_super.glb",
+   "full": "ascona_super_full.glb",
+   "name": "Opel Ascona B",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "saab9000": {
    "file": "ford_escort_mk2.glb",
@@ -108,11 +115,12 @@
    "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
   },
   "volvo_v8_super": {
-   "file": "volvo_740.glb",
-   "name": "Volvo 740 HD",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "volvo740__env_15_spec",
-   "flip": true
+   "file": "v940.glb",
+   "full": "v940_full.glb",
+   "name": "Volvo 240",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "ka": {
    "file": "ford_ka.glb",
@@ -158,14 +166,12 @@
    "paint": false
   },
   "bmw116": {
-   "file": "bmw_116.glb",
-   "name": "BMW 116",
-   "source": "Uppladdad av spelaren (Sketchfab: Peter Stephan, CC-BY-4.0)",
-   "paintMat": "BODY",
-   "flip": true,
-   "zBack": [
-    "black_1"
-   ]
+   "file": "bmw116.glb",
+   "full": "bmw116_full.glb",
+   "name": "BMW 116i E87",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "bmw_e30": {
    "file": "bmw_e30.glb",
@@ -190,12 +196,12 @@
    "paint": false
   },
   "mazda626_gd": {
-   "file": "mazda_626_gd_hatch.glb",
-   "name": "Mazda 626 1988 Hatch",
-   "source": "Uppladdad av spelaren (Sketchfab: teenlin3, CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "teenlin3 (https://sketchfab.com/teenlin3)",
-   "paint": false
+   "file": "mazda626_gd.glb",
+   "full": "mazda626_gd_full.glb",
+   "name": "Mazda 626 GD",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "mini_cooper": {
    "file": "rally_mini_cooper.glb",
@@ -286,12 +292,12 @@
    "paint": false
   },
   "peugeot_205": {
-   "file": "rally_peugeot_205.glb",
-   "name": "Peugeot 205 T16 Evo 2 1986",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
+   "file": "peugeot_205.glb",
+   "full": "peugeot_205_full.glb",
+   "name": "Peugeot 205 T16",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "ford_rs200": {
    "file": "rally_ford_rs200.glb",
@@ -318,56 +324,191 @@
    "paint": false
   },
   "escort_cosworth": {
-   "file": "rally_escort_cosworth.glb",
-   "name": "Ford Escort RS Cosworth 1994",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
+   "file": "escort_cosworth.glb",
+   "full": "escort_cosworth_full.glb",
+   "name": "Ford Escort RS Cosworth",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "subaru_impreza": {
-   "file": "rally_subaru_impreza.glb",
-   "name": "Subaru Impreza WRC 1997",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
+   "file": "subaru_impreza.glb",
+   "full": "subaru_impreza_full.glb",
+   "name": "Subaru Impreza WRC",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "lancer_evo": {
-   "file": "rally_lancer_evo.glb",
-   "name": "Mitsubishi Lancer Evolution VII WRC 2002",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
+   "file": "lancer_evo.glb",
+   "full": "lancer_evo_full.glb",
+   "name": "Mitsubishi Lancer Evolution",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
   },
   "peugeot_206": {
-   "file": "rally_peugeot_206.glb",
-   "name": "Peugeot 206 Rally",
-   "source": "Uppladdad av spelaren (Sketchfab: amogusstrikesback2, CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "amogusstrikesback2 (https://sketchfab.com/amogusstrikesback2)",
+   "file": "peugeot_206.glb",
+   "full": "peugeot_206_full.glb",
+   "name": "Peugeot 206 WRC",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
-   "flip": true
+   "livery": true
   },
   "passat_k265": {
    "file": "vw_passat_265.glb",
-   "name": "VW Passat B5 K265",
-   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "name": "VW Passat B5 (krockad)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
   },
   "volvo_j22": {
    "file": "volvo_j22.glb",
-   "name": "Volvo V70 J22",
-   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "name": "Volvo V70 flakbil",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
   },
   "mondeo_j11": {
    "file": "ford_mondeo_j11.glb",
-   "name": "Ford Mondeo J11",
-   "source": "Andersson Motorsport (Arvid Andersson, Tripo AI)",
+   "name": "Ford Mondeo flakbil",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "mazda3_v365": {
+   "file": "mazda3_v365.glb",
+   "full": "mazda3_v365_full.glb",
+   "name": "Mazda 3 (gul)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "passat_v65": {
+   "file": "passat_v65.glb",
+   "full": "passat_v65_full.glb",
+   "name": "VW Passat B5 (orange)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "volvo_v215": {
+   "file": "volvo_v215.glb",
+   "full": "volvo_v215_full.glb",
+   "name": "Volvo V70 (svart med blixtar)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "passat_k165": {
+   "file": "passat_k165.glb",
+   "full": "passat_k165_full.glb",
+   "name": "VW Passat B5 Variant (bakhjulsdriven)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "golf_243": {
+   "file": "golf_243.glb",
+   "full": "golf_243_full.glb",
+   "name": "VW Golf III",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "passat_manda": {
+   "file": "passat_manda.glb",
+   "full": "passat_manda_full.glb",
+   "name": "VW Passat B5 Variant (silver)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "ka_kaj": {
+   "file": "ka_kaj.glb",
+   "full": "ka_kaj_full.glb",
+   "name": "Ford Ka",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "sierra_215": {
+   "file": "sierra_215.glb",
+   "full": "sierra_215_full.glb",
+   "name": "Ford Sierra (svart)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "omega_163": {
+   "file": "omega_163.glb",
+   "full": "omega_163_full.glb",
+   "name": "Opel Omega B Caravan",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "passat_ruinen": {
+   "file": "passat_ruinen.glb",
+   "full": "passat_ruinen_full.glb",
+   "name": "VW Passat B5 Variant (Super)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "volvo740_s233": {
+   "file": "volvo740_s233.glb",
+   "full": "volvo740_s233_full.glb",
+   "name": "Volvo 740 (svart)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "flixbus": {
+   "file": "flixbus.glb",
+   "full": "flixbus_full.glb",
+   "name": "Turistbuss (VDL Futura)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "mazda626_vit": {
+   "file": "mazda626_vit.glb",
+   "full": "mazda626_vit_full.glb",
+   "name": "Mazda 626 GD Coupé (vit)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "mazda626_coupe": {
+   "file": "mazda626_coupe.glb",
+   "full": "mazda626_coupe_full.glb",
+   "name": "Mazda 626 GD Coupé (röd)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "primera_p11": {
+   "file": "primera_p11.glb",
+   "full": "primera_p11_full.glb",
+   "name": "Nissan Primera P11",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "primera_hatch": {
+   "file": "primera_hatch.glb",
+   "full": "primera_hatch_full.glb",
+   "name": "Nissan Primera P11 halvkombi (röd)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true
+  },
+  "audi_a6_v8": {
+   "file": "audi_a6_v8.glb",
+   "full": "audi_a6_v8_full.glb",
+   "name": "Audi A6 C6 Avant 4.2 V8",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
   }
@@ -508,20 +649,20 @@
   "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
  },
  "pitProps": {
-  "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får ett tält som rallybilen kör in under, en husbil eller buss bakom tältet och ibland ett tält till bredvid. En alkovhusbil byggs dessutom i koden. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner. Optimerade med samma verktyg som bilarna.",
-  "bus_city": {
-   "file": "pit/bus_city.glb",
+  "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får ett tält som rallybilen kör in under, en buss bakom tältet (den svarta eller den orange, slumpvis) och ibland ett tält till bredvid. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner. Bussarna är Arvids Tripo-modeller (lätta versioner gjorda med tools/modeller/tripo_bil.py).",
+  "bus_black": {
+   "file": "pit/bus_black.glb",
    "kind": "vehicle",
    "scale": 1,
-   "name": "City Bus RoAZ-5236",
-   "source": "Uppladdad av spelaren (Sketchfab: Yo.Ri, CC-BY-4.0)"
+   "name": "Svarta bussen (svarta_bussn.glb)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)"
   },
-  "camper_van": {
-   "file": "pit/camper_van.glb",
+  "bus_orange": {
+   "file": "pit/bus_orange.glb",
    "kind": "vehicle",
-   "scale": 3.2,
-   "name": "Mercedes Benz Camper Van",
-   "source": "Uppladdad av spelaren (Sketchfab: maregajavier, CC-BY-4.0)"
+   "scale": 1,
+   "name": "Orange bussen (pöri.glb)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)"
   },
   "tent_display": {
    "file": "pit/tent_display.glb",

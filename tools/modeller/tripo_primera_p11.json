@@ -1,0 +1,28 @@
+{
+  "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+  "src": "5_1.glb",
+  "length": 4.52,
+  "wheel_r": 0.3,
+  "extras": {
+    "title": "Nissan Primera P11 (5_1.glb)",
+    "author": "Arvid Andersson",
+    "license": "Tripo AI (https://www.tripo3d.ai)",
+    "source": "",
+    "changes": "Märken och sponsorlogotyper borttagna"
+  },
+  "scrub": [
+    {
+      "what": "märket i grillen",
+      "lo": [
+        1.66,
+        0.67,
+        -0.055
+      ],
+      "hi": [
+        2.46,
+        0.74,
+        0.05
+      ]
+    }
+  ]
+}

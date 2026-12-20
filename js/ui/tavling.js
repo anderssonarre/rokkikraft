@@ -9,7 +9,7 @@ import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip
 import { MUSIC } from '../music.js';
 import { showLoading } from '../loading.js';
 import { U, app, currentInsp, clsBlock, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
-import { revealFaults, sponsorEval } from './garage.js';
+import { liveryOf, revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
 import { pushBoard, trackTop3, pid } from './top.js';
 import { after, render } from '../ui.js';
@@ -21,21 +21,21 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett', 'ka', 'corsa_b', 'mazda121', 'mazda626_gd'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'xsara_picasso', 'mazda121', 'mazda626_gd'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mini_cooper', 'lancia_fulvia'],
-    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant', 'volvo_j22', 'mondeo_j11'],
+    ['sunny', 'mazda3', 'kadett', 'ka', 'corsa_b', 'mazda121', 'mazda626_gd', 'ka_kaj', 'golf_243', 'mazda626_vit', 'primera_hatch'],
+    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'xsara_picasso', 'mazda121', 'mazda626_gd', 'golf_243', 'ka_kaj', 'passat_manda', 'mazda626_vit', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
+    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mini_cooper', 'lancia_fulvia', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
+    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215'],
   ],
   kardaani: [
-    ['v343', 'sierra', 'lada2107', 'corolla_dx'],
-    ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116'],
-    ['sierra', 'v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110'],
-    ['v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos'],
+    ['v343', 'sierra', 'lada2107', 'corolla_dx', 'sierra_215'],
+    ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116', 'sierra_215', 'omega_163'],
+    ['sierra', 'v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110', 'passat_k165', 'omega_163', 'sierra_215'],
+    ['v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos', 'passat_k165', 'omega_163'],
   ],
   super: [
-    ['starlet_super', 'ascona_super', 'saab9000'],
-    ['starlet_super', 'ascona_super', 'saab9000', 'sierra_super'],
-    ['ascona_super', 'saab9000', 'sierra_super', 'volvo_v8_super', 'renault5_turbo', 'lancia_delta', 'toyota_celica', 'escort_cosworth'],
+    ['starlet_super', 'ascona_super', 'saab9000', 'volvo740_s233', 'passat_ruinen'],
+    ['starlet_super', 'ascona_super', 'saab9000', 'sierra_super', 'volvo740_s233', 'passat_ruinen', 'audi_a6_v8'],
+    ['ascona_super', 'saab9000', 'sierra_super', 'volvo_v8_super', 'renault5_turbo', 'lancia_delta', 'toyota_celica', 'escort_cosworth', 'volvo740_s233'],
     ['ascona_super', 'sierra_super', 'volvo_v8_super', 'starlet_super', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200'],
   ],
 };
@@ -351,7 +351,7 @@ export function startRace(o) {
     onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCheat: () => { o.onCheat?.(); U.view = 'menu'; window.scrollTo(0, 0); render(); lockCheat(); }, // kilade lisälenkkin: huvudmenyn + inloggningen
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
-    player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', aids: { ...S.aids } },
+    player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), aids: { ...S.aids } },
   });
     if (!L) return; const r = U.race; if (!live) r.hold = true; L.onClose = () => { r.hold = false; r.last = performance.now(); };
     requestAnimationFrame(() => requestAnimationFrame(() => L.done())); }; // klar när de första bilderna är ritade (shaders kompilerade)

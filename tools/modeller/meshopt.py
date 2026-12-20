@@ -11,7 +11,7 @@ def decode(path):
     prim = j['meshes'][0]['primitives'][0]; out = {}
     for name, ai in [('pos', prim['attributes']['POSITION']), ('nrm', prim['attributes']['NORMAL']), ('uv', prim['attributes']['TEXCOORD_0']), ('idx', prim['indices'])]:
         a = j['accessors'][ai]; e = j['bufferViews'][a['bufferView']]['extensions']['EXT_meshopt_compression']
-        filt = {'EXPONENTIAL': 'E', 'OCTAHEDRAL': 'O'}.get(e.get('filter', 'NONE'), 'N'); tmp = f'/tmp/_inr_{name}.bin'
+        filt = {'EXPONENTIAL': 'E', 'OCTAHEDRAL': 'O'}.get(e.get('filter', 'NONE'), 'N'); tmp = f'/tmp/_inr_{os.getpid()}_{name}.bin'
         subprocess.run([DEC, path, str(bo + e['byteOffset']), str(e['byteLength']), str(e['count']), str(e['byteStride']), e['mode'][0], filt, tmp], check=True)
         out[name] = (np.fromfile(tmp, np.uint8), e['byteStride'])
     P = out['pos'][0].view(np.float32).reshape(-1, 3).astype(np.float64); UV = out['uv'][0].view(np.float32).reshape(-1, 2)

@@ -1,0 +1,82 @@
+{
+ "_info": "Arvids egen Tripo-modell (uppladdad 2026-12-20). tools/modeller/tripo_full.py målar bort märken (scrub) och lägger till hjulnoder, tripo_bil.py gör den lätta versionen.",
+ "src": "15.glb",
+ "length": 4.79,
+ "wheel_r": 0.34,
+ "extras": {
+  "title": "Volvo 240 (15.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och sponsorlogotyper borttagna"
+ },
+ "scrub": [
+  {
+   "what": "diagonalen i grillen",
+   "lo": [
+    1.795,
+    0.71,
+    -0.19
+   ],
+   "hi": [
+    2.595,
+    0.96,
+    0.2
+   ],
+   "whites": 120,
+   "grow": 0.01
+  },
+  {
+   "what": "märket i grillen",
+   "lo": [
+    1.795,
+    0.74,
+    -0.055
+   ],
+   "hi": [
+    2.595,
+    0.84,
+    0.055
+   ]
+  },
+  {
+   "what": "märkesnamnet bak",
+   "lo": [
+    -2.595,
+    0.985,
+    -0.79
+   ],
+   "hi": [
+    -1.795,
+    1.055,
+    -0.48
+   ]
+  },
+  {
+   "what": "text på plåtlappen bak",
+   "lo": [
+    -2.595,
+    0.99,
+    0.59
+   ],
+   "hi": [
+    -1.795,
+    1.06,
+    0.77
+   ]
+  },
+  {
+   "what": "märket bak",
+   "lo": [
+    -2.595,
+    0.98,
+    -0.045
+   ],
+   "hi": [
+    -1.795,
+    1.06,
+    0.035
+   ]
+  }
+ ]
+}
