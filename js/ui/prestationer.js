@@ -1,6 +1,6 @@
 // Prestationer: små mål som ger pengar och syns i en egen vy. Sparas i S.ach = { id: tidsstämpel }.
 // Vissa låses upp av händelser (achieve('id')), andra räknas fram ur sparad statistik (checkAch()).
-import { TRACKS } from '../data.js';
+import { TRACKS, baseTrack } from '../data.js';
 import { S, save } from '../state.js';
 import { LESSONS } from '../motorskola.js';
 import { U, eur, stats } from './core.js';
@@ -15,7 +15,7 @@ export const ACH = [
   ['win10', '🏆', 'Segermaskin', 'Vinn 10 heat', 500, () => [stats().wins, 10]],
   ['clean', '✨', 'Utan en skråma', 'Vinn ett heat med under 5 % skador', 250],
   ['joker10', '🃏', 'Jokerkungen', 'Ta jokern rätt 10 gånger', 300, () => [S.jokers || 0, 10]],
-  ['tracks', '🗺️', 'Alla banor', 'Kör minst ett heat på varje bana', 400, () => [Object.keys(stats().tracks || {}).length, TRACKS.length]],
+  ['tracks', '🗺️', 'Alla banor', 'Kör minst ett heat på varje bana', 400, () => [new Set(Object.keys(stats().tracks || {}).map(baseTrack)).size, TRACKS.filter(t => t.surface !== 'is').length]],
   ['hour', '⏱️', 'En timme på banan', 'Kör sammanlagt 1 timme', 300, () => [Math.floor((stats().sec || 0) / 60), 60]],
   ['champ', '👑', 'Mästare', 'Vinn A-finalen i en karriärtävling', 600],
   ['service', '🔧', 'Depåmekaniker', 'Gör 3 jobb under samma servicepaus', 150],

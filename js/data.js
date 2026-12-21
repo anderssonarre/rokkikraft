@@ -1160,12 +1160,18 @@ export const TRACKS = [
   },
 ];
 
+// Alla banor kan köras på vintern: en bana utan egen isvariant får en (samma bana, snö och is, id + '-is')
+for (const t of [...TRACKS]) if (t.surface !== 'is' && !TRACKS.some(x => x.id === t.id + '-is'))
+  TRACKS.push({ ...t, id: t.id + '-is', name: t.name.split(' – ')[0].split(' (')[0] + ' (lumi/jää)', surface: 'is', info: ['Sama rata kuin kesällä, pinta talvella lumi/jää!', ...(t.info || []).slice(1).filter(l => !/asfalt|asphalt|päällyst/i.test(l))] });
+export const baseTrack = id => String(id || '').replace(/-is$/, ''); // sommarbanans id för en isbana
+export const iceTrack = (id, ice) => baseTrack(id) + (ice ? '-is' : '');
+
 // Banornas geometri kommer från flygbilderna (js/trackgeo.js); vinterbanorna kör exakt samma bana på is.
 for (const t of TRACKS) {
   const g = GEO[t.id.replace(/-is$/, '')]; if (!g) continue;
   const winter = t.surface === 'is';
   t.waypoints = winter ? g.waypoints.map(p => [p[0], p[1], p[2]]) : g.waypoints;
-  t.customJoker = g.customJoker; t.elev = g.elev; t.startChute = g.startChute || null; t.ground = g.ground || null; // marken ur en 3D-skanning (Kouvola): flygfoto, träd och gräs // startområde vid banan (Hyvinkää: formationsrutan)
+  t.customJoker = g.customJoker; t.elev = g.elev; t.startChute = g.startChute ? (winter ? { ...g.startChute, surface: 'is' } : g.startChute) : null; t.ground = g.ground || null; // marken ur en 3D-skanning (Kouvola): flygfoto, träd och gräs // startområde vid banan (Hyvinkää: formationsrutan)
   t.posts = g.posts || t.posts; t.buildings = g.buildings || t.buildings; t.paddock = g.paddock || null;
 }
 

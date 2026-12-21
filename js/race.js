@@ -472,7 +472,7 @@ export function trackStep(c, trk, t, useJoker = true) {
   // AI:n som har kört in i lisälenkkin följer den ända till slutet (även efter mitten)
   if (onJ && c.jk > 3 && c.jk < j.JM - 3 && Math.abs(c.jkD) < j.w / 2 + 0.5 && Math.abs(c.jkD) + 1.5 < Math.abs(loc.lat) && (prevJk == null || c.jk >= prevJk - 0.5)) c.jkFollow = true;
   if (c.jkFollow && (c.jk == null || c.jk > j.JM - 2.5 || Math.abs(c.jkD) > j.w / 2 + 8)) c.jkFollow = false;
-  if (c.isPlayer && j && j.path && CUTZONE[trk.id] && cutCheck(c, j, prevJk, CUTZONE[trk.id])) c.cheat = 'cut';
+  const cz = CUTZONE[trk.id.replace(/-is$/, '')]; if (c.isPlayer && j && j.path && cz && cutCheck(c, j, prevJk, cz)) c.cheat = 'cut';
   const jCross = k => prevJk != null && c.jk != null && prevJk < k && c.jk >= k && c.jk - prevJk < 6;
   if (useJoker && !c.jokerDone && jCross(j.Jmid) && Math.abs(c.jkD) < j.w / 2 + 1.4) {
     c.jokerDone = true; c.jokerT = t;

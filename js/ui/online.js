@@ -1,6 +1,6 @@
 // Online: rum, chatt, säsong, inbjudningar och värdens mästerskapsmotor.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { TYRES, TRACKS, SURF } from '../data.js';
+import { TYRES, TRACKS, SURF, baseTrack, iceTrack } from '../data.js';
 import { curve, carById, fuelById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
 import { S, save, activeCar } from '../state.js';
 import { getTrack } from '../track.js';
@@ -223,7 +223,8 @@ export function online() {
   if (H && !running) {
     cfg.tod ??= 'dag'; const C = (k, v, n) => `<button class="chip s ${cfg[k] === v ? 'on' : ''}" data-act="on-cfg" data-arg="${k}:${v}">${n ?? v}</button>`;
     h += `<section class="panel"><h2>Tävlingsinställningar</h2>
-      ${cs && !cs.done ? '<p class="dim">Mästerskapet pågår – inställningarna låses tills det är klart.</p>' : `      <h3>Bana</h3><div class="chips">${TRACKS.map(t => `<button class="chip ${cfg.track === t.id ? 'on' : ''}" data-act="on-cfg" data-arg="track:${t.id}">${t.name}<small>${SURF[t.surface].name.split(' ')[0]}</small></button>`).join('')}</div>
+      ${cs && !cs.done ? '<p class="dim">Mästerskapet pågår – inställningarna låses tills det är klart.</p>' : `      <h3>Bana</h3><div class="chips">${TRACKS.filter(t => t.surface !== 'is').map(t => `<button class="chip ${baseTrack(cfg.track) === t.id ? 'on' : ''}" data-act="on-cfg" data-arg="track:${iceTrack(t.id, trk.surface === 'is')}">${t.name}<small>${SURF[t.surface].name.split(' ')[0]}</small></button>`).join('')}</div>
+      <div class="row"><span class="lbl">Säsong</span><button class="chip s ${trk.surface !== 'is' ? 'on' : ''}" data-act="on-cfg" data-arg="track:${baseTrack(cfg.track)}">☀️ Sommar</button><button class="chip s ${trk.surface === 'is' ? 'on' : ''}" data-act="on-cfg" data-arg="track:${iceTrack(cfg.track, true)}">❄️ Vinter – snö och is</button></div>
       <div class="row"><span class="lbl">Väder</span>${WEATHER.map(([k, n]) => C('weather', k, n)).join('')}</div>
       <div class="row"><span class="lbl">Tid på dygnet</span>${TOD.map(([k, n]) => C('tod', k, n)).join('')}</div>
       <div class="row"><span class="lbl">Varv ${cfg.laps}</span><input type="range" min="1" max="100" step="1" value="${cfg.laps}" data-in="on-laps"></div>

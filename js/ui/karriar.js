@@ -1,6 +1,6 @@
 // Karriär, banval och banprofil.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { CLASSES, TRACKS, SURF, CAREER } from '../data.js';
+import { CLASSES, TRACKS, SURF, CAREER, baseTrack } from '../data.js';
 import { carById } from '../engine.js';
 import { S } from '../state.js';
 import { getTrack } from '../track.js';
@@ -46,10 +46,11 @@ export function karriar() {
 
   if (U.view !== 'play') return h + sponsorPanel() + careerLevels(insp, rules);
   h += `<section class="panel"><h2>Spela – välj bana</h2>
-    <div class="chips">${TRACKS.map(t => {
+    <div class="chips">${TRACKS.filter(t => t.surface !== 'is').map(t => {
       const gt = getTrack(t.id);
-      return `<button class="chip ${q.track === t.id ? 'on' : ''}" data-act="q-track" data-arg="${t.id}">${t.name}<small>${SURF[t.surface].name.split(' ')[0]} · ${Math.round(gt.len)} m${gt.asphaltLoopM > 0 && t.surface === 'grus' ? ' + asfalt' : ''}</small></button>`;
+      return `<button class="chip ${baseTrack(q.track) === t.id ? 'on' : ''}" data-act="q-track" data-arg="${t.id}">${t.name}<small>${SURF[t.surface].name.split(' ')[0]} · ${Math.round(gt.len)} m${gt.asphaltLoopM > 0 && t.surface === 'grus' ? ' + asfalt' : ''}</small></button>`;
     }).join('')}</div>
+    <div class="row" style="margin-top:8px"><span class="lbl">Säsong</span><button class="chip s ${trkDef.surface !== 'is' ? 'on' : ''}" data-act="q-ice" data-arg="0">☀️ Sommar</button><button class="chip s ${trkDef.surface === 'is' ? 'on' : ''}" data-act="q-ice" data-arg="1">❄️ Vinter – snö och is</button></div>
     <div class="g-top" style="margin-top:12px">
       <div class="g-info">
         <h3>${trkDef.name}</h3>

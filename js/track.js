@@ -17,7 +17,7 @@ function catmullRom(p0, p1, p2, p3, t) {
 }
 
 function build(def) {
-  const M = 1440, raw = [], rawW = [], rawS = [];
+  const M = 1440, raw = [], rawW = [], rawS = [], bid = def.id.replace(/-is$/, ''); // isbanan har samma mått som sommarbanan
   if (def.waypoints) {
     const wp = def.waypoints, K = wp.length;
     for (let j = 0; j < M; j++) {
@@ -26,10 +26,10 @@ function build(def) {
       const x = catmullRom(p0[0], p1[0], p2[0], p3[0], t);
       const z = catmullRom(p0[1], p1[1], p2[1], p3[1], t);
       let wMin = 10, wMax = 24;
-      if (def.id === 'rantasalmi' || def.id === 'rantasalmi-is') { wMin = 12; wMax = 22; }
-      else if (def.id === 'pieksamaki' || def.id === 'pieksamaki-is' || def.id === 'kouvola') { wMin = 12; wMax = 18; }
-      else if (def.id === 'pihtipudas') { wMin = 12; wMax = 16; }
-      else if (def.id === 'akaa') { wMin = 8; wMax = 16; }
+      if (bid === 'rantasalmi') { wMin = 12; wMax = 22; }
+      else if (bid === 'pieksamaki' || bid === 'kouvola') { wMin = 12; wMax = 18; }
+      else if (bid === 'pihtipudas') { wMin = 12; wMax = 16; }
+      else if (bid === 'akaa') { wMin = 8; wMax = 16; }
       const w = Math.max(wMin, Math.min(wMax, catmullRom(p0[2] || def.width, p1[2] || def.width, p2[2] || def.width, p3[2] || def.width, t)));
       const sType = (t < 0.5 ? p1[3] : p2[3]) || def.surface;
       raw.push([x, z]); rawW.push(w); rawS.push(sType);

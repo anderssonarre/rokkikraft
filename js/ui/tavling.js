@@ -1,6 +1,6 @@
 // Tävlingsdag: AI-fält, mästerskap, snabbtävling, XP och starten av ett race.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS } from '../data.js';
+import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS, iceTrack, baseTrack } from '../data.js';
 import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar, checkInspection } from '../engine.js';
 import { S, save, activeCar, bodyOf, setBody, scaleBody } from '../state.js';
 import { getTrack } from '../track.js';
@@ -378,7 +378,8 @@ export const ACT_TAVLING = {
     startRace({ ...L.o, replay: L.rec, title: '🎬 Repris – ' + (L.o.title || ''), onDone: () => { U.view = back; render(); } }); return false; },
   'drv-cls'(a) { const c = a === 'auto' ? checkInspection(S.active, activeCar(), 'auto').cls : a, why = clsBlock(c); if (why) { toast(why); return; } S.driverCls = a; save(); },
   'do-lippumies'() { S.lippumies = 0; S.warnings = 0; save(); toast('🚩 Du har stått flaggvakt en tävlingsdag (lippumiespesti) – du har nu tävlingsrätt igen!'); },
-  'q-track'(a) { U.quick.track = a; },
+  'q-track'(a) { U.quick.track = iceTrack(a, String(U.quick.track).endsWith('-is')); },
+  'q-ice'(a) { U.quick.track = iceTrack(U.quick.track, a === '1'); },
  'q-laps'(a) { U.quick.laps = +a; },
  'q-opp'(a) { U.quick.opp = +a; },
   'q-weather'(a) { U.quick.weather = a; },

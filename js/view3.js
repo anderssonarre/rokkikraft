@@ -873,19 +873,46 @@ export class View3 {
       D.tent3 = prep('tent'); D.tent2 = subset('tent', (a, b, c) => cx(a, b, c) < bx[2] + 0.15); D.tent1 = subset('tent', (a, b, c) => cx(a, b, c) < bx[1] + 0.15); }
     for (const k in D) if (!D[k]) delete D[k];
     const COLS = [0xd8241c, 0xf2c418, 0x1f8a3a, 0xf07a12, 0x1d1d22, 0xeeeeea, 0x2a6fd6, 0x7a3ab8, 0x18a3b0, 0xc2185b, 0x6b8e23, 0x9aa3ad];
-    const place = (it, list) => { if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
-      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; const tint = pt.mat?.name === 'fabric';
-        list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, col.setHex(p.col)); });
+    // bussarnas lackering: karossens lack (svarta bussens mörka plåt, orange bussens orange delar) får bussens egen färg och
+    // ovanpå den en dekor i en annan färg (rand, svep, tvåfärgad eller dubbla ränder) – räknat i modellens mått, rutorna lämnas
+    const BUS_MODE = new Map([[P.bus_black, 1], [P.bus_orange, 2]]);
+    const busMat = (mt, mode) => { const m = mt.clone(); m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMain; attribute vec4 aDecor; varying vec3 vMain; varying vec4 vDecor; varying vec3 vMP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMain = aMain; vDecor = aDecor;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMain; varying vec4 vDecor; varying vec3 vMP;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 tc = diffuseColor.rgb; float lum = dot(tc, vec3(0.299, 0.587, 0.114)), body = 0.0, shade = 1.0; vec3 base = tc;
+          ${mode === 1 ? `bool win = (abs(vMP.z) > 1.25 && vMP.y > 2.55 && vMP.y < 3.35) || (vMP.x > 5.6 && vMP.y > 1.15 && vMP.y < 3.4) || (vMP.x < -6.2 && vMP.y > 1.6 && vMP.y < 3.3);
+          body = (!win && lum < 0.075 && vMP.y > 0.2) ? 1.0 : 0.0; shade = clamp(lum / 0.022, 0.55, 1.45); base = vMain * shade;`
+          : `float sat = (max(tc.r, max(tc.g, tc.b)) - min(tc.r, min(tc.g, tc.b))) / max(max(tc.r, max(tc.g, tc.b)), 1e-3);
+          float orange = step(0.45, sat) * step(tc.g * 1.15, tc.r) * step(tc.b * 1.6, tc.r), cream = (1.0 - orange) * step(0.22, lum) * step(sat, 0.3) * step(0.45, vMP.y) * step(vMP.y, 2.18);
+          body = max(orange, cream); shade = orange > 0.5 ? clamp(lum / 0.11, 0.5, 1.5) : clamp(lum / 0.55, 0.6, 1.25); base = orange > 0.5 ? vMain * shade : tc;`}
+          float p = vDecor.w, y = vMP.y, d = 0.0;
+          if (p > 0.5 && p < 1.5) d = step(1.25, y) * step(y, 1.55);
+          else if (p > 1.5 && p < 2.5) d = step(abs(y - (0.45 + 0.17 * (vMP.x + 6.5))), 0.22) * step(y, 2.5);
+          else if (p > 2.5 && p < 3.5) d = step(y, 1.0);
+          else if (p > 3.5) d = max(step(1.62, y) * step(y, 1.72), step(1.82, y) * step(y, 1.92));
+          diffuseColor.rgb = mix(tc, mix(base, vDecor.rgb * shade, d), body); }`); };
+      m.customProgramCacheKey = () => 'bus' + mode; return m; };
+    const place = (it, list) => { if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), mode = BUS_MODE.get(it) || 0;
+      for (const pt of it.parts) { if (pt.mat?.name === 'fabric') pt.mat.shadowSide = THREE.BackSide; // tunt dubbelsidigt tyg: annars skuggfläckar på taket
+        const bus = mode && pt.mat?.map, geo = bus ? pt.geo.clone() : pt.geo, im = new THREE.InstancedMesh(geo, bus ? busMat(pt.mat, mode) : pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; const tint = pt.mat?.name === 'fabric';
+        const aM = bus ? new Float32Array(list.length * 3) : null, aD = bus ? new Float32Array(list.length * 4) : null;
+        list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, col.setHex(p.col));
+          if (bus) { col.setHex(p.col); aM.set([col.r, col.g, col.b], i * 3); col.setHex(p.dec); aD.set([col.r, col.g, col.b, p.pat], i * 4); } });
+        if (bus) { geo.setAttribute('aMain', new THREE.InstancedBufferAttribute(aM, 3)); geo.setAttribute('aDecor', new THREE.InstancedBufferAttribute(aD, 4)); }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; S.add(im); } };
     let lastCol = -1; const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), pickCol = () => { let k; do k = Math.floor(rnd() * COLS.length); while (k === lastCol); lastCol = k; return COLS[k]; };
     const add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry, col: pickCol() }); };
+    const lumOf = h => 0.3 * ((h >> 16) & 255) + 0.59 * ((h >> 8) & 255) + 0.11 * (h & 255);
+    const addBus = (it, x, z, ry) => { add(it, x, z, ry); const p = L.get(it).at(-1); let dec, n = 0; do dec = COLS[Math.floor(rnd() * COLS.length)]; while ((dec === p.col || Math.abs(lumOf(dec) - lumOf(p.col)) < 60) && ++n < 30); p.dec = dec; p.pat = Math.floor(rnd() * 5); };
     const veh = ['bus_black', 'bus_orange'].map(prep).filter(Boolean);
     // tältet över bilens plats: två tält efter varandra (bilen kör in under dem) eller hela raden på tvären (bilen i mittentältet)
     const ports = [];
     if (D.tent2) ports.push(sl => { add(D.tent2, sl.port.x, sl.port.z, sl.port.h); return 1; }, sl => { add(D.tent2, sl.port.x, sl.port.z, sl.port.h); return 1; });
     if (D.tent3) ports.push(sl => { add(D.tent3, sl.port.x, sl.port.z, sl.port.h + Math.PI / 2); return 2; });
     for (const sl of ex.slots) {
-      if (veh.length) add(veh[Math.floor(rnd() * veh.length)], sl.veh.x, sl.veh.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0));
+      if (veh.length) addBus(veh[Math.floor(rnd() * veh.length)], sl.veh.x, sl.veh.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0));
       const n = ports.length ? ports[Math.floor(rnd() * ports.length)](sl) : 0, sp = sl.side[rnd() < 0.5 ? 0 : 1];
       if (n === 1 && D.tent1 && rnd() < 0.6) add(D.tent1, sp.x, sp.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0)); } // ibland ett tält till bredvid
     for (const [it, list] of L) place(it, list); }); }
