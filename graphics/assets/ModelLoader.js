@@ -251,13 +251,13 @@ export function crowdScene() {
   return crowdP ??= manifest().then(man => { const f = man.crowd?.file; if (!f) return null;
     return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); }).catch(e => { console.warn('Publiken kunde inte laddas:', e); return null; });
 }
-// Lövträden (6 st: bark0–5, leaf0–5) + förrenderade bilder till skogen långt bort (sommar/vinter, 6 rutor à 256×512 i en atlas)
+// Träden (6 st: bark0–5, leaf0–5; kinds: 's' gran, 'b' lövträd) + förrenderade bilder till skogen långt bort (sommar/vinter, 6 rutor à 256×512 i en atlas)
 let treesP = null;
 export function treesScene() {
   return treesP ??= manifest().then(man => { const d = man.trees; if (!d?.file) return null; const THREE = T();
     const tex = f => new Promise((res, rej) => new THREE.TextureLoader().load(BASE + 'assets/models/' + f, res, undefined, rej));
     return Promise.all([gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + d.file, g => res(g.scene), undefined, rej))), tex(d.far), tex(d.farWinter)])
-      .then(([sc, f, fw]) => ({ sc, far: { tex: f, size: d.farSize }, farW: { tex: fw, size: d.farWinterSize } })); }).catch(e => { console.warn('Träden kunde inte laddas:', e); return null; });
+      .then(([sc, f, fw]) => ({ sc, kinds: d.kinds || null, hMul: d.hMul || null, far: { tex: f, size: d.farSize }, farW: { tex: fw, size: d.farWinterSize } })); }).catch(e => { console.warn('Träden kunde inte laddas:', e); return null; });
 }
 // Chauffören på huvudmenyn (stående, hjälmen under armen): fötterna på y=0, x fram. Läses in först när den behövs.
 // Depåplanens rekvisita (tält, bussar, husbilar): manifest.pitProps → { key: { def, scene } } för de som gick att ladda
@@ -283,7 +283,7 @@ export function makeDriver(sc) {
   return { g, body, head };
 }
 // Höftledens läge i förhållande till hjälmens mitt (i förarfilens mått)
-export const DRIVER_HEAD = { x: -0.07, y: 0.875 };
+export const DRIVER_HEAD = { x: -0.118, y: 0.830 }; // tools/modeller/forare_pose.py skriver ut måtten
 
 const WHEEL_RE = /wheel|tire|tyre|rim|hjul|rad\b|reifen|rueda|roue/i;
 const GLASS_RE = /glass|glas|window|windshield|lens|lamp|light|lyse|ruta|transparent/i, PAINT_RE = /paint|lack|body|carpaint|car_?colou?r|exterior|kaross|shell|coat/i;
@@ -429,11 +429,11 @@ function glassMats() { const THREE = T(); return GM ||= {
   rear: new THREE.MeshStandardMaterial({ color: 0x10171c, roughness: 0.12, metalness: 0.35 }) }; }
 // Förarens ben i låga bilar: underbenen fälls framåt runt knät (som en rallyförare som sitter lågt med raka ben) så att fötterna
 // hamnar på golvet i stället för att sticka ut under bilen. Räcker inte det trycks det som fortfarande är under golvet upp till golvet.
-const LEG = { foot: -0.413, kx: 0.30, ky: -0.04, shin: 0.39 }, BENT = new Map();
+const LEG = { foot: -0.401, kx: 0.340, ky: 0.012, shin: 0.413 }, BENT = new Map();
 function bentLegs(geo, lift, floorY, fwd = 9) { // fwd: hur långt fram fötterna får flytta innan de når framhjulshuset
   const th = Math.min(Math.acos(Math.max(Math.cos(1.35), 1 - lift / LEG.shin)), Math.asin(Math.min(1, fwd / LEG.shin))), key = geo.uuid + '|' + th.toFixed(2) + '|' + floorY.toFixed(2); if (BENT.has(key)) return BENT.get(key);
   const g = geo.clone(), P = g.attributes.position, Nn = g.attributes.normal, ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i); const w = ss(-0.04, -0.14, y) * ss(0.12, 0.2, x); if (w <= 0) continue;
+  for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i); const w = ss(LEG.ky, LEG.ky - 0.10, y) * ss(LEG.kx - 0.18, LEG.kx - 0.10, x); if (w <= 0) continue;
     const a = th * w, c = Math.cos(a), sn = Math.sin(a), dx = x - LEG.kx, dy = y - LEG.ky; x = LEG.kx + dx * c - dy * sn; y = LEG.ky + dx * sn + dy * c; P.setXY(i, x, Math.max(y, floorY));
     if (Nn) { const nx = Nn.getX(i), ny = Nn.getY(i); Nn.setXY(i, nx * c - ny * sn, nx * sn + ny * c); } }
   P.needsUpdate = true; if (Nn) Nn.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); if (BENT.size > 60) BENT.delete(BENT.keys().next().value); BENT.set(key, g); return g;

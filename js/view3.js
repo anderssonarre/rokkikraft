@@ -579,18 +579,24 @@ export class View3 {
       const bs = new THREE.Sphere(new THREE.Vector3(c.cx, c.s.concat(c.b).reduce((a, t) => a + t[1], 0) / Math.max(1, c.s.length + c.b.length), c.cz), CH * 0.75 + 20);
       for (const m of [...near, ...far]) { m.geometry = m.geometry.clone(); m.geometry.boundingSphere = bs; m.frustumCulled = true; m.userData.chunk = 1; }
       this.forest.push({ cx: c.cx, cz: c.cz, near, far, st: -1, bs }); }
-    // lövträden (trees.glb) ersätter granarna och björkarna när de har laddats: 3D-träd nära, platta korsade bilder långt bort
+    // träden i trees.glb (granar och lövträd) ersätter de enkla granarna och björkarna när de har laddats: 3D-träd nära, platta korsade bilder långt bort
     treesScene().then(TR => { if (TR && this.forest) this.forestGlb(TR, [...chunks.values()]); }).catch(() => { });
   }
-  // 6 olika lövträd. Nära: stam + bladkort (genomskinliga kanter, skuggor). Långt bort: två korsade plan med en förrenderad bild (en ritning per ruta).
-  // Vinter: kala träd (bara stammen) och vinterbilderna.
+  // 6 olika träd (3 granar, 3 lövträd). Nära: stam + barr/lövkrona (skuggor). Långt bort: två korsade plan med en förrenderad bild (en ritning per ruta).
+  // Vinter: kala lövträd (bara stammen), frostiga granar och vinterbilderna.
   forestGlb(TR, chunks) {
     const THREE = T(), w = this.winter, S = this.scene, { sc, far, farW } = TR, nV = 6, bark = [], leaf = [], TH = [];
-    for (let k = 0; k < nV; k++) { const b = sc.getObjectByName('bark' + k), l = sc.getObjectByName('leaf' + k); if (!b || !l) return; b.geometry.computeBoundingBox(); bark.push(b.geometry); leaf.push(l.geometry); TH.push(b.geometry.boundingBox.max.y); }
+    // kinds: 's' = gran (på granarnas platser, barren kvar på vintern), 'b' = lövträd (björkarnas platser, kala på vintern);
+    // TH = trädets höjd i filen delad med hMul, så att granarna blir högre än lövträden vid samma trädhöjd i spelet
+    const kinds = TR.kinds || Array(nV).fill('b'), hMul = TR.hMul || Array(nV).fill(1);
+    for (let k = 0; k < nV; k++) { const b = sc.getObjectByName('bark' + k), l = sc.getObjectByName('leaf' + k); if (!b || !l) return; b.geometry.computeBoundingBox(); l.geometry.computeBoundingBox(); bark.push(b.geometry); leaf.push(l.geometry);
+      TH.push(TR.kinds ? Math.max(b.geometry.boundingBox.max.y, l.geometry.boundingBox.max.y) / hMul[k] : b.geometry.boundingBox.max.y); }
+    const ofKind = q => { const L = []; kinds.forEach((k, i) => { if (k === q) L.push(i); }); return L.length ? L : null; }, vS = ofKind('s'), vB = ofKind('b');
     const lin = m => { if (m) { m.encoding = THREE.LinearEncoding; m.anisotropy = 4; m.needsUpdate = true; } return m; };
     const barkT = lin(sc.getObjectByName('bark0').material.map), leafT = lin(sc.getObjectByName('leaf0').material.map), dim = (this.weather === 'regn' ? 0.78 : this.weather === 'mulet' ? 0.88 : 1) * 0.84; /* bilderna har ljuset inbakat – lite mörkare så de möter 3D-träden */
     const barkM = new THREE.MeshLambertMaterial({ map: barkT, color: w ? 0xd8d4ce : 0xffffff }), leafM = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
     windify(leafM, this.windU, 12, 1.1); windify(barkM, this.windU, 16, 0.35);
+    const leafMW = w ? leafM.clone() : null; if (leafMW) { leafMW.color = new THREE.Color(0.86, 0.9, 0.93); leafMW.emissive = new THREE.Color(0.16, 0.17, 0.18); windify(leafMW, this.windU, 12, 1.1); } // frost på granarna
     const leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: 0.5 }); // bladens skuggor följer bladens form
     const fT = lin(w ? farW.tex : far.tex), fS = w ? farW.size : far.size, impM = new THREE.MeshBasicMaterial({ map: fT, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(dim, dim, dim) });
     impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv.x = (vUv.x + aVar) / 6.0;'); };
@@ -598,13 +604,14 @@ export class View3 {
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); this._impG = g; }
     const d = new THREE.Object3D(), col = new THREE.Color(), sh = this.P.smap > 0, nearOK = !!this.P.lodNear;
     chunks.forEach((c, ci) => { const F = this.forest[ci]; if (!F) return; const all = c.s.concat(c.b), byV = Array.from({ length: nV }, () => []);
-      for (const t of all) { const v = Math.floor(t[5] * 997) % nV, hd = 7 + (t[3] - 0.75) * 9; byV[v].push([t, hd / TH[v]]); }
+      const put0 = (t, L) => { const v = L ? L[Math.floor(t[5] * 997) % L.length] : Math.floor(t[5] * 997) % nV, hd = 7 + (t[3] - 0.75) * 9; byV[v].push([t, hd / TH[v]]); };
+      for (const t of c.s) put0(t, vS); for (const t of c.b) put0(t, vB);
       const put = (m, k, t, s, sx = s, sy = s) => { d.position.set(t[0], t[1] - 0.1, t[2]); d.rotation.set(0, t[4], 0); d.scale.set(sx, sy, sx); d.updateMatrix(); m.setMatrixAt(k, d.matrix);
         if (m.instanceColor !== undefined) m.setColorAt(k, col.setRGB(0.86 + t[5] * 0.22, 0.9 + ((t[5] * 7) % 1) * 0.16, 0.8 + ((t[5] * 13) % 1) * 0.2)); };
       const near = [];
       if (nearOK) for (let v = 0; v < nV; v++) { const L = byV[v]; if (!L.length) continue;
         const bm = new THREE.InstancedMesh(bark[v].clone(), barkM, L.length); L.forEach(([t, s], k) => put(bm, k, t, s)); bm.castShadow = sh; near.push(bm);
-        if (!w) { const lm = new THREE.InstancedMesh(leaf[v].clone(), leafM, L.length); L.forEach(([t, s], k) => put(lm, k, t, s)); lm.castShadow = sh; lm.customDepthMaterial = leafD; near.push(lm); } }
+        if (!w || kinds[v] === 's') { const lm = new THREE.InstancedMesh(leaf[v].clone(), w ? leafMW : leafM, L.length); L.forEach(([t, s], k) => put(lm, k, t, s)); lm.castShadow = sh; lm.customDepthMaterial = leafD; near.push(lm); } }
       // bilderna: en InstancedMesh per ruta, vilket träd som visas väljs i atlasen med attributet aVar
       const im = new THREE.InstancedMesh(this._impG.clone(), impM, all.length), av = new Float32Array(all.length); let k = 0;
       byV.forEach((L, v) => L.forEach(([t, s]) => { put(im, k, t, s, fS[v][0] * s, fS[v][1] * s); av[k++] = v; })); im.geometry.setAttribute('aVar', new THREE.InstancedBufferAttribute(av, 1));
@@ -842,8 +849,7 @@ export class View3 {
     this.pitProps(F, ex);
   }
   // varje teamplats: ett tält som rallybilen kör in under (rakt in med nosen först), en buss bakom tältet (den svarta eller den
-  // orange, slumpvis) och ibland ett tält till bredvid (manifest.pitProps). Skärmtältet får sina väggar bortplockade så att bilen kommer in,
-  // och de tre små tälten i "tents_small" delas upp i tre egna tält (två likadana efter varandra räcker för en bil).
+  // orange, slumpvis) och ibland ett tält till bredvid (manifest.pitProps). Tälten är Arvids depåtält med öppna sidor, i olika färger.
   pitProps(F, ex) { const S0 = this.scene; pitPropScenes().then(P0 => { if (this.scene !== S0) return; const THREE = T(), S = this.scene, trk = this.trk, P = { ...(P0 || {}) };
     const prep = k => { const it = P[k]; if (!it) return null; if (it.parts) return it; const sc = it.scene; sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3())
       , s = it.def.scale || 1, rot = sz.z > sz.x ? Math.PI / 2 : 0;
@@ -861,27 +867,27 @@ export class View3 {
       if (!parts.length) return null; const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), Tm = new THREE.Matrix4().makeTranslation(-c.x, -bb.min.y, -c.z);
       for (const pt of parts) pt.M.premultiply(Tm); return { parts, len: sz.x, wid: sz.z }; };
     const D = {};
-    // skärmtältet utan väggar: väggarna är tätt trianglade tygvåder upp till 0,8 m, stolparna långa trianglar från marken till taket (blir kvar)
-    if (P.tent_display) D.port_display = subset('tent_display', (a, b, c) => Math.max(a.y, b.y, c.y) > 0.9);
-    // de tre små tälten i en rad blir tre egna tält
-    if (P.tents_small) { const cut = [-1e9, -1.6, 1.66, 1e9]; for (let q = 0; q < 3; q++) D['crew' + q] = subset('tents_small', (a, b, c) => { const x = (a.x + b.x + c.x) / 3; return x > cut[q] && x <= cut[q + 1]; }); }
-    if (P.tent_beach) D.gazebo = prep('tent_beach');
+    // Arvids depåtält (tre tält i rad, öppna sidor): hela raden, två tält eller ett tält (manifestets bays = stolparnas x i
+    // meter). Tyget har ingen textur – varje tält får en egen färg (instansfärg på nätet 'fabric')
+    if (P.tent) { const bx = P.tent.def.bays || [-4.42, -1.30, 1.65, 4.43], cx = (a, b, c) => (a.x + b.x + c.x) / 3;
+      D.tent3 = prep('tent'); D.tent2 = subset('tent', (a, b, c) => cx(a, b, c) < bx[2] + 0.15); D.tent1 = subset('tent', (a, b, c) => cx(a, b, c) < bx[1] + 0.15); }
     for (const k in D) if (!D[k]) delete D[k];
-    const place = (it, list) => { if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1);
-      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
-        list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); }); im.instanceMatrix.needsUpdate = true; S.add(im); } };
-    const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry }); };
-    const veh = ['bus_black', 'bus_orange'].map(prep).filter(Boolean), crews = ['crew0', 'crew1', 'crew2'].map(k => D[k]).filter(Boolean);
-    // tältet över bilens plats: skärmtältet (6 × 3 m), två likadana små tält eller två paviljonger efter varandra
+    const COLS = [0xd8241c, 0xf2c418, 0x1f8a3a, 0xf07a12, 0x1d1d22, 0xeeeeea, 0x2a6fd6, 0x7a3ab8, 0x18a3b0, 0xc2185b, 0x6b8e23, 0x9aa3ad];
+    const place = (it, list) => { if (!it || !list.length) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(), One = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+      for (const pt of it.parts) { const im = new THREE.InstancedMesh(pt.geo, pt.mat, list.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; const tint = pt.mat?.name === 'fabric';
+        list.forEach((p, i) => { Q.setFromAxisAngle(Y, -p.ry); V.set(p.x, p.y, p.z); M.compose(V, Q, One).multiply(pt.M); im.setMatrixAt(i, M); if (tint) im.setColorAt(i, col.setHex(p.col)); });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; S.add(im); } };
+    let lastCol = -1; const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), pickCol = () => { let k; do k = Math.floor(rnd() * COLS.length); while (k === lastCol); lastCol = k; return COLS[k]; };
+    const add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry, col: pickCol() }); };
+    const veh = ['bus_black', 'bus_orange'].map(prep).filter(Boolean);
+    // tältet över bilens plats: två tält efter varandra (bilen kör in under dem) eller hela raden på tvären (bilen i mittentältet)
     const ports = [];
-    if (D.port_display) ports.push(sl => { add(D.port_display, sl.port.x, sl.port.z, sl.port.h); return 1; });
-    if (crews.length) ports.push(sl => { const it = crews[Math.floor(rnd() * crews.length)], o = it.wid / 2, cx = Math.cos(sl.port.h), cz = Math.sin(sl.port.h); for (const sg of [-1, 1]) add(it, sl.port.x + cx * o * sg, sl.port.z + cz * o * sg, sl.port.h + Math.PI / 2); return 2; });
-    if (D.gazebo) ports.push(sl => { const o = D.gazebo.len / 2, cx = Math.cos(sl.port.h), cz = Math.sin(sl.port.h); for (const sg of [-1, 1]) add(D.gazebo, sl.port.x + cx * o * sg, sl.port.z + cz * o * sg, sl.port.h); return 2; });
-    if (D.port_display) ports.push(ports[0]);
+    if (D.tent2) ports.push(sl => { add(D.tent2, sl.port.x, sl.port.z, sl.port.h); return 1; }, sl => { add(D.tent2, sl.port.x, sl.port.z, sl.port.h); return 1; });
+    if (D.tent3) ports.push(sl => { add(D.tent3, sl.port.x, sl.port.z, sl.port.h + Math.PI / 2); return 2; });
     for (const sl of ex.slots) {
       if (veh.length) add(veh[Math.floor(rnd() * veh.length)], sl.veh.x, sl.veh.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0));
       const n = ports.length ? ports[Math.floor(rnd() * ports.length)](sl) : 0, sp = sl.side[rnd() < 0.5 ? 0 : 1];
-      if (n === 1 && rnd() < 0.6) { const it = rnd() < 0.5 && D.gazebo ? D.gazebo : crews[Math.floor(rnd() * crews.length)]; add(it, sp.x, sp.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0)); } } // ibland ett tält till bredvid
+      if (n === 1 && D.tent1 && rnd() < 0.6) add(D.tent1, sp.x, sp.z, sl.laneH + (rnd() < 0.5 ? Math.PI : 0)); } // ibland ett tält till bredvid
     for (const [it, list] of L) place(it, list); }); }
   // funktionären visar straffet: tags = [[kod, namn], …] eller null (inget straff → han säger ingenting, armen nere)
   exitBoard(tags) { const E = this.exitF; if (!E) return; E.tgt = tags && tags.length ? 1 : 0; if (!E.tgt) return;

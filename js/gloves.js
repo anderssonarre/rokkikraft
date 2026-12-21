@@ -118,7 +118,7 @@ export function buildForearm() {
 }
 
 // Armbågarna i bilens koordinater (x fram, y upp, z höger): där 3D-förarens ärmar slutar (förarfilen) resp. den enkla förarens överarmar
-export const ELBOW_GLB = [[-0.165, 0.660, -0.520], [-0.165, 0.650, -0.150]];
+export const ELBOW_GLB = [[-0.179, 0.657, -0.527], [-0.179, 0.657, -0.133]];
 export const ELBOW_SIMPLE = [[0.0, 0.775, -0.44], [0.0, 0.765, -0.19]];
 
 // Ställer underarmarna mellan handlederna (rattens matris wm, kolumnvis array) och armbågarna (bilens matris bm)
@@ -137,7 +137,7 @@ export function poseArms(arms, wm, bm, wrists, elbows) {
 }
 
 // Tar bort 3D-förarens egna underarmar och händer (de sitter inte på ratten); body = förarens kropp, redan placerad i bilen
-export function trimDriverArms(body, xMin = -0.135, yMin = 0.56) {
+export function trimDriverArms(body, xMin = -0.150, yMin = 0.56) {
   const THREE = T(), v = new THREE.Vector3(); body.updateMatrix();
   body.traverse(m => {
     if (!m.isMesh || !m.geometry?.attributes?.position) return; const g = m.geometry.clone(), p = g.attributes.position, Mx = new THREE.Matrix4().multiplyMatrices(body.matrix, m.matrix);
