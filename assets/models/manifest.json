@@ -575,5 +575,11 @@
     230.5
    ]
   ]
+ },
+ "rim": {
+  "file": "rim.glb",
+  "name": "Vakiofälgen (ur Lancer Evo, 11_1.glb)",
+  "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+  "info": "Fälgen på alla bilar (tools/modeller/falg.py): utskuren ur Arvids Lancer Evolution, i spelets hjulmått (axeln längs z, yttersidan mot +z, fälgkanten på radien 0,197 där däcket börjar). spoke0/badge0 nära, spoke1/badge1 på avstånd; badge = navkapseln utan logga."
  }
 }

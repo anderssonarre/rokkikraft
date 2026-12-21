@@ -1031,8 +1031,8 @@ export class View3 {
     rimScene().then(R => { if (!R) return; const lv = [0, 1].map(l => ['spoke', 'badge'].map(n => R.getObjectByName(n + l)).filter(Boolean));
       for (const w of wheels) { const lod = new THREE.LOD();
         _rimM ||= [new THREE.MeshStandardMaterial({ color: 0xc9cdd3, metalness: 0.3, roughness: 0.36 }), new THREE.MeshStandardMaterial({ color: 0x18191c, metalness: 0.2, roughness: 0.3 })]; // ljus aluminiumfälg + mörk navkapsel
-        lv.forEach((ms, l) => { const g = new THREE.Group(); for (const m of ms) g.add(new THREE.Mesh(m.geometry, _rimM[m.name.startsWith('spoke') ? 0 : 1])); lod.addLevel(g, l ? 16 : 0); });
-        lod.scale.set(0.674, 0.674, 0.6); if (w.piv.position.z < 0) lod.rotation.y = Math.PI; // utsidan utåt på båda sidor
+        lv.forEach((ms, l) => { const g = new THREE.Group(); for (const m of ms) g.add(new THREE.Mesh(m.geometry, m.material?.map ? m.material : _rimM[m.name.startsWith('spoke') ? 0 : 1])); lod.addLevel(g, l ? 16 : 0); }); // fälgens egen färgbild, mörk navkapsel
+        if (w.piv.position.z < 0) lod.rotation.y = Math.PI; // fälgen är i hjulets mått (falg.py); utsidan utåt på båda sidor
         for (const ch of w.wh.children) if (ch !== w.tyre) ch.visible = false; lod.userData.rim = 1; w.wh.add(lod);
         // riktigt däck runt fälgen: rundad profil (utbuktande sidoväggar, rundade axlar) + bromsskiva bakom ekrarna
         _tyreG ||= tyreGeo(THREE); const T0 = w.tyre; T0.geometry = _tyreG.tyre; T0.rotation.x = 0;
