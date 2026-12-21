@@ -220,6 +220,10 @@ function detMats() { const THREE = T(); if (_det) return _det;
     seam: new THREE.MeshBasicMaterial({ color: 0x0b0b0c }), red: new THREE.MeshLambertMaterial({ color: 0xd0201a }), flap: new THREE.MeshLambertMaterial({ color: 0x101012 }) };
   return _det; }
 
+// Förarvyn: bilens kaross (huven och dörrarna runt kupén) ligger så här långt till höger om kupén och ögat, så att föraren
+// sitter ute vid vänster dörr som i en riktig bil (ögat är 0,31 m till vänster om kupéns mitt, och 0,41 m från bilens mitt)
+const SEAT_Z = 0.10;
+
 export class View3 {
   constructor(canvas, trk, opt = {}) {
     const THREE = T(); this.ok = !!THREE; if (!THREE) return;
@@ -1394,6 +1398,7 @@ export class View3 {
       for (const k of ['cabinHood', 'cabinShell']) if (this[k]) { this[k].parent?.remove(this[k]); this[k].traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.userData.ownMat) m.material.dispose(); } }); this[k] = null; }
       if (holder) {
         try { this.cabinHood = U.livery ? this.copyHood(G) : (U.cockFit?.hood ? this.buildHood(U.cockFit.hood, U) : null); } catch (e) { console.warn('Motorhuven kunde inte byggas:', e); }
+        if (this.cabinHood) this.cabinHood.position.z += SEAT_Z; // bilens mittlinje till höger om föraren: föraren sitter ute vid vänster dörr
         try { this.cabinShell = this.buildShell(G); } catch (e) { console.warn('Taket och dörrarna kunde inte byggas:', e); }
         for (const k of ['cabinHood', 'cabinShell']) if (this[k]) this.cabinG.add(this[k]); } }
     for (const k of ['cabinHood', 'cabinShell']) if (this[k]) this[k].visible = !!on && this._cfKey === key;
@@ -1473,17 +1478,18 @@ export class View3 {
     const col = this.bodyColor(G), pos = [], idx = [];
     const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
     for (const s of [-1, 1]) {
-      const zo = s * 0.80, zi = s * 0.73, zr = s * 0.76;
+      const zo = s < 0 ? -0.80 : 0.80 + 2 * SEAT_Z * 0.3, zi = zo - s * 0.07, zr = zo - s * 0.04;   // höger dörr lite längre ut: bilens mitt ligger till höger om föraren
       quad([xA - 0.05, 0.30, zo], [xR, 0.30, zo], [xR, yb, zo], [xA - 0.05, yb, zo]);                                   // dörrarna och bakre sidan, upp till rutornas underkant
       quad([xA - 0.05, yb, zo], [xR, yb, zo], [xR, yb + 0.01, zi], [xA - 0.05, yb + 0.01, zi]);                        // fönsterlisten (dörrens överkant inåt)
       quad([xA, gh.wsBase[1], s * 0.69], [xA - 0.05, yb, zo], [xT - 0.03, yr - 0.02, zr], [xT, 1.259, s * 0.68]);         // A-stolpen längs framrutans sida
       quad([xB + 0.05, yb, zo], [xB - 0.06, yb, zo], [xB - 0.06, yr - 0.01, zr], [xB + 0.05, yr - 0.01, zr]);            // B-stolpen
       quad([xR + 0.10, yb, zo], [xR, yb, zo], [xR, yr - 0.02, zr], [xR + 0.18, yr - 0.02, zr]);                          // C-stolpen
-      quad([xT, yr - 0.02, zr], [xR, yr - 0.02, zr], [xR, yr, s * 0.70], [xT, yr, s * 0.70]);                           // takets kant ned mot sidorutorna
+      quad([xT, yr - 0.02, zr], [xR, yr - 0.02, zr], [xR, yr, zo - s * 0.10], [xT, yr, zo - s * 0.10]);                // takets kant ned mot sidorutorna
     }
-    const NZ = 8; for (let k = 0; k < NZ; k++) { const z0 = -0.70 + 1.40 * k / NZ, z1 = -0.70 + 1.40 * (k + 1) / NZ, c0 = 0.025 * (1 - (z0 / 0.7) ** 2), c1 = 0.025 * (1 - (z1 / 0.7) ** 2);
+    const zL = -0.70, zH = 0.70 + 2 * SEAT_Z * 0.3, zc = (zL + zH) / 2, zw = (zH - zL) / 2, NZ = 8;
+    for (let k = 0; k < NZ; k++) { const z0 = zL + (zH - zL) * k / NZ, z1 = zL + (zH - zL) * (k + 1) / NZ, c0 = 0.025 * (1 - ((z0 - zc) / zw) ** 2), c1 = 0.025 * (1 - ((z1 - zc) / zw) ** 2);
       quad([xT, yr + c0, z0], [xR, yr + c0, z0], [xR, yr + c1, z1], [xT, yr + c1, z1]); }                                     // taket (lätt välvt)
-    quad([xR, 0.30, -0.80], [xR, 0.30, 0.80], [xR, yr, 0.70], [xR, yr, -0.70]);                                          // bakväggen bakom kupén
+    quad([xR, 0.30, -0.80], [xR, 0.30, zH + 0.10], [xR, yr, zH], [xR, yr, zL]);                                         // bakväggen bakom kupén
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide, flatShading: true }));
     m.frustumCulled = false; m.userData.node = 'carShell'; m.userData.ownMat = true; return m;
