@@ -422,9 +422,9 @@
  },
  "crowd": {
   "file": "crowd.glb",
-  "name": "Audience On Stage [people whatching concert] (16 stående personer)",
-  "source": "Uppladdad av spelaren (Sketchfab: AGUNG.IHACKSTUFF, CC-BY-4.0, https://sketchfab.com/3d-models/audience-on-stage-people-whatching-concert-a1cf1dd513b842e089d79bc2bc90b4ad) – stående personer frysta i olika poser ur jubelanimationen, förenklade, texturerna i en atlas",
-  "info": "Publiken runt banorna. Noder p0–p15, fötterna i origo, ansiktet mot +x, meter."
+  "name": "Publiken (16 åskådare, egen modell)",
+  "source": "Arvid Andersson / Rokkikraft – byggd i tools/modeller/publik.py",
+  "info": "Publiken runt banorna: 16 åskådare byggda av enkla former (olika längd, kläder, mössor, kepsar, hörselskydd, väst, mobil, finsk flagga och poser). Noder p0–p15, fötterna i origo, ansiktet mot +x, meter, en gemensam färgbild (palett i 16 px-rutor + flaggan)."
  },
  "pitProps": {
   "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får ett tält som rallybilen kör in under, en buss bakom tältet (den svarta eller den orange, slumpvis) och ibland ett tält till bredvid. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner. Bussarna och tältet är Arvids Tripo-modeller (lätta versioner gjorda med tools/modeller/tripo_bil.py resp. tripo_prop.py + talt.py). Tältet: tre tält i rad med öppna sidor, tyget utan textur (spelet färgar varje tält), bays = stolparnas x i meter.",

@@ -56,6 +56,9 @@ def add(file, use, kind=None):
     if change.startswith('Märken och sponsorlogotyper borttagna'): change = base.rstrip('. ') + '; märken och sponsorlogotyper borttagna.'  # tools/modeller/logos.py
     change = change.replace('; Märken och sponsorlogotyper borttagna', '; märken och sponsorlogotyper borttagna')
     if 'tripo_bil' in gen and kind: change = {'livery': LIVERY, 'full': LIVERY_FULL, 'pit': PIT_TRIPO}[kind]
+    if file == 'models/' + MAN.get('cabin', {}).get('file', ''):   # kupén: Arvids egen Tripo-modell (filen saknar upphovsuppgifter)
+        title, author, aurl, lic, lurl = 'Kupén (kupen.glb)', 'Arvid Andersson', '', 'Rokkikraft', ''
+        change = 'Gjord med Tripo AI; förenklad från 5 miljoner till 200 000 trianglar med ny texturbild.'
     rows.append({'file': file, 'use': use, 'title': title, 'author': author, 'authorUrl': aurl, 'license': lic, 'licenseUrl': lurl, 'source': ex.get('source', ''), 'changes': change})
 
 for k, v in MAN.get('cars', {}).items(): add('models/' + v['file'], 'Bil: ' + v.get('name', k), 'full' if v.get('full') else 'livery' if v.get('livery') else None)
@@ -66,7 +69,6 @@ for k, v in MAN.get('pitProps', {}).items():
 rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 
 OTHER = [
-    {'what': 'Kupén i förar- och i-bil-vyn (kupen.glb) – gjord med Tripo AI, förenklad till 200 000 trianglar', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Kouvola-banans mark och höjder (3D-skanning av banan)', 'by': 'Timo Korkalainen', 'license': 'CC BY 4.0', 'url': 'https://sketchfab.com/timokorkalainen'},
     {'what': 'three.js (3D-motorn)', 'by': 'three.js authors', 'license': 'MIT', 'url': 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'},

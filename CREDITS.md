@@ -40,13 +40,12 @@ Alla 3D-modeller från andra upphovspersoner som används i Rokkikraft, med tite
 | Depån: Svarta bussen (svarta_bussn.glb) | Svarta bussen (svarta_bussn.glb) | Arvid Andersson | Rokkikraft | – | Förenklad från 5 miljoner till 25 000 trianglar med ny texturbild; märken och registreringsskyltar borttagna. |
 | Fälgarna på alla bilar | Fälgen | Arvid Andersson | Rokkikraft | – | Fälgen utskuren ur bilmodellen, förenklad (3 000 trianglar nära, 700 på avstånd) med ny texturbild; navkapseln utan logga. |
 | Föraren i bilarna | Föraren | Arvid Andersson | Rokkikraft | – | Förenklad från 5 miljoner till 40 000 trianglar med ny texturbild och böjd till sittande körställning (armarna mot ratten). |
-| Kupén (förarvyn) | Kupén |  |  | – | Förenklad från 5 miljoner till 55 000 trianglar med ny texturbild; hjulen ersatta av spelets egna och lacken byts mot spelarens färg. |
-| Publiken runt banorna | Audience On Stage [people whatching concert] | [AGUNG.IHACKSTUFF@GMAIL.COM](https://sketchfab.com/agung.ihackstuff) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/audience-on-stage-people-whatching-concert-a1cf1dd513b842e089d79bc2bc90b4ad | Personerna frysta i olika poser och förenklade. |
+| Kupén (förarvyn) | Kupén (kupen.glb) | Arvid Andersson | Rokkikraft | – | Gjord med Tripo AI; förenklad från 5 miljoner till 200 000 trianglar med ny texturbild. |
+| Publiken runt banorna | Publiken | Arvid Andersson | Rokkikraft | – | Egen modell: 16 åskådare byggda av enkla former i tools/modeller/publik.py. |
 | Träden runt banorna | Granar och lövträd | Arvid Andersson | Rokkikraft | – | Granen och lövträdet delade och förenklade (ca 2 000 resp. 3 400 trianglar) med ny texturbild, tre varianter av varje; lövträdets krona förenklad till en sluten yta; förrenderade bilder för skogen långt bort. |
 
 ## Övrigt
 
-- **Kupén i förar- och i-bil-vyn (kupen.glb) – gjord med Tripo AI, förenklad till 200 000 trianglar**: Arvid Andersson (Rokkikraft)
 - **Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)**: Arvid Andersson (Rokkikraft)
 - **Kouvola-banans mark och höjder (3D-skanning av banan)**: Timo Korkalainen (CC BY 4.0, https://sketchfab.com/timokorkalainen)
 - **three.js (3D-motorn)**: three.js authors (MIT, https://github.com/mrdoob/three.js/blob/dev/LICENSE)
