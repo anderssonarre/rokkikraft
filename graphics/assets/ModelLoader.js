@@ -543,6 +543,18 @@ export function liveryAtlas(renderer, modelId) {
   if (!m.has(modelId)) { const p = trackLoad(renderAtlas(renderer, modelId)); m.set(modelId, p); p.catch(() => m.delete(modelId)); }
   return m.get(modelId);
 }
+// Fönsterlinjen (andel av bilens höjd): karossen är som bredast nedanför den, kupén ovanför är smalare (sluttande rutor).
+// Räknas ur bredden (95:e percentilen av |z|) i 40 höjdskikt: första skiktet ovanför 35 % av höjden som är smalare än 88 % av
+// karossens typiska bredd (medianen mellan 15 och 50 % av höjden; hjulhusens utbuktningar och backspeglar påverkar inte).
+function beltLine(g, box) {
+  const THREE = T(), v = new THREE.Vector3(), H = box.max.y - box.min.y, zc = (box.max.z + box.min.z) / 2, nb = 40, bins = Array.from({ length: nb }, () => []);
+  g.traverse(o => { if (!o.isMesh || !o.visible) return; const P = o.geometry.attributes.position, st = Math.max(1, Math.floor(P.count / 20000));
+    for (let i = 0; i < P.count; i += st) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); const b = Math.min(nb - 1, Math.floor((v.y - box.min.y) / H * nb)); if (b >= 0) bins[b].push(Math.abs(v.z - zc)); } });
+  const w = bins.map(a => { if (a.length < 20) return 0; a.sort((x, y) => x - y); return a[Math.floor(a.length * 0.95)]; });
+  const low = w.slice(Math.round(nb * 0.15), Math.round(nb * 0.5)).filter(x => x > 0).sort((x, y) => x - y), ref = low[low.length >> 1] || 0;
+  let k = Math.round(nb * 0.35); while (k < nb * 0.85 && !(w[k] > 0 && w[k] < 0.88 * ref)) k++;
+  return Math.min(0.85, Math.max(0.35, k / nb));
+}
 async function renderAtlas(renderer, modelId) {
   const THREE = T(), g = await carFrame(modelId); if (!g) return null; const own = [];
   g.traverse(o => { if (!o.isMesh) return; if (o.userData.glass) { o.visible = false; return; }
@@ -567,7 +579,7 @@ async function renderAtlas(renderer, modelId) {
     for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) for (let k = 0; k < 3; k++) ch[k].push(px[i + k]);
     const med = a => { if (!a.length) return 128; a.sort((x, y) => x - y); return a[a.length >> 1]; };
     const body = new THREE.Color(med(ch[0]) / 255, med(ch[1]) / 255, med(ch[2]) / 255);
-    return { tex: rt.texture, rt, body };
+    return { tex: rt.texture, rt, body, belt: beltLine(g, box) };
   } finally {
     rt.viewport.set(0, 0, 1024, 1024); rt.scissor.set(0, 0, 1024, 1024); rt.scissorTest = false;
     renderer.setRenderTarget(prev.rt); renderer.setClearColor(prev.cc, prev.ca); renderer.setScissorTest(prev.sci); renderer.setViewport(prev.vp); renderer.setScissor(prev.s4); renderer.autoClear = prev.auto;
@@ -591,8 +603,13 @@ const LIV_FS = `
   float livNear = 1.0 - smoothstep(uLivTol, uLivTol * 1.9, length(livSc - livSb));
   float livLr = dot(livSc, vec3(0.3, 0.59, 0.11)) / max(dot(livSb, vec3(0.3, 0.59, 0.11)), 1e-3);
   float livHue = smoothstep(0.955, 0.985, dot(normalize(livSc + 1e-4), normalize(livSb + 1e-4))) * smoothstep(0.35, 0.55, livLr) * (1.0 - smoothstep(1.9, 2.6, livLr)) * smoothstep(0.3, 0.55, livCs / max(livBs, 1e-3));
-  float livM = uLivAll > 0.5 ? 1.0 : (livBs > 0.22 ? max(livNear, livHue) : livNear);
   vec3 livP = clamp((vLivP - uLivMin) / uLivSize, 0.0, 1.0), livN = normalize(vLivN), livCol = uLivPaint; float livCov = 1.0;
+  // grå/svarta/vita bilar: kulören säger inget, så lacken är det gråa i ungefär samma ljushet under fönsterlinjen (sidor,
+  // stötfångare) och på ytor som pekar uppåt (huv, tak, baklucka) – men aldrig rutorna ovanför fönsterlinjen (uLivBelt)
+  float livAch = 1.0 - smoothstep(0.16, 0.3, livCs), livBand = smoothstep(0.25, 0.45, livLr) * (1.0 - smoothstep(2.8, 3.8, livLr));
+  float livLow = 1.0 - smoothstep(uLivBelt - 0.015, uLivBelt + 0.015, livP.y), livTop = smoothstep(0.6, 0.78, livN.y) * (1.0 - smoothstep(0.4, 0.55, abs(livN.x)));
+  float livGh = (1.0 - livLow) * (1.0 - livTop);
+  float livM = uLivAll > 0.5 ? 1.0 : (livBs > 0.22 ? max(livNear, livHue) : max(max(livNear, livAch * livBand) * (1.0 - livGh), livAch * livTop)); // uppåt: himlens reflex gör taket mycket ljusare
   if (uLivMode > 1.5) {
     float wl = pow(max(-livN.z, 0.0), 3.0), wr = pow(max(livN.z, 0.0), 3.0), wt = pow(max(livN.y, 0.0), 3.0), wf = pow(max(livN.x, 0.0), 3.0), wb = pow(max(-livN.x, 0.0), 3.0);
     vec4 sL = texture2D(uLiv, vec2(1.0 - livP.x, livP.y * 0.3125)), sR = texture2D(uLiv, vec2(livP.x, 0.3125 + livP.y * 0.3125)), sT = texture2D(uLiv, vec2(livP.x, 0.625 + (1.0 - livP.z) * 0.1875));
@@ -607,10 +624,10 @@ const LIV_FS = `
 // all = hela ytan byts (spelets lack, kodbyggd huv), annars bara de punkter som har bilens egen lackfärg.
 export function lookMaterial(U, mt, toHolder, all = !U?.livery, L = U?.look) { if (!L || !mt) return mt; const THREE = T(), c = mt.clone(), body = all ? (mt.color || new THREE.Color(1, 1, 1)) : L.body;
   const un = { uToCar: { value: toHolder.clone() }, uLiv: { value: L.src ? L.src.tex : null }, uLivMin: { value: L.min }, uLivSize: { value: L.size }, uLivBody: { value: new THREE.Vector3(body.r, body.g, body.b) },
-    uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.15 }, uLivAll: { value: all ? 1 : 0 } };
+    uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.15 }, uLivAll: { value: all ? 1 : 0 }, uLivBelt: { value: L.belt || 0.6 } };
   c.onBeforeCompile = sh => { Object.assign(sh.uniforms, un);
     sh.vertexShader = 'uniform mat4 uToCar; varying vec3 vLivP; varying vec3 vLivN;\n' + sh.vertexShader.replace(LIV_VS[0], LIV_VS[1]);
-    sh.fragmentShader = 'uniform sampler2D uLiv; uniform vec3 uLivMin, uLivSize, uLivBody, uLivPaint; uniform float uLivMode, uLivTol, uLivAll; varying vec3 vLivP; varying vec3 vLivN;\n'
+    sh.fragmentShader = 'uniform sampler2D uLiv; uniform vec3 uLivMin, uLivSize, uLivBody, uLivPaint; uniform float uLivMode, uLivTol, uLivAll, uLivBelt; varying vec3 vLivP; varying vec3 vLivN;\n'
       + sh.fragmentShader.replace('#include <map_fragment>', LIV_FS); };
   c.customProgramCacheKey = () => 'livery' + (L.src ? 2 : 1); c.userData.look = true; return c;
 }
@@ -626,7 +643,7 @@ function holderBox(U) {
 export async function ownLook(G, renderer) {
   const U = G?.userData; if (!U?.livery || !U.glb || !U.modelId || !renderer) return null; const holder = U.glb, a = await liveryAtlas(renderer, U.modelId);
   if (!a || U.glb !== holder) return null; const THREE = T(), box = holderBox(U); if (box.isEmpty()) return null;
-  return { src: a, body: a.body, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(0.5, 0.5, 0.5) };
+  return { src: a, body: a.body, belt: a.belt, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(0.5, 0.5, 0.5) };
 }
 // look = { renderer, liv: null | 'paint' | modelId, paint: [r, g, b] } – null/'' = bilens egen dekor
 export async function applyLook(G, modelId, look) {
@@ -642,7 +659,7 @@ export async function applyLook(G, modelId, look) {
   const inKit = m => { for (let k = m.parent; k && k !== holder; k = k.parent) if (k === U.kit) return true; return false; };
   if (box.isEmpty()) return;
   const pc = look.paint || [0.5, 0.5, 0.5];
-  U.look = { src, body: mine.body, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(pc[0], pc[1], pc[2]) }; U.lookKey = key;
+  U.look = { src, body: mine.body, belt: mine.belt, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(pc[0], pc[1], pc[2]) }; U.lookKey = key;
   holder.traverse(m => {
     if (!m.isMesh || m.userData.glass || inKit(m)) return;
     const mats = [].concat(m.material); if (!U.livery && !mats.some(mt => mt?.userData?.paint)) return; // spelets lack: bara lacken får den andra bilens dekor

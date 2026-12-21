@@ -6,7 +6,7 @@ import { liveryOf } from './garage.js';
 import { U, app, currentInsp, esc, eur, paintOf, tabBar, toast } from './core.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
-import { City, TILES } from '../city.js';
+import { City } from '../city.js';
 import { formatCarNum } from '../engine.js';
 
 export function stadView() {
@@ -16,11 +16,11 @@ export function stadView() {
     <div class="achs">
       ${[['🏁', 'Stadsrace', '5–7 kontrollpunkter mot klockan – följ pilen'], ['📸', 'Fartkamera', 'Passera kameran i minst den angivna farten'],
         ['🌀', 'Driftzon', 'Sladda så mycket du kan inom ringen i 30 s'], ['📦', 'Leverans', 'Kör paketet till porten i tid – skador drar av på lönen'],
-        ['🧭', 'Diagonalen', 'Snett genom 2–4 stadsdelar på tid – du väljer själv vägen'], ['👑', 'Stora diagonalen', 'Från ett hörn av stan till det motsatta (över 6 km) – pelarna står i stadens fyra hörn'],
+        ['🧭', 'Diagonalen', 'Snett genom 2–4 stadsdelar på tid – du väljer själv vägen'], ['👑', 'Stora diagonalen', 'Från ett hörn av stan till det motsatta (ca 2 km) – pelarna står i stadens fyra hörn'],
         ['💎', 'Samlarjakt', 'Samla 8 ädelstenar i valfri ordning på 75 s'], ['🅿️', 'Parkering', 'Kör till rutan och stanna rakt i den – hela bilen ska vara i rutan'],
         ['⏱️', 'Medelfart', 'Håll minst den angivna snittfarten 300–800 m längs en genomfartsväg'], ['🚕', 'Taxi', 'Tre passagerare i rad – varje körning på tid']]
         .map(([i, n, d]) => `<div class="ach on"><span class="ai">${i}</span><div><b>${n}</b><small>${d}</small></div></div>`).join('')}</div>
-    <p>Staden är <b>${TILES} × ${TILES} stadsdelar</b> (ca ${((TILES * 234) / 1000).toFixed(1).replace('.', ',')} × ${((TILES * 234) / 1000).toFixed(1).replace('.', ',')} km). Genomfartsvägarna går rakt igenom hela stan.</p>
+    <p>Staden är ca <b>1,5 × 1,5 km</b> med höghus, parker och sjöar. Man kör på gatorna och över gräsmattor och torg – husen och träden är hinder och sjöarna går inte att köra i.</p>
     <p class="dim">Det finns trafik i stan – krockar ger skador men inga reparationskostnader. R ställer bilen på vägen, C byter kamera, P pausar.</p>
     <div class="pills"><div><span>Tjänat i stan totalt</span><b>${eur(st.earned || 0)}</b></div><div><span>Klarade utmaningar</span><b>${st.done || 0}</b></div><div><span>Körtid i stan</span><b>${Math.round((st.sec || 0) / 60)} min</b></div><div><span>Rekord Stora diagonalen</span><b>${st.bestDiag ? `${Math.floor(st.bestDiag / 60)}:${String(Math.floor(st.bestDiag % 60)).padStart(2, '0')}` : '–'}</b></div></div>
     <div class="row"><button class="btn" data-act="city-go">🚗 Kör ut i stan</button><button class="btn ghost" data-act="go" data-arg="garage">Byt bil i garaget</button></div></section>`;

@@ -40,7 +40,7 @@ Alla 3D-modeller från andra upphovspersoner som används i Rokkikraft, med tite
 | Depån: Svarta bussen (svarta_bussn.glb) | Svarta bussen (svarta_bussn.glb) | Arvid Andersson | Rokkikraft | – | Förenklad från 5 miljoner till 25 000 trianglar med ny texturbild; märken och registreringsskyltar borttagna. |
 | Föraren i bilarna | Föraren | Arvid Andersson | Rokkikraft | – | Förenklad från 5 miljoner till 40 000 trianglar med ny texturbild och böjd till sittande körställning (armarna mot ratten). |
 | Publiken runt banorna | Audience On Stage [people whatching concert] | [AGUNG.IHACKSTUFF@GMAIL.COM](https://sketchfab.com/agung.ihackstuff) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/audience-on-stage-people-whatching-concert-a1cf1dd513b842e089d79bc2bc90b4ad | Personerna frysta i olika poser och förenklade. |
-| Staden i stadskörningen | Low_poly City v2 | [Riyan](https://sketchfab.com/Riyan.Afridi) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/low-poly-city-v2-9c06dab22dfa4292b5d6390a5148dda4 | Används som stad i stadskörningen (modellen oförändrad). |
+| Staden i stadskörningen | Staden | Arvid Andersson | Rokkikraft | – | Uppskalad till en körbar stad på ca 1,5 km med uträtat gatunät; husen och träden förenklade till 219 000 trianglar med färgerna i hörnen, marken som en bild uppifrån. |
 | Träden runt banorna | Granar och lövträd | Arvid Andersson | Rokkikraft | – | Granen och lövträdet delade och förenklade (ca 2 000 resp. 3 400 trianglar) med ny texturbild, tre varianter av varje; lövträdets krona förenklad till en sluten yta; förrenderade bilder för skogen långt bort. |
 
 ## Övrigt

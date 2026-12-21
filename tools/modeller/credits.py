@@ -55,7 +55,6 @@ def add(file, use, kind=None):
     base = next((v for k, v in CHANGES.items() if k in gen), 'Används i spelet.'); change = ex.get('changes') or base
     if change.startswith('Märken och sponsorlogotyper borttagna'): change = base.rstrip('. ') + '; märken och sponsorlogotyper borttagna.'  # tools/modeller/logos.py
     change = change.replace('; Märken och sponsorlogotyper borttagna', '; märken och sponsorlogotyper borttagna')
-    if file.endswith('city.glb'): change = 'Används som stad i stadskörningen (modellen oförändrad).'
     if 'tripo_bil' in gen and kind: change = {'livery': LIVERY, 'full': LIVERY_FULL, 'pit': PIT_TRIPO}[kind]
     rows.append({'file': file, 'use': use, 'title': title, 'author': author, 'authorUrl': aurl, 'license': lic, 'licenseUrl': lurl, 'source': ex.get('source', ''), 'changes': change})
 

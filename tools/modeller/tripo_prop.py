@@ -34,7 +34,7 @@ def lod(src, target, atlas, size=None, axis='y', tag='prop'):
 
 
 def write_glb(out, meshes, images, materials, extras=None):
-    """meshes = [{'name', 'P', 'N', 'UV' (eller None), 'idx', 'mat', 'pos' (valfri nodposition)}]
+    """meshes = [{'name', 'P', 'N', 'UV' (eller None), 'C' (hörnfärger eller None), 'idx', 'mat', 'pos' (valfri nodposition)}]
     images = [jpg/png-bytes], materials = [{'name', 'image' (index eller None), 'color' [r,g,b,a], 'rough', 'metal', 'alpha'}]."""
     bin_ = bytearray(); views, accs = [], []
     def view(b, target=None):
@@ -51,6 +51,8 @@ def write_glb(out, meshes, images, materials, extras=None):
         n8 = np.zeros((len(P), 4), np.int8); n8[:, :3] = np.round(np.clip(m['N'], -1, 1) * 127); at['NORMAL'] = acc(n8, 5120, 'VEC3', norm=True)
         views[accs[at['NORMAL']]['bufferView']]['byteStride'] = 4
         if m.get('UV') is not None: at['TEXCOORD_0'] = acc(np.round(np.clip(m['UV'], 0, 1) * 65535).astype(np.uint16), 5123, 'VEC2', norm=True)
+        if m.get('C') is not None:   # hörnfärger (RGB 0–255), som VEC4 för 4-byte-justering
+            c4 = np.full((len(P), 4), 255, np.uint8); c4[:, :3] = np.asarray(m['C'], np.uint8); at['COLOR_0'] = acc(c4, 5121, 'VEC4', norm=True)
         ix = np.asarray(m['idx']).astype(np.uint16 if len(P) < 65536 else np.uint32).ravel()
         gm.append({'name': m['name'], 'primitives': [{'attributes': at, 'indices': acc(ix, 5123 if ix.dtype == np.uint16 else 5125, 'SCALAR'), 'material': m.get('mat', 0)}]})
         nd = {'name': m['name'], 'mesh': len(gm) - 1}

@@ -455,5 +455,125 @@
    "name": "Depåtältet (rally_depåtält_3d_modell.glb)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)"
   }
+ },
+ "city": {
+  "file": "city/city.glb",
+  "map": "city_map.png",
+  "name": "Staden (isometric_city_3d_model.glb)",
+  "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+  "info": "Stadskörningens stad (tools/modeller/stad.py): ca 1,5 km, gatunätet uträtat så att gatorna går längs x och z. city.glb: marken som en plan bild (nätet ground) och husen/träden i 6 × 6 bitar (b_i_j, hörnfärger). city_map.png: rutnät med cell meter per punkt, värde/50 = 0 utanför, 1 mark, 2 väg, 3 vatten, 4 hinder; x0/z0 = rutnätets hörn. lines = raka gator för trafiken, corners = stadens hörn (Stora diagonalen), outline = stadens kant.",
+  "x0": -1135.0,
+  "z0": -1132.0,
+  "nx": 2270,
+  "nz": 2264,
+  "cell": 1,
+  "lines": [
+   {
+    "axis": "x",
+    "c": -90.0,
+    "lo": -670.0,
+    "hi": 431.0,
+    "w": 8
+   },
+   {
+    "axis": "x",
+    "c": 118.0,
+    "lo": -1004.0,
+    "hi": -28.0,
+    "w": 12
+   },
+   {
+    "axis": "x",
+    "c": 389.0,
+    "lo": -694.0,
+    "hi": -244.0,
+    "w": 30
+   },
+   {
+    "axis": "x",
+    "c": 594.5,
+    "lo": -667.0,
+    "hi": -355.0,
+    "w": 30
+   },
+   {
+    "axis": "z",
+    "c": -918.0,
+    "lo": 9.0,
+    "hi": 360.0,
+    "w": 22
+   },
+   {
+    "axis": "z",
+    "c": -661.0,
+    "lo": -191.0,
+    "hi": 420.0,
+    "w": 18
+   },
+   {
+    "axis": "z",
+    "c": -411.0,
+    "lo": -143.0,
+    "hi": 410.0,
+    "w": 20
+   },
+   {
+    "axis": "z",
+    "c": -146.5,
+    "lo": -51.0,
+    "hi": 803.0,
+    "w": 9
+   },
+   {
+    "axis": "z",
+    "c": 31.0,
+    "lo": 11.0,
+    "hi": 342.0,
+    "w": 22
+   },
+   {
+    "axis": "z",
+    "c": 278.0,
+    "lo": -102.0,
+    "hi": 269.0,
+    "w": 24
+   }
+  ],
+  "corners": [
+   [
+    484.5,
+    -566.5
+   ],
+   [
+    957.5,
+    -138.5
+   ],
+   [
+    -302.5,
+    941.5
+   ],
+   [
+    -985.5,
+    241.5
+   ]
+  ],
+  "outline": [
+   [
+    216.0,
+    -1121.8
+   ],
+   [
+    1124.5,
+    -230.5
+   ],
+   [
+    -216.0,
+    1121.8
+   ],
+   [
+    -1124.5,
+    230.5
+   ]
+  ]
  }
 }
