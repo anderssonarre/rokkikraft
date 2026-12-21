@@ -20,7 +20,6 @@ import { ACT_TOP, nameView, pushBoard, topView } from './ui/top.js';
 import { ACT_DAG, dagView } from './ui/dag.js';
 import { checkAch, prestView } from './ui/prestationer.js';
 import { ACT_INTRO } from './ui/intro.js';
-import { ACT_STAD, stadView } from './ui/stad.js';
 import { ACT_SASONG, sasongView, sastabView, pokalerView } from './ui/sasong.js';
 import { nuView, ACT_NU } from './ui/nu.js';
 import { dataView, ACT_DATA } from './ui/data.js';
@@ -30,12 +29,12 @@ import { initPadNav } from './padnav.js';
 export function render() {
   const racing = U.view === 'race'; document.body.classList.toggle('racing', racing);
   if (racing) { MUSIC.stop(); return; } try { checkAch(); } catch (e) { } MUSIC.vol = (S.settings.music ?? 40) / 100; MUSIC.setFile((SONGS[S.settings.menuSong] || SONGS.rsr)[0]); MUSIC.play(); // bakgrundsmusik i menyerna (låten väljs uppe till höger)
-  let V = { menu, karriar, play: karriar, event: eventView, garage, trim, dyno, skola, formel, komp, settings, online, setup, dack, skick, result, name: nameView, top: topView, dag: dagView, prest: prestView, stad: stadView, sasong: sasongView, sastab: sastabView, pokaler: pokalerView, nu: nuView, data: dataView }[U.view] || menu;
+  let V = { menu, karriar, play: karriar, event: eventView, garage, trim, dyno, skola, formel, komp, settings, online, setup, dack, skick, result, name: nameView, top: topView, dag: dagView, prest: prestView, sasong: sasongView, sastab: sastabView, pokaler: pokalerView, nu: nuView, data: dataView }[U.view] || menu;
   if (!activeCar() && !['menu', 'komp', 'settings', 'name', 'top'].includes(U.view) && !(U.view === 'garage' && U.gTab === 'mplace')) V = carShop; // ingen bil → bara bilhandeln (och Marketplace)
   const ae = document.activeElement, keep = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.type !== 'range' && ae.type !== 'file' ? { id: ae.id, v: ae.value, a: ae.selectionStart, b: ae.selectionEnd } : null; // behåll det man skriver när sidan ritas om
   const ss = document.getElementById('sideSheet'), ssPos = ss && [ss.scrollLeft, ss.scrollTop, U.fPage, U.fZoom];
   app().innerHTML = `<header class="topbar">${U.view !== 'menu' && U.view !== 'event' ? '<button class="back" data-act="go" data-arg="menu">‹ Meny</button>' : '<span class="brand">ROKKI<b>KRAFT</b></span>'}
-    <span class="top-title">${{ event: 'Tävlingsdag', garage: U.gTab === 'marknad' && activeCar() ? 'Marknad' : U.gTab === 'mplace' ? 'Marketplace' : 'Garage & Besiktning', trim: 'Trimning', dyno: 'Räknebänken', skola: 'Motorskola', formel: 'Formelpapper', komp: 'Kompendium & Sääntökirja', dag: 'Dagens utmaning', prest: 'Prestationer', stad: 'Stadskörning', sasong: 'Säsong', nu: 'Race just nu', data: 'Data', sastab: 'Säsong – poängställning', pokaler: 'Säsong – pokaler', settings: 'Inställningar', setup: 'Bilinställningar', dack: 'Däck', skick: 'Bilens skick', result: 'Resultat', play: 'Spela', name: 'Byt namn', top: 'Global topplista', karriar: 'Karriär', online: 'Online – rumskod' }[U.view] || ''}</span>
+    <span class="top-title">${{ event: 'Tävlingsdag', garage: U.gTab === 'marknad' && activeCar() ? 'Marknad' : U.gTab === 'mplace' ? 'Marketplace' : 'Garage & Besiktning', trim: 'Trimning', dyno: 'Räknebänken', skola: 'Motorskola', formel: 'Formelpapper', komp: 'Kompendium & Sääntökirja', dag: 'Dagens utmaning', prest: 'Prestationer', sasong: 'Säsong', nu: 'Race just nu', data: 'Data', sastab: 'Säsong – poängställning', pokaler: 'Säsong – pokaler', settings: 'Inställningar', setup: 'Bilinställningar', dack: 'Däck', skick: 'Bilens skick', result: 'Resultat', play: 'Spela', name: 'Byt namn', top: 'Global topplista', karriar: 'Karriär', online: 'Online – rumskod' }[U.view] || ''}</span>
     <div class="songdd ${U.songOpen ? 'open' : ''}"><button class="songbtn" data-act="song-dd" title="Välj musik i menyerna" aria-expanded="${!!U.songOpen}">🎵 <span>${(SONGS[S.settings.menuSong] || SONGS.rsr)[1]}</span><i>▾</i></button>${U.songOpen ? `<div class="songlist" role="listbox">${Object.entries(SONGS).map(([k, [, n]]) => `<button class="${(SONGS[S.settings.menuSong] ? S.settings.menuSong : 'rsr') === k ? 'on' : ''}" data-act="song" data-arg="${k}" role="option">${n}</button>`).join('')}</div>` : ''}</div>
     <span class="wallet">${S.warnings > 0 ? `<i style="color:#ff6a3d">⚠ ${S.warnings}/3 varningar</i>` : ''}${S.vouchers > 0 ? `<i style="color:#5ce080">🎟 ${S.vouchers} hyvityskuitti</i>` : ''}<b>${eur(S.money)}</b><i>${CAREER[topLevel()].name}</i></span></header>
     <main class="view v-${U.view}">${V()}</main>${U.toast ? `<div class="toast">${U.toast}</div>` : ''}${U.achQ?.length ? `<div class="toast achtoast"><span>🏆 PRESTATION UPPLÅST${U.achQ.length > 1 ? ` (+${U.achQ.length - 1} till)` : ''}</span><div>${U.achQ[0]}</div></div>` : ''}${inviteBox()}`;
@@ -66,7 +65,7 @@ export const ACT = {
   go(a) { if (a === 'name') a = 'settings'; /* Byt namn finns under Inställningar */ if (a === 'garage' || a === 'marknad' || a === 'mplace') { U.gTab = a; a = 'garage'; } U.view = a; U.preview = null; if (a === 'komp') U.kompOpen = null; if (a === 'online' && ON.room) ON.room.setMe(netMe()); window.scrollTo(0, 0); },
   dd(a, el) { (U.dd ||= {})[a] = el?.getAttribute('aria-expanded') !== 'true'; }, // fäll ut / fäll ihop en rubrik
   gtab(a) { U.gTab = a; U.preview = null; window.scrollTo(0, 0); }, // garagets flikar: Garage / Marknad
-  ...ACT_KOMP, ...ACT_ONLINE, ...ACT_TAVLING, ...ACT_TOP, ...ACT_GARAGE, ...ACT_MARKET, ...ACT_SKOLA, ...ACT_DAG, ...ACT_INTRO, ...ACT_STAD, ...ACT_SASONG, ...ACT_NU, ...ACT_DATA,
+  ...ACT_KOMP, ...ACT_ONLINE, ...ACT_TAVLING, ...ACT_TOP, ...ACT_GARAGE, ...ACT_MARKET, ...ACT_SKOLA, ...ACT_DAG, ...ACT_INTRO, ...ACT_SASONG, ...ACT_NU, ...ACT_DATA,
 };
 export const INP = {
   'on-laps'(v) { ON.room?.setCfg({ laps: +v }); }, 'on-ai'(v) { ON.room?.setCfg({ ai: +v }); }, 'on-diff'(v) { ON.room?.setCfg({ diff: +v }); },

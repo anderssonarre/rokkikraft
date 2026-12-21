@@ -24,7 +24,7 @@ const SV = {
       <p>Går en knapp inte att trycka på står orsaken i den gula rutan ovanför – oftast att bilen inte är besiktad.</p>`],
     ['meny', '🧭', 'Huvudmenyn', 'Vad som finns var', `
       <ul>
-        <li><b>Spela:</b> Snabbstart, Karriär, Dagens utmaning, Stadskörning och Race just nu.</li>
+        <li><b>Spela:</b> Snabbstart, Karriär, Dagens utmaning och Race just nu.</li>
         <li><b>Säsong:</b> en veckolång säsong mot alla som spelar – poäng, pokaler och prispengar.</li>
         <li><b>Online:</b> kör mot kompisar i ett eget rum med rumskod.</li>
         <li><b>Garage:</b> dina bilar, marknaden, trimning, bilinställningar, däck och bilens skick.</li>
@@ -116,16 +116,15 @@ const SV = {
         <li>I rummet finns chatt, en säsong med gemensam poängtabell och <b>Starta nytt race</b> med samma gäng.</li>
         <li>När du inte kör själv kan du titta: ◀ ▶ eller ${K('E')} / ${K('Q')} byter bil och ${K('C')} byter kamera.</li>
       </ul>`],
-    ['mer', '🎯', 'Fler sätt att köra', 'Snabbstart, dagens utmaning, stad och live', `
+    ['mer', '🎯', 'Fler sätt att köra', 'Snabbstart, dagens utmaning och live', `
       <ul>
         <li><b>Snabbstart:</b> välj bana, varv, antal motståndare, lisälenkki på eller av, väder, tid på dygnet och AI-svårighet. <b>Tidskörning</b> är ensam körning mot klockan.</li>
         <li><b>Dagens utmaning:</b> samma bana, bil, väder och tid på dygnet för alla spelare under ett dygn – tidskörning i spec-bil med egen topplista per dag.</li>
-        <li><b>Stadskörning:</b> kör fritt i en stad med trafik. Kör in i de färgade pelarna för utmaningar som ger pengar: stadsrace, fartkamera, driftzon, leverans, diagonalen, samlarjakt, parkering, medelfart och taxi. Krockar i stan kostar inget att laga.</li>
         <li><b>Race just nu:</b> titta live på andra som kör, eller flyg fritt runt banan.</li>
       </ul>`],
     ['pengar', '💶', 'Pengar och erfarenhet', 'Hur du tjänar och vad som kostar', `
       <ul>
-        <li><b>Inkomster:</b> prispengar i heat och mästerskap, säsongens priser, sponsorer, prestationer, Räknebänken (räkneuppgifter) och stadskörningens utmaningar – och 850 € om bilen säljs på myyntitilaisuus.</li>
+        <li><b>Inkomster:</b> prispengar i heat och mästerskap, säsongens priser, sponsorer, prestationer och Räknebänken (räkneuppgifter) – och 850 € om bilen säljs på myyntitilaisuus.</li>
         <li><b>Utgifter:</b> anmälningsavgifter, bygget, delar, reparationer och lotter.</li>
         <li><b>Erfarenhet (XP)</b> får du efter varje heat – mer för bra placering, vinst, målgång och rent lopp. Nivåerna låser upp nya lackfärger och 3–15 % mer prispengar; nivå 11 ger titeln Veteraani.</li>
         <li>Har bilen sålts och du saknar bil: köp en ny i garagets marknad.</li>
@@ -166,7 +165,7 @@ const FI = {
       <p>Jos painiketta ei voi painaa, syy lukee sen yläpuolella olevassa keltaisessa laatikossa – yleensä auto ei ole katsastettu.</p>`],
     ['meny', '🧭', 'Päävalikko', 'Mitä löytyy mistäkin', `
       <ul>
-        <li><b>Pelaa:</b> Pikakisa, Ura, Päivän haaste, Kaupunkiajo ja Race nyt.</li>
+        <li><b>Pelaa:</b> Pikakisa, Ura, Päivän haaste ja Race nyt.</li>
         <li><b>Kausi:</b> viikon mittainen kausi kaikkia pelaajia vastaan – pisteitä, pokaaleja ja palkintorahaa.</li>
         <li><b>Online:</b> aja kavereita vastaan omassa huoneessa huonekoodilla.</li>
         <li><b>Talli:</b> autosi, kauppa, viritys, auton säädöt, renkaat ja auton kunto.</li>
@@ -258,16 +257,15 @@ const FI = {
         <li>Huoneessa on chat, kausi yhteisellä pistetaulukolla ja <b>Aloita uusi kisa</b> samalla porukalla.</li>
         <li>Kun et itse aja, voit katsoa: ◀ ▶ tai ${K('E')} / ${K('Q')} vaihtaa autoa ja ${K('C')} kameraa.</li>
       </ul>`],
-    ['mer', '🎯', 'Muita tapoja ajaa', 'Pikakisa, päivän haaste, kaupunki ja live', `
+    ['mer', '🎯', 'Muita tapoja ajaa', 'Pikakisa, päivän haaste ja live', `
       <ul>
         <li><b>Pikakisa:</b> valitse rata, kierrokset, vastustajien määrä, lisälenkki päälle tai pois, sää, vuorokaudenaika ja tekoälyn vaikeus. <b>Aika-ajo</b> on yksin ajamista kelloa vastaan.</li>
         <li><b>Päivän haaste:</b> sama rata, auto, sää ja vuorokaudenaika kaikille pelaajille vuorokauden ajan – aika-ajo spec-autolla ja oma tulostaulukko joka päivälle.</li>
-        <li><b>Kaupunkiajo:</b> aja vapaasti kaupungissa, jossa on liikennettä. Aja värillisiin pylväisiin aloittaaksesi rahaa tuovia haasteita: kaupunkikisa, nopeuskamera, driftialue, toimitus, diagonaali, keräilyjahti, pysäköinti, keskinopeus ja taksi. Kolareiden korjaaminen kaupungissa ei maksa mitään.</li>
         <li><b>Race nyt:</b> katso muiden ajoja livenä tai lennä vapaasti radan ympäri.</li>
       </ul>`],
     ['pengar', '💶', 'Raha ja kokemus', 'Miten ansaitset ja mikä maksaa', `
       <ul>
-        <li><b>Tulot:</b> palkintorahat eristä ja mestaruuksista, kauden palkinnot, sponsorit, saavutukset, laskupenkki (laskutehtävät) ja kaupunkiajon haasteet – sekä 850 €, jos autosi myydään myyntitilaisuudessa.</li>
+        <li><b>Tulot:</b> palkintorahat eristä ja mestaruuksista, kauden palkinnot, sponsorit, saavutukset ja laskupenkki (laskutehtävät) – sekä 850 €, jos autosi myydään myyntitilaisuudessa.</li>
         <li><b>Menot:</b> osallistumismaksut, rakentaminen, osat, korjaukset ja arvat.</li>
         <li><b>Kokemusta (XP)</b> saat jokaisesta erästä – enemmän hyvästä sijoituksesta, voitosta, maaliin pääsystä ja puhtaasta ajosta. Tasot avaavat uusia maaliväreja ja 3–15 % enemmän palkintorahaa; taso 11 antaa tittelin Veteraani.</li>
         <li>Jos autosi on myyty eikä sinulla ole autoa: osta uusi tallin kaupasta.</li>
@@ -308,7 +306,7 @@ const EN = {
       <p>If a button can't be pressed, the reason is shown in the yellow box above it – usually that the car isn't inspected.</p>`],
     ['meny', '🧭', 'The main menu', 'What is where', `
       <ul>
-        <li><b>Play:</b> Quick race, Career, Daily challenge, City driving and Racing now.</li>
+        <li><b>Play:</b> Quick race, Career, Daily challenge and Racing now.</li>
         <li><b>Season:</b> a week-long season against everyone who plays – points, trophies and prize money.</li>
         <li><b>Online:</b> race your friends in your own room with a room code.</li>
         <li><b>Garage:</b> your cars, the market, tuning, car setup, tyres and car condition.</li>
@@ -400,16 +398,15 @@ const EN = {
         <li>The room has a chat, a season with a shared points table and <b>Start a new race</b> with the same group.</li>
         <li>When you're not driving you can watch: ◀ ▶ or ${K('E')} / ${K('Q')} switch car and ${K('C')} switches camera.</li>
       </ul>`],
-    ['mer', '🎯', 'More ways to drive', 'Quick race, daily challenge, city and live', `
+    ['mer', '🎯', 'More ways to drive', 'Quick race, daily challenge and live', `
       <ul>
         <li><b>Quick race:</b> choose track, laps, number of opponents, joker lap on or off, weather, time of day and AI difficulty. <b>Time trial</b> is driving alone against the clock.</li>
         <li><b>Daily challenge:</b> the same track, car, weather and time of day for every player for one day – a time trial in a spec car with its own leaderboard each day.</li>
-        <li><b>City driving:</b> drive freely in a city with traffic. Drive into the coloured pillars to start challenges that pay money: city race, speed camera, drift zone, delivery, the diagonal, collector hunt, parking, average speed and taxi. Crashes in the city cost nothing to repair.</li>
         <li><b>Racing now:</b> watch other players live, or fly freely around the track.</li>
       </ul>`],
     ['pengar', '💶', 'Money and experience', 'How you earn and what costs money', `
       <ul>
-        <li><b>Income:</b> prize money from heats and championships, season prizes, sponsors, achievements, the maths bench (calculation tasks) and city driving challenges – and €850 if your car is sold at the sale.</li>
+        <li><b>Income:</b> prize money from heats and championships, season prizes, sponsors, achievements and the maths bench (calculation tasks) – and €850 if your car is sold at the sale.</li>
         <li><b>Costs:</b> entry fees, the build, parts, repairs and lottery tickets.</li>
         <li><b>Experience (XP)</b> comes after every heat – more for a good position, a win, finishing and a clean race. Levels unlock new paint colours and 3–15 % more prize money; level 11 gives the title Veteraani.</li>
         <li>If your car has been sold and you have none: buy a new one in the garage market.</li>

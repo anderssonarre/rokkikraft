@@ -7,7 +7,7 @@ import json, os, re, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MAN = json.load(open(os.path.join(ROOT, 'assets/models/manifest.json')))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'assets')  # uppackade modeller (models/…, city/…)
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'assets')  # uppackade modeller (models/…)
 
 CHANGES = {
     'opt.py': 'Optimerad för spelet (färre trianglar och mindre texturer); hjulen ersatta av spelets egna och lacken byts mot spelarens färg.',
@@ -19,7 +19,7 @@ CHANGES = {
     'Sketchfab': 'Skalad och placerad i spelet; hjulen ersatta av spelets egna och lacken byts mot spelarens färg.',
     'tripo_bil.py': 'Förenklad från 5 miljoner till 55 000 trianglar med ny texturbild; hjulen ersatta av spelets egna och lacken byts mot spelarens färg.',
 }
-USE = {'city': 'Staden i stadskörningen', 'driver': 'Föraren i bilarna', 'driverStand': 'Föraren i huvudmenyn', 'rim': 'Fälgarna på alla bilar',
+USE = {'driver': 'Föraren i bilarna', 'driverStand': 'Föraren i huvudmenyn', 'rim': 'Fälgarna på alla bilar',
        'crowd': 'Publiken runt banorna', 'trees': 'Träden runt banorna', 'cabin': 'Kupén (förarvyn)'}
 
 def extras(path):
@@ -63,7 +63,6 @@ for k in ('driver', 'driverStand', 'rim', 'crowd', 'trees', 'cabin'):
     if MAN.get(k, {}).get('file'): add('models/' + MAN[k]['file'], USE[k])
 for k, v in MAN.get('pitProps', {}).items():
     if isinstance(v, dict) and v.get('file'): add('models/' + v['file'], 'Depån: ' + v.get('name', k), 'pit')
-add('city/city.glb', USE['city'])
 rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 
 OTHER = [

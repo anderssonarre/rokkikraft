@@ -1,6 +1,6 @@
 // Packar 3D-modellerna (GLB) till de skyddade filerna i assets/pak/, eller packar upp dem igen för att ändra en modell.
-//   node tools/pack/pak.mjs pack <mapp>     – krypterar alla .glb under <mapp> (samma struktur som assets/: models/…, city/…)
-//   node tools/pack/pak.mjs unpack <mapp>   – dekrypterar alla modeller som manifestet (och staden) använder till <mapp>
+//   node tools/pack/pak.mjs pack <mapp>     – krypterar alla .glb under <mapp> (samma struktur som assets/: models/…)
+//   node tools/pack/pak.mjs unpack <mapp>   – dekrypterar alla modeller som manifestet använder till <mapp>
 //   node tools/pack/pak.mjs list            – visar vilka modeller som finns packade
 // Nyckeln och namnen kommer från graphics/assets/pack.js (samma som spelet använder).
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
@@ -10,7 +10,7 @@ const P = await import(path.join(ROOT, 'graphics/assets/pack.js'));
 const key = Buffer.from(P.packKey());
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
 function used() {
-  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/models/manifest.json'), 'utf8')), L = ['city/city.glb'];
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/models/manifest.json'), 'utf8')), L = [];
   for (const v of Object.values(m.cars || {})) { L.push('models/' + v.file); if (v.full) L.push('models/' + v.full); } // full: spelarens bil i full detalj
   for (const k of ['driver', 'driverStand', 'rim', 'crowd', 'trees', 'cabin']) if (m[k]?.file) L.push('models/' + m[k].file);
   for (const v of Object.values(m.pitProps || {})) if (v?.file) L.push('models/' + v.file);

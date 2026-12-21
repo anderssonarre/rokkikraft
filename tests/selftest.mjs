@@ -108,7 +108,6 @@ console.log('3D-modeller (manifest + skyddade GLB-paket i assets/pak)');
   for (const [k, max] of [['cabin', 20e6], ['crowd', 2e6], ['trees', 2e6], ['rim', 1e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
   for (const f of [man.trees?.far, man.trees?.farWinter]) { try { const b = fs.readFileSync(new URL('../assets/models/' + f, import.meta.url)); b.readUInt32BE(0) === 0x89504E47 && man.trees.farSize.length === 6 ? good() : bad(f + ' är inte en PNG'); } catch (e) { bad('trädbilden ' + f + ' saknas'); } }
   for (const [k, def] of Object.entries(man.pitProps || {})) { if (k.startsWith('_')) continue; await chk('models/' + def.file, 3e6, 'depåmodellen ' + def.file); }
-  await chk('city/city.glb', 3e7, 'staden (city.glb)');
   // inga lösa modellfiler får ligga kvar på sajten
   const loose = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(d + e.name + '/') : /\.(glb|gltf)$/i.test(e.name) && loose.push(d + e.name); };
   walk(new URL('../assets/', import.meta.url).pathname); loose.length ? bad('okrypterade modeller i assets/: ' + loose.join(', ')) : good(); }

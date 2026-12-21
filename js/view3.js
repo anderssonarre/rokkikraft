@@ -1585,7 +1585,7 @@ export class View3 {
   }
 
   // Kupéns delar på plats: oc = [i-bil-kupé, ratt, doftgran, förarvy] (kolumnvisa matriser eller null). gq = mätarvärden (frivilligt).
-  // Används av render() och av stadskörningen (city.js), som ritar samma kupé ovanpå staden.
+  // Används av render().
   poseCockpit(oc, gq) {
     if (gq && this.needles) { const a = u => -2.36 + Math.max(0, Math.min(1, u)) * 4.72; this.needles[0].rotation.x = -a(gq.kmh / 200); this.needles[1].rotation.x = -a(gq.rpm / Math.max(4000, gq.max)); this.needles[2].rotation.x = -a((gq.temp - 40) / 90); if (this.needles[3]) this.needles[3].rotation.x = -a(0.25 + 0.45 * Math.min(1, gq.rpm / Math.max(4000, gq.max))); }
     if (!oc || !this.cockParts) return;

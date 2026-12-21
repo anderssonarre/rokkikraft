@@ -44,9 +44,8 @@ Spelet är en statisk webbsida utan byggsteg. Alla moduler är vanliga ES-module
 | `ui/garage.js` · `ui/skola.js` · `ui/komp.js` · `ui/top.js` | Garage/trimning/inställningar · Motorskola och räknebänken · kompendium och inställningar · namn och topplista. |
 | `ui/dag.js` | Dagens utmaning: upplägget räknas fram ur datumet (`dayCfg`), egen topplista per dag (`DayBoard`). |
 | `ui/prestationer.js` | Prestationer (`ACH`), `achieve(id)` vid händelser och `checkAch()` för mål som räknas ur statistiken. |
-| `city.js` · `ui/stad.js` | Stadskörning: klassen `City` laddar `assets/city/city.glb` (skala 18 m/enhet vågrätt, 11 lodrätt), bygger ett kollisions- och höjdrutnät (0,5 m) ur trianglarna, hittar vägarnas mittlinjer för trafiken och kör utmaningarna (stadsrace, fartkamera, driftzon, leverans). Samma `phys()` som på banorna. |
 | `assets/models/` | Bilarnas GLB-modeller + `manifest.json` (bil-id → fil, `flip`, `paint`, `paintMat`, `wheels`). Utvecklarvy: `tests/modeller.html` visar alla från sidan. |
-| `assets/pak/` · `graphics/assets/pack.js` · `tools/pack/pak.mjs` | Alla GLB-modeller (bilar, förare, kupé, publik, träd, depå, staden) krypterade med AES-256-CTR; filnamnet är en hash av sökvägen. `protect(loader)` gör att GLTFLoader läser `assets/…/*.glb` ur paketen. Packa/packa upp: `tools/pack/LÄSMIG.md`. |
+| `assets/pak/` · `graphics/assets/pack.js` · `tools/pack/pak.mjs` | Alla GLB-modeller (bilar, förare, kupé, publik, träd, depå, fälg) krypterade med AES-256-CTR; filnamnet är en hash av sökvägen. `protect(loader)` gör att GLTFLoader läser `assets/…/*.glb` ur paketen. Packa/packa upp: `tools/pack/LÄSMIG.md`. |
 | `js/credits.js` · `CREDITS.md` · `js/ui/upphov.js` | Upphovspersoner och licenser för varje modell (skrivs av `tools/modeller/credits.py` ur filernas egna uppgifter), visas under Inställningar. |
 | `ui/intro.js` | Introduktionen för nya förare. Själva stegen (`INTRO`) och kontrollerna ligger i `race.js`. |
 | `champ.js` | Tävlingsformatet (alkuerä → … → finaler), används av både karriär och online. |

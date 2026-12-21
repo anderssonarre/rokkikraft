@@ -22,7 +22,6 @@ function pad() {
 // Vilken del av sidan handkontrollen styr just nu (null = av)
 function scope() {
   if (capturing() || document.getElementById('rk-gate') || document.querySelector('.rk-load')) return null;
-  if (U.city) return U.city.paused ? document.getElementById('cPauseBox') : null; // stadskörning: bara pausmenyn
   const r = U.race;
   if (U.view === 'race' && r && !r.dead) {
     if (r.paused) return document.getElementById('hPauseBox');
@@ -33,7 +32,7 @@ function scope() {
   return document.querySelector('.songdd.open') || document.getElementById('app');
 }
 const sc0 = () => scope();
-const viewKey = sc => `${U.view}|${U.city ? 'c' : ''}|${U.race?.paused ? 'p' : ''}|${sc?.id || sc?.className || ''}`;
+const viewKey = sc => `${U.view}|${U.race?.paused ? 'p' : ''}|${sc?.id || sc?.className || ''}`;
 
 function vis(el) {
   if (el.disabled || el.closest('[hidden], .touch, [aria-hidden="true"]')) return false;
@@ -62,7 +61,7 @@ function setCur(el, scroll = true) {
 // Var markeringen börjar på en ny skärm: första huvudknappen som syns (inte språkknapparna eller toppraden)
 function first(list) {
   const seen = list.filter(inView), main = seen.filter(e => !e.closest('.topbar')), pool = main.length ? main : seen.length ? seen : list;
-  return pool.find(e => e.matches('.mcard, .btn:not(.ghost), #hResume, #cResume, #hWExit')) || pool[0] || null;
+  return pool.find(e => e.matches('.mcard, .btn:not(.ghost), #hResume, #hWExit')) || pool[0] || null;
 }
 function nearest(list, [x, y]) {
   let best = null, bd = Infinity;
@@ -112,7 +111,6 @@ function adjust(el, d) {
 }
 // ○: stäng/fortsätt/tillbaka beroende på var man är
 function back() {
-  if (U.city?.paused) { document.getElementById('cResume')?.click(); return; }
   if (U.view === 'race' && U.race?.paused) { document.getElementById('hResume')?.click(); return; }
   if (U.view === 'race') return;
   const sd = document.querySelector('.songdd.open .songbtn'); if (sd) { sd.click(); return; }
@@ -130,7 +128,7 @@ function scrollBox(v, dt) {
 
 function showHint(sc, gp) {
   if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'padHint'; document.body.appendChild(hintEl); }
-  const ps = PS.test(gp.id), X = ps ? '✕' : 'A', O = ps ? '○' : 'B', pause = U.view === 'race' && !!(U.city ? U.city.paused : U.race?.paused && !U.race.dead);
+  const ps = PS.test(gp.id), X = ps ? '✕' : 'A', O = ps ? '○' : 'B', pause = U.view === 'race' && !!(U.race?.paused && !U.race.dead);
   const t = `<span><b>${X}</b> Välj</span><span><b>${O}</b> ${pause ? 'Fortsätt' : 'Tillbaka'}</span>${pause ? '' : '<span><b>◀ ▶</b> Ändra</span><span><b>Höger spak</b> Scrolla</span>'}`;
   if (t !== hintTxt) { hintTxt = t; hintEl.innerHTML = t; }
   hintEl.hidden = false;

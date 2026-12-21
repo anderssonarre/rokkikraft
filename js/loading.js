@@ -1,5 +1,5 @@
 // Laddningsskärm: affischen (Andersson Motorsport presenterar Rokkikraft) med tips & tricks som byts var 6:e sekund.
-// Visas när ett lopp eller stadskörningen laddas. Stängs när banan och 3D-bilarna är klara (minst några sekunder så att
+// Visas när ett lopp laddas. Stängs när banan och 3D-bilarna är klara (minst några sekunder så att
 // man hinner läsa ett tips) – eller tidigare om man trycker när det står "Tryck för att köra".
 import { tr } from './i18n.js';
 import { modelLoads, loadStats } from '../graphics/assets/ModelLoader.js';
