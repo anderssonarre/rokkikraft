@@ -1,13 +1,13 @@
 # Rokkiralli Garage
 
-Privat app för Rokkiralli-bilar: bilregister, setup-databas, reservdelar, kostnader, jämförelser, effektmätning (kamera + GPS), förarhistorik och tävlingsresultat. Språk: svenska, suomi, English.
+Privat app för Rokkiralli-bilar: bilregister, setup-databas, reservdelar, kostnader, jämförelser, och effektmätning (kamera + GPS). Språk: svenska, suomi, English.
 
 ## Så fungerar den
 
 - Ren webbapp, ingen server. Den publiceras med GitHub Pages direkt från grenen `main`.
 - Konton (användarnamn + lösenord, ingen e-post) och all data sparas **på den enhet du använder**, i webbläsarens lagring (IndexedDB). Lösenord sparas aldrig i klartext (PBKDF2-SHA256, unikt salt).
 - Ingen synkronisering mellan enheter. Flytta data med **Konto → Exportera allt** och **Konto → Importera kontobackup**.
-- Appen hämtar inga resultat, startlistor eller namn från andra webbplatser. Förarhistoriken bygger bara på tävlingar som du själv lägger in.
+- Appen hämtar inga resultat, startlistor eller namn från andra webbplatser.
 
 ## iPhone
 
@@ -19,4 +19,4 @@ Privat app för Rokkiralli-bilar: bilregister, setup-databas, reservdelar, kostn
 - `local-backend.js` – lokal kontotjänst som ersätter den tidigare Netlify-servern
 - `accounts.js`, `account-store.js`, `account-sync.js` – konton och lagring
 - `translations.js`, `preferences.js` – språk och utseende
-- `power.js`, `drivers.js` m.fl. – appens vyer
+- `power.js`, `app.js`, `hud.js` m.fl. – appens vyer
