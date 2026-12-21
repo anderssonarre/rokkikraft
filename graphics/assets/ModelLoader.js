@@ -365,7 +365,7 @@ async function applyOne(G, modelId, paint, full) {
     let cf; Object.defineProperty(U, 'cockFit', { configurable: true, enumerable: false, get: () => cf === undefined ? (cf = cockFit(holder, U.kit)) : cf });
   }
   // hjul: modellens egna hjul är borttagna (prepModel) – spelets hjul flyttas till där modellens hjul satt och får deras storlek
-  for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder; U.livery = !!o.livery; U.paintMat = o.paint && pick ? paintM : null; // förarvyns motorhuv (View3.cockpitFront)
+  for (const c of [...U.bodyG.children]) c.visible = false; U.bodyG.add(holder); U.glb = holder; U.modelId = modelId; U.livery = !!o.livery; U.paintMat = o.paint && pick ? paintM : null; // förarvyns motorhuv (View3.cockpitFront)
   if (F.wheels && U.liftG) {
     G.updateMatrixWorld(true); const v = new THREE.Vector3();
     for (const w of U.wheels) {
@@ -551,8 +551,7 @@ const LIV_FS = `
 `;
 // en kopia av materialet mt med dekoren/lacken U.look; toHolder = ytans koordinater → bilmodellens (holder) koordinater.
 // all = hela ytan byts (spelets lack, kodbyggd huv), annars bara de punkter som har bilens egen lackfärg.
-export function lookMaterial(U, mt, toHolder, all = !U?.livery) {
-  const L = U?.look; if (!L || !mt) return mt; const THREE = T(), c = mt.clone(), body = all ? (mt.color || new THREE.Color(1, 1, 1)) : L.body;
+export function lookMaterial(U, mt, toHolder, all = !U?.livery, L = U?.look) { if (!L || !mt) return mt; const THREE = T(), c = mt.clone(), body = all ? (mt.color || new THREE.Color(1, 1, 1)) : L.body;
   const un = { uToCar: { value: toHolder.clone() }, uLiv: { value: L.src ? L.src.tex : null }, uLivMin: { value: L.min }, uLivSize: { value: L.size }, uLivBody: { value: new THREE.Vector3(body.r, body.g, body.b) },
     uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.13 }, uLivAll: { value: all ? 1 : 0 } };
   c.onBeforeCompile = sh => { Object.assign(sh.uniforms, un);
@@ -560,6 +559,20 @@ export function lookMaterial(U, mt, toHolder, all = !U?.livery) {
     sh.fragmentShader = 'uniform sampler2D uLiv; uniform vec3 uLivMin, uLivSize, uLivBody, uLivPaint; uniform float uLivMode, uLivTol, uLivAll; varying vec3 vLivP; varying vec3 vLivN;\n'
       + sh.fragmentShader.replace('#include <map_fragment>', LIV_FS); };
   c.customProgramCacheKey = () => 'livery' + (L.src ? 2 : 1); c.userData.look = true; return c;
+}
+// bilmodellens låda i modellens (holder) koordinater, utan rutor och inredning
+function holderBox(U) {
+  const THREE = T(), holder = U.glb; holder.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(), box = new THREE.Box3(), bb = new THREE.Box3();
+  const inKit = m => { for (let k = m.parent; k && k !== holder; k = k.parent) if (k === U.kit) return true; return false; };
+  holder.traverse(m => { if (!m.isMesh || !m.visible || m.userData.glass || inKit(m)) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    box.union(bb.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld))); });
+  return box;
+}
+// bilens egen dekor som projektion (för förarvyns kodbyggda motorhuv på bilar med egen dekor): samma form som U.look
+export async function ownLook(G, renderer) {
+  const U = G?.userData; if (!U?.livery || !U.glb || !U.modelId || !renderer) return null; const holder = U.glb, a = await liveryAtlas(renderer, U.modelId);
+  if (!a || U.glb !== holder) return null; const THREE = T(), box = holderBox(U); if (box.isEmpty()) return null;
+  return { src: a, body: a.body, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(0.5, 0.5, 0.5) };
 }
 // look = { renderer, liv: null | 'paint' | modelId, paint: [r, g, b] } – null/'' = bilens egen dekor
 export async function applyLook(G, modelId, look) {
@@ -571,11 +584,8 @@ export async function applyLook(G, modelId, look) {
   const key = JSON.stringify([liv, look.paint]); if (U.lookKey === key) return;
   const mine = U.livery ? await liveryAtlas(look.renderer, modelId) : { body: null }, src = wantLiv ? await liveryAtlas(look.renderer, liv) : null;
   if (U.glb !== holder || !mine || (wantLiv && !src)) return;
-  restore(); holder.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(), box = new THREE.Box3(), bb = new THREE.Box3();
+  restore(); const box = holderBox(U), inv = new THREE.Matrix4().copy(holder.matrixWorld).invert();
   const inKit = m => { for (let k = m.parent; k && k !== holder; k = k.parent) if (k === U.kit) return true; return false; };
-  holder.traverse(m => { if (!m.isMesh || !m.visible || m.userData.glass || inKit(m)) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-    box.union(bb.copy(m.geometry.boundingBox).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld))); });
   if (box.isEmpty()) return;
   const pc = look.paint || [0.5, 0.5, 0.5];
   U.look = { src, body: mine.body, min: box.min.clone(), size: box.getSize(new THREE.Vector3()), paint: new THREE.Vector3(pc[0], pc[1], pc[2]) }; U.lookKey = key;

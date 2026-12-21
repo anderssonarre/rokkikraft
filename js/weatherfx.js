@@ -135,7 +135,7 @@ export class Windshield {
       g.fillStyle = 'rgba(232,240,248,0.55)'; g.beginPath(); g.arc(d.x - s * 0.3, d.y - s * 0.35, s * 0.38, 0, 6.3); g.fill(); }
     // torkarbladen (svarta, med armen)
     const an = this.a0 + this.ang * (this.a1 - this.a0); g.strokeStyle = 'rgba(14,14,16,0.95)'; g.lineCap = 'round';
-    for (const [px, py] of this.piv) { const cx = Math.cos(an), cy = Math.sin(an); g.lineWidth = 4.5; g.beginPath(); g.moveTo(px + cx * this.r0, py + cy * this.r0); g.lineTo(px + cx * this.r1, py + cy * this.r1); g.stroke();
+    if (this.mode || this.dir || this.ang > 0) for (const [px, py] of this.piv) { // parkerade torkare syns inte (de ligger under huvens kant) const cx = Math.cos(an), cy = Math.sin(an); g.lineWidth = 4.5; g.beginPath(); g.moveTo(px + cx * this.r0, py + cy * this.r0); g.lineTo(px + cx * this.r1, py + cy * this.r1); g.stroke();
       g.lineWidth = 2.5; g.beginPath(); g.moveTo(px, py); g.lineTo(px + cx * (this.r0 + 60), py + cy * (this.r0 + 60)); g.stroke(); }
     this.dirty = false; if (this.tex) this.tex.needsUpdate = true; }
 }
