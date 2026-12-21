@@ -1,0 +1,63 @@
+# Rokkiralli-resultaten till Rokkiralli Garage utan egen server: tools/results/update.mjs hämtar dem från rokkiralli.info
+# till garage/result-cache/, och nya resultat sparas som en commit på main och gh-pages.
+# - var 5:e minut (GitHub kör schemat ofta några minuter sent): startsidan, årets tävlingar och tulostaulun för tävlingar
+#   från en vecka sedan till en månad framåt
+# - en gång per natt: hela arkivet
+# Bara de tre mappar som behövs hämtas (inte spelets modeller). En commit görs bara när något har ändrats, och den förra
+# hämtningstiden skrivs minst var 12:e timme. Pushar med GITHUB_TOKEN bygger inte om GitHub Pages av sig själva, så
+# sidbygget begärs till sist.
+name: Resultat
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    - cron: '41 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/results/**', '.github/workflows/resultat.yml']
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: resultat
+  cancel-in-progress: false
+
+jobs:
+  hamta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            /garage/results-core.js
+            /garage/result-cache/
+            /tools/results/
+          sparse-checkout-cone-mode: false
+
+      - name: Hämta resultaten (Node finns på ubuntu-latest)
+        run: node tools/results/update.mjs ${{ github.event.schedule == '*/5 * * * *' && '--snabb' || '' }}
+
+      - name: Spara och publicera
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A garage/result-cache
+          if git diff --cached --quiet; then echo "Inga nya resultat"; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Resultat från rokkiralli.info $(TZ=Europe/Helsinki date '+%Y-%m-%d %H:%M')"
+          ok=
+          for i in 1 2 3; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then ok=1; break; fi
+            sleep 10
+          done
+          [ -n "$ok" ] || { echo "::warning::main kunde inte uppdateras"; exit 0; }
+          git push -q origin HEAD:gh-pages || echo "::warning::gh-pages kunde inte uppdateras (inte i fas med main)"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" > /dev/null || echo "::warning::sidbygget kunde inte begäras"
