@@ -1370,26 +1370,49 @@ export class View3 {
   cockpitFront(G, on) {
     const U = G?.userData, holder = U?.glb && this.cabinG ? U.glb : null, key = holder ? holder.uuid + '|' + (U.lookKey || '') : null;
     if (on && this._cfKey !== key) { this._cfKey = key; // byggs när förarvyn används första gången (och om modellen eller dekoren byts), sedan bara visas/döljs den
-      if (this.cabinHood) { this.cabinHood.parent?.remove(this.cabinHood); this.cabinHood.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.userData.ownMat) m.material.dispose(); } }); this.cabinHood = null; }
-      if (holder) { try { this.cabinHood = U.livery ? this.copyHood(G) : (U.cockFit?.hood ? this.buildHood(U.cockFit.hood, U) : null); } catch (e) { console.warn('Motorhuven kunde inte byggas:', e); }
-        if (this.cabinHood) this.cabinG.add(this.cabinHood); } }
-    if (this.cabinHood) this.cabinHood.visible = !!on && this._cfKey === key;
+      for (const k of ['cabinHood', 'cabinShell']) if (this[k]) { this[k].parent?.remove(this[k]); this[k].traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.userData.ownMat) m.material.dispose(); } }); this[k] = null; }
+      if (holder) {
+        try { this.cabinHood = U.livery ? this.copyHood(G) : (U.cockFit?.hood ? this.buildHood(U.cockFit.hood, U) : null); } catch (e) { console.warn('Motorhuven kunde inte byggas:', e); }
+        try { this.cabinShell = this.buildShell(G); } catch (e) { console.warn('Taket och dörrarna kunde inte byggas:', e); }
+        for (const k of ['cabinHood', 'cabinShell']) if (this[k]) this.cabinG.add(this[k]); } }
+    for (const k of ['cabinHood', 'cabinShell']) if (this[k]) this[k].visible = !!on && this._cfKey === key;
   }
+
 
   // kopia av bilmodellens front i bilens koordinater (x fram, y upp, z höger = kupéns): trianglarna framför rutans fot och
   // ungefär i huvens höjd (inte rutan, stolparna eller backspeglarna, inte stötfångarens underkant)
   copyHood(G) {
-    const THREE = T(), ws = this.cabinGH?.wsBase || [0.62, 0.80], x0 = ws[0] - 0.04, yTop = ws[1] + 0.07, yLow = ws[1] - 0.55, out = new THREE.Group();
-    G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), toH = new THREE.Matrix4().copy(G.userData.glb.matrixWorld).invert().multiply(G.matrixWorld);
-    G.userData.glb.traverse(m => {
-      if (!m.isMesh || !m.visible || !m.geometry?.attributes?.position) return;
-      const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), g = m.geometry, P = g.attributes.position, n = P.count, Q = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); Q[i * 3] = v.x; Q[i * 3 + 1] = v.y; Q[i * 3 + 2] = v.z; }
-      const I = g.index ? g.index.array : null, nt = (I ? I.length : n) / 3, keep = [];
+    const THREE = T(), ws = this.cabinGH?.wsBase || [0.62, 0.80], out = new THREE.Group(), U = G.userData;
+    G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), toH = new THREE.Matrix4().copy(U.glb.matrixWorld).invert().multiply(G.matrixWorld);
+    const meshes = []; U.glb.traverse(m => { if (!m.isMesh || !m.visible || m.userData.glass || !m.geometry?.attributes?.position) return; for (let k = m.parent; k && k !== U.glb; k = k.parent) if (k === U.kit) return;
+      const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), P = m.geometry.attributes.position, n = P.count, Q = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); Q[i * 3] = v.x; Q[i * 3 + 1] = v.y; Q[i * 3 + 2] = v.z; } meshes.push({ m, M, Q }); });
+    // profilen längs mitten (|z| < 0,3 m): högsta ytan i varje 2,5 cm-skiva
+    const BIN = 0.025, prof = new Map(), tri = (I, t) => I ? [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]] : [t * 3, t * 3 + 1, t * 3 + 2], e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    for (const { m, Q } of meshes) { const I = m.geometry.index?.array, nt = (I ? I.length : Q.length / 3) / 3;
+      for (let t = 0; t < nt; t++) { const [a, b, c] = tri(I, t), x = (Q[a * 3] + Q[b * 3] + Q[c * 3]) / 3, y = (Q[a * 3 + 1] + Q[b * 3 + 1] + Q[c * 3 + 1]) / 3, z = (Q[a * 3 + 2] + Q[b * 3 + 2] + Q[c * 3 + 2]) / 3;
+        if (Math.abs(z) > 0.3 || x < -0.4 || y < 0.45) continue; const k = Math.floor(x / BIN), o = prof.get(k); if (o && o.y >= y) continue;
+        e1.set(Q[b * 3] - Q[a * 3], Q[b * 3 + 1] - Q[a * 3 + 1], Q[b * 3 + 2] - Q[a * 3 + 2]); e2.set(Q[c * 3] - Q[a * 3], Q[c * 3 + 1] - Q[a * 3 + 1], Q[c * 3 + 2] - Q[a * 3 + 2]); e1.cross(e2).normalize();
+        prof.set(k, { y, ny: Math.abs(e1.y) }); } }
+    // framrutan = den längsta branta sluttningen (15–70°) på mittprofilen mellan taket och fronten; dess främre ände är rutans fot.
+    // Grillen och stötfångaren är lodräta (brantare) och huven flack, så de räknas inte. Höjderna jämnas med en median över 5 skivor.
+    const ks = [...prof.keys()].sort((p, q) => p - q), hl = U.halfL || 2.2, Y = ks.map((k, i) => { const w = []; for (let d = -2; d <= 2; d++) { const o = prof.get(k + d); if (o) w.push(o.y); } w.sort((p, q) => p - q); return w[w.length >> 1]; });
+    let xw = null, yw = null, best = 0.15;
+    for (let i = 0, st = -1; i <= ks.length; i++) {
+      const ok = i < ks.length && i >= 2 && i < ks.length - 2 && ks[i + 2] - ks[i - 2] === 4 && ks[i] * BIN > -0.3 && ks[i] * BIN < hl * 0.7 && (() => { const sl = (Y[i + 2] - Y[i - 2]) / (4 * BIN); return sl < -0.27 && sl > -2.7; })();
+      if (ok) { if (st < 0) st = i; continue; }
+      if (st >= 0) { const drop = Y[st] - Y[i - 1]; if (drop > best) { best = drop; xw = (ks[i - 1] + 1) * BIN; yw = Y[i - 1]; } st = -1; } }
+    const found = xw !== null; if (!found) { xw = ws[0] - 0.04; yw = ws[1]; } // hittades inte: som förut, vid kupéns rutfot
+    const x0 = xw - 0.01, yTop = yw + 0.05, yLow = yw - 0.55;
+    // modellens rutfot flyttas till kupéns rutfot och huvens bakkant läggs strax ovanför instrumentbrädan: bara en smal remsa
+    // av huven syns över brädan, som i en riktig bil (oflyttad stack huven upp och skymde vägen)
+    if (found) out.position.set(ws[0] - xw, ws[1] + 0.09 - yw, 0);
+    for (const { m, M, Q } of meshes) {
+      const g = m.geometry, n = Q.length / 3, I = g.index ? g.index.array : null, nt = (I ? I.length : n) / 3, keep = [];
       for (let t = 0; t < nt; t++) { const a = I ? I[t * 3] : t * 3, b = I ? I[t * 3 + 1] : t * 3 + 1, c = I ? I[t * 3 + 2] : t * 3 + 2;
         const x = (Q[a * 3] + Q[b * 3] + Q[c * 3]) / 3, y = (Q[a * 3 + 1] + Q[b * 3 + 1] + Q[c * 3 + 1]) / 3, z = (Q[a * 3 + 2] + Q[b * 3 + 2] + Q[c * 3 + 2]) / 3;
         if (x > x0 && y < yTop && y > yLow && Math.abs(z) < 1.1) keep.push(a, b, c); }
-      if (!keep.length) return;
+      if (!keep.length) continue;
       const map = new Int32Array(n).fill(-1); let k = 0; for (const i of keep) if (map[i] < 0) map[i] = k++;
       const ng = new THREE.BufferGeometry(), pos = new Float32Array(k * 3);
       for (let i = 0; i < n; i++) if (map[i] >= 0) { pos[map[i] * 3] = Q[i * 3]; pos[map[i] * 3 + 1] = Q[i * 3 + 1]; pos[map[i] * 3 + 2] = Q[i * 3 + 2]; }
@@ -1402,9 +1425,47 @@ export class View3 {
       // normaliserade heltal (Tripos UV) är redan omräknade av getX/getY ovan om attributet är normaliserat
       for (const name of ['uv', 'uv2']) { const att = g.attributes[name]; if (att?.normalized) { const arr = ng.attributes[name].array, sc = att.array instanceof Uint16Array ? 65535 : att.array instanceof Int16Array ? 32767 : att.array instanceof Uint8Array ? 255 : att.array instanceof Int8Array ? 127 : 1; for (let i = 0; i < arr.length; i++) arr[i] /= sc; } }
       ng.setIndex(new THREE.BufferAttribute(Uint32Array.from(keep, i => map[i]), 1));
-      const base = m.userData.livOrig || m.material, hm = new THREE.Mesh(ng, G.userData.look ? lookMaterial(G.userData, base, toH) : base); hm.frustumCulled = false; hm.userData.ownMat = !!G.userData.look; out.add(hm);
-    });
+      const base = m.userData.livOrig || m.material, hm = new THREE.Mesh(ng, U.look ? lookMaterial(U, base, toH) : base); hm.frustumCulled = false; hm.userData.ownMat = !!U.look; out.add(hm);
+    }
     out.userData.node = 'carHood'; return out.children.length ? out : null;
+  }
+  // Karossens färg (dörrarnas plåt): lackfärgen, vald dekor eller medianen av modellens färgbild på framdörrarna
+  bodyColor(G) {
+    const THREE = T(), U = G.userData, L = U.look;
+    if (L) return L.src ? L.src.body.clone() : new THREE.Color(L.paint.x, L.paint.y, L.paint.z);
+    if (!U.livery && U.paintMat?.color) return U.paintMat.color.clone();
+    if (U._bodyCol) return U._bodyCol.clone();
+    G.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), v = new THREE.Vector3(), ch = [[], [], []], hw = U.halfW || 0.86;
+    U.glb.traverse(m => { if (!m.isMesh || !m.visible || m.userData.glass) return; const mt = [].concat(m.userData.livOrig || m.material)[0], im = mt?.map?.image, uv = m.geometry.attributes.uv; if (!im?.width || !uv) return;
+      const W = 128, cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'); x2.drawImage(im, 0, 0, W, W); const d = x2.getImageData(0, 0, W, W).data;
+      const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), P = m.geometry.attributes.position, step = Math.max(1, Math.floor(P.count / 40000));
+      for (let i = 0; i < P.count; i += step) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.x < -0.6 || v.x > 0.4 || v.y < 0.5 || v.y > 0.85 || Math.abs(v.z) < hw - 0.12) continue;
+        let u = uv.getX(i), w = uv.getY(i); if (uv.normalized) { const sc = uv.array instanceof Uint16Array ? 65535 : uv.array instanceof Uint8Array ? 255 : 32767; u /= sc; w /= sc; }
+        u -= Math.floor(u); w -= Math.floor(w); const o = (Math.min(W - 1, Math.floor(w * W)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; for (let k = 0; k < 3; k++) ch[k].push(d[o + k]); } });
+    const med = a => { if (!a.length) return 110; a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    U._bodyCol = new THREE.Color(...ch.map(a => Math.pow(med(a) / 255, 2.2))); return U._bodyCol.clone(); // färgbilden är sRGB, scenen räknar linjärt
+  }
+  // Tak, dörrar och stolpar runt kupén (kupen.glb är bara ramen, instrumentbrädan och buren): plåt i karossens färg, byggd efter
+  // kupéns framruta (fot 0,91 m, överkant 1,26 m) så att det ser ut som en avskalad tävlingsbil inifrån. Sidorutorna är öppna.
+  buildShell(G) {
+    const THREE = T(), gh = this.cabinGH || { wsBase: [0.745, 0.912] }, xA = gh.wsBase[0], yb = gh.wsBase[1] + 0.015, yr = 1.275, xT = 0.13, xR = -1.18, xB = -0.74;
+    const col = this.bodyColor(G), pos = [], idx = [];
+    const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    for (const s of [-1, 1]) {
+      const zo = s * 0.80, zi = s * 0.73, zr = s * 0.76;
+      quad([xA - 0.05, 0.30, zo], [xR, 0.30, zo], [xR, yb, zo], [xA - 0.05, yb, zo]);                                   // dörrarna och bakre sidan, upp till rutornas underkant
+      quad([xA - 0.05, yb, zo], [xR, yb, zo], [xR, yb + 0.01, zi], [xA - 0.05, yb + 0.01, zi]);                        // fönsterlisten (dörrens överkant inåt)
+      quad([xA, gh.wsBase[1], s * 0.69], [xA - 0.05, yb, zo], [xT - 0.03, yr - 0.02, zr], [xT, 1.259, s * 0.68]);         // A-stolpen längs framrutans sida
+      quad([xB + 0.05, yb, zo], [xB - 0.06, yb, zo], [xB - 0.06, yr - 0.01, zr], [xB + 0.05, yr - 0.01, zr]);            // B-stolpen
+      quad([xR + 0.10, yb, zo], [xR, yb, zo], [xR, yr - 0.02, zr], [xR + 0.18, yr - 0.02, zr]);                          // C-stolpen
+      quad([xT, yr - 0.02, zr], [xR, yr - 0.02, zr], [xR, yr, s * 0.70], [xT, yr, s * 0.70]);                           // takets kant ned mot sidorutorna
+    }
+    const NZ = 8; for (let k = 0; k < NZ; k++) { const z0 = -0.70 + 1.40 * k / NZ, z1 = -0.70 + 1.40 * (k + 1) / NZ, c0 = 0.025 * (1 - (z0 / 0.7) ** 2), c1 = 0.025 * (1 - (z1 / 0.7) ** 2);
+      quad([xT, yr + c0, z0], [xR, yr + c0, z0], [xR, yr + c1, z1], [xT, yr + c1, z1]); }                                     // taket (lätt välvt)
+    quad([xR, 0.30, -0.80], [xR, 0.30, 0.80], [xR, yr, 0.70], [xR, yr, -0.70]);                                          // bakväggen bakom kupén
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide, flatShading: true }));
+    m.frustumCulled = false; m.userData.node = 'carShell'; m.userData.ownMat = true; return m;
   }
   buildHood(h, U) {
     const THREE = T(), gh = this.cabinGH || { belt: 0.80, wsBase: [0.62, 0.80] }, x0 = gh.wsBase[0] - 0.02, NX = 16, NZ = 25, pos = [], idx = [];
