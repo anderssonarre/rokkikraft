@@ -7,7 +7,7 @@ Privat app för Rokkiralli-bilar: bilregister, setup-databas, reservdelar, kostn
 - Ren webbapp, ingen server. Den publiceras med GitHub Pages direkt från grenen `main`.
 - Konton (användarnamn + lösenord, ingen e-post) och all data sparas **på den enhet du använder**, i webbläsarens lagring (IndexedDB). Lösenord sparas aldrig i klartext (PBKDF2-SHA256, unikt salt).
 - Ingen synkronisering mellan enheter. Flytta data med **Konto → Exportera allt** och **Konto → Importera kontobackup**.
-- Tävlingsresultat visas från sparade källor i `result-cache/` och via länkar till rokkiralli.info.
+- Appen hämtar inga resultat, startlistor eller namn från andra webbplatser. Förarhistoriken bygger bara på tävlingar som du själv lägger in.
 
 ## iPhone
 
@@ -19,4 +19,4 @@ Privat app för Rokkiralli-bilar: bilregister, setup-databas, reservdelar, kostn
 - `local-backend.js` – lokal kontotjänst som ersätter den tidigare Netlify-servern
 - `accounts.js`, `account-store.js`, `account-sync.js` – konton och lagring
 - `translations.js`, `preferences.js` – språk och utseende
-- `power.js`, `results.js`, `drivers.js` m.fl. – appens vyer
+- `power.js`, `drivers.js` m.fl. – appens vyer
