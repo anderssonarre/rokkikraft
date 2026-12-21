@@ -523,7 +523,7 @@
   "file": "kupen.glb",
   "name": "Kupén (kupen.glb)",
   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
-  "info": "Kupén i förar- och i-bil-vyn för alla bilar, i full detalj direkt från Tripo (EXT_meshopt_compression, graphics/assets/meshopt.js). fit: scale = meter per filenhet; eye = förarens öga i filen; wheel = rattens mitt, axel (mot föraren), radie och djup längs axeln (along) i filen; glass = framrutans yta y = f[0] + f[1]·z + f[2]·x² + f[3]·z² + f[4]·x med tolerans, normalvillkor och gränser. Filens framåt är −z, höger +x.",
+  "info": "Kupén i förar- och i-bil-vyn för alla bilar: Tripo-filen förenklad till 200 000 trianglar med ny färgbild (tools/modeller/kupe_lod.py; originalets 5 miljoner trianglar fick webbläsaren att krascha i förarvyn), i filens koordinater. fit: scale = meter per filenhet; eye = förarens öga i filen; wheel = rattens mitt, axel (mot föraren), radie och djup längs axeln (along) i filen; glass = framrutans yta y = f[0] + f[1]·z + f[2]·x² + f[3]·z² + f[4]·x med tolerans, normalvillkor och gränser. Filens framåt är −z, höger +x.",
   "fit": {
    "scale": 2.35,
    "eye": [

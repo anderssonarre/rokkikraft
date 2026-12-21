@@ -1311,7 +1311,7 @@ export class View3 {
       ws.rotation.set(0, -Math.PI / 2, 0); ws.rotateX(-0.51); ws.position.set(0.30, 0.97, 0); ws.renderOrder = 5; body.add(ws); this.cockWs = ws; }
     this.cock.add(body); this.cock.add(helm); this.loadCabin(paint); }
 
-  // Kupén (manifestets cabin: Arvids kupen.glb från Tripo, i full detalj) ersätter allt annat i förar- och i-bil-vyn: den enkla
+  // Kupén (manifestets cabin: Arvids kupen.glb från Tripo, förenklad till 200 000 trianglar med tools/modeller/kupe_lod.py) ersätter allt annat i förar- och i-bil-vyn: den enkla
   // kupén, föraren, händerna, mätarvisarna och doftgranen göms. Bara rutans smuts och regn (weatherfx) ligger kvar på rutan.
   // manifest.cabin.fit: scale = meter per filenhet; eye = förarens öga i filen (hamnar i spelets öga −0,30; 1,08; −0,31);
   // wheel = rattens mitt, axel och radie i filen (ratten vrids runt axeln); glass = framrutans välvda yta y = f(z, x) i filen.
@@ -1323,7 +1323,7 @@ export class View3 {
       const C = new THREE.Matrix4().makeRotationY(-Math.PI / 2).premultiply(new THREE.Matrix4().makeScale(s, s, s))
         .premultiply(new THREE.Matrix4().makeTranslation(-0.30 + s * e[2], 1.08 - s * e[1], -0.31 - s * e[0]));
       const g = src.geometry, P = g.attributes.position.array, I = g.index.array, nT = I.length / 3;
-      const W = fit.wheel || null, G = fit.glass || null, lab = new Uint8Array(nT); let nW = 0, nG = 0;
+      const W = fit.wheel || null, G = fit.glass || null, lab = new Uint8Array(nT), res = new Float32Array(nT).fill(9); let nW = 0, nG = 0;
       for (let t = 0; t < nT; t++) {
         const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
         const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
@@ -1331,13 +1331,34 @@ export class View3 {
           if (d > W.along[0] && d < W.along[1]) { const rx = dx - d * W.axis[0], ry = dy - d * W.axis[1], rz = dz - d * W.axis[2];
             if (rx * rx + ry * ry + rz * rz < W.r * W.r) { lab[t] = 1; nW++; continue; } } }
         if (G && cz > G.z[0] && cz < G.z[1] && cy > G.y[0] && cy < G.y[1] && Math.abs(cx) < G.x) {
-          const [a0, a1, a2, a3, a4] = G.f, r = cy - (a0 + a1 * cz + a2 * cx * cx + a3 * cz * cz + a4 * cx);
+          const [a0, a1, a2, a3, a4] = G.f, r = cy - (a0 + a1 * cz + a2 * cx * cx + a3 * cz * cz + a4 * cx); res[t] = r;
           if (Math.abs(r) < G.tol) { const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
             const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, sx = -(2 * a2 * cx + a4), sz = -(a1 + 2 * a3 * cz);
             const dot = Math.abs(nx * sx + ny + nz * sz) / (Math.hypot(nx, ny, nz) * Math.hypot(sx, 1, sz) || 1);
             if (dot > G.cos) { lab[t] = 2; nG++; } } }
       }
-      const split = k => { const out = new Uint32Array((k === 0 ? nT - nW - nG : k === 1 ? nW : nG) * 3); let o = 0;
+      // framrutan som EN yta: rutfiltrets trianglar ligger i flera lager (glasets in- och utsida och förenklingens veck) och där
+      // lagren tog slut syntes kanter som streck i smutsen på rutan. I stället ett rutnät på rutans yta (G.f) över de rutor som
+      // har glas; trianglar som inte är glas men ligger på ytan inne i rutan (torkarna i modellen) tas bort (lab 3).
+      let wsGrid = null;
+      if (G && nG) { const h = 0.008, x0 = -G.x - h, z0 = G.z[0] - h, NX = Math.ceil((2 * G.x + 2 * h) / h), NZ = Math.ceil((G.z[1] - G.z[0] + 2 * h) / h), occ = new Uint8Array(NX * NZ);
+        const cell = t => { const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3, i = Math.floor(((P[a] + P[b] + P[c]) / 3 - x0) / h), k = Math.floor(((P[a + 2] + P[b + 2] + P[c + 2]) / 3 - z0) / h); return i >= 0 && i < NX && k >= 0 && k < NZ ? k * NX + i : -1; };
+        for (let t = 0; t < nT; t++) if (lab[t] === 2) { const q = cell(t); if (q >= 0) occ[q] = 1; }
+        const morph = (A, grow) => { const B = new Uint8Array(A.length); for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { let v = grow ? 0 : 1;
+          for (let dk = -1; dk <= 1; dk++) for (let di = -1; di <= 1; di++) { const kk = k + dk, ii = i + di, w = kk >= 0 && kk < NZ && ii >= 0 && ii < NX ? A[kk * NX + ii] : 0; if (grow ? w : !w) v = grow ? 1 : 0; } B[k * NX + i] = v; } return B; };
+        const full = morph(morph(occ, true), false), inner = morph(morph(full, false), false); // hål fyllda; inre delen (utan kanterna)
+        for (let t = 0; t < nT; t++) if (lab[t] === 0 && Math.abs(res[t]) < 0.022) { const q = cell(t); if (q >= 0 && inner[q]) lab[t] = 3; }
+        // rutans kontur: för varje kolumn (x) glasets främsta och bakersta z, utjämnade med en andragradskurva i x (rutnätets
+        // trappsteg syntes som taggiga kanter i smutsen), och ytan som ett slätt nät mellan kurvorna
+        const fy = (x, z) => G.f[0] + G.f[1] * z + G.f[2] * x * x + G.f[3] * z * z + G.f[4] * x, cols = [];
+        for (let i = 0; i < NX; i++) { let lo = -1, hi = -1; for (let k = 0; k < NZ; k++) if (full[k * NX + i]) { if (lo < 0) lo = k; hi = k; } if (lo >= 0) cols.push([x0 + (i + 0.5) * h, z0 + lo * h, z0 + (hi + 1) * h]); }
+        const fit2 = j => { let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, t0 = 0, t1 = 0, t2 = 0; for (const c of cols) { const x = c[0], y = c[j], x2 = x * x; s0++; s1 += x; s2 += x2; s3 += x2 * x; s4 += x2 * x2; t0 += y; t1 += x * y; t2 += x2 * y; }
+          const M = [[s0, s1, s2, t0], [s1, s2, s3, t1], [s2, s3, s4, t2]]; for (let c = 0; c < 3; c++) { let m = c; for (let r = c + 1; r < 3; r++) if (Math.abs(M[r][c]) > Math.abs(M[m][c])) m = r; [M[c], M[m]] = [M[m], M[c]];
+            for (let r = 0; r < 3; r++) if (r !== c) { const q = M[r][c] / (M[c][c] || 1e-12); for (let k = c; k < 4; k++) M[r][k] -= q * M[c][k]; } } const k = M.map((r, i) => r[3] / (r[i] || 1e-12)); return x => k[0] + k[1] * x + k[2] * x * x; };
+        if (cols.length >= 6) { const zf = fit2(1), zr = fit2(2), xa = cols[0][0] - h / 2, xb = cols[cols.length - 1][0] + h / 2, NU = 28, NV = 14, pts = [], q = (u, v) => { const x = xa + (xb - xa) * u, z = zf(x) + (zr(x) - zf(x)) * v; return [x, fy(x, z) + 0.002, z]; };
+          for (let a = 0; a < NU; a++) for (let c = 0; c < NV; c++) { const u0 = a / NU, u1 = (a + 1) / NU, v0 = c / NV, v1 = (c + 1) / NV; pts.push(q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v0), q(u1, v1), q(u0, v1)); }
+          wsGrid = pts; } }
+      const split = k => { let cnt = 0; for (let t = 0; t < nT; t++) if (lab[t] === k) cnt++; const out = new Uint32Array(cnt * 3); let o = 0;
         for (let t = 0; t < nT; t++) if (lab[t] === k) { out[o++] = I[t * 3]; out[o++] = I[t * 3 + 1]; out[o++] = I[t * 3 + 2]; } return out; };
       const part = idx => { const q = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) q.setAttribute(n, a); q.setIndex(new THREE.BufferAttribute(idx, 1)); return q; };
       // materialet som i Tripo (färg, grovhet och normalkarta), utan metall: kupén har ingen omgivningsbild att spegla
@@ -1351,13 +1372,13 @@ export class View3 {
         const c = new THREE.Vector3(...W.center).applyMatrix4(C), ax = new THREE.Vector3(...W.axis).transformDirection(C).negate(); // axeln pekar framåt, bort från föraren
         this.cabinWheel = { c, ax }; }
       // framrutan: genomskinlig, med spelets smuts och regn (Windshield) – egen geometri i kupékoordinater med plana UV
-      if (nG && this.cockWs) { const gi = split(2), pos = new Float32Array(gi.length * 3), uv = new Float32Array(gi.length * 2), v = new THREE.Vector3();
+      if (nG && this.cockWs) { const gi = wsGrid ? null : split(2), nv = wsGrid ? wsGrid.length : gi.length, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), v = new THREE.Vector3();
         let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
-        for (let k = 0; k < gi.length; k++) { v.fromArray(P, gi[k] * 3).applyMatrix4(C); v.toArray(pos, k * 3); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-        for (let k = 0; k < gi.length; k++) { uv[k * 2] = (pos[k * 3 + 2] - z0) / (z1 - z0); uv[k * 2 + 1] = (pos[k * 3 + 1] - y0) / (y1 - y0); }
+        for (let k = 0; k < nv; k++) { if (wsGrid) v.fromArray(wsGrid[k]); else v.fromArray(P, gi[k] * 3); v.applyMatrix4(C); v.toArray(pos, k * 3); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+        for (let k = 0; k < nv; k++) { uv[k * 2] = (pos[k * 3 + 2] - z0) / (z1 - z0); uv[k * 2 + 1] = (pos[k * 3 + 1] - y0) / (y1 - y0); }
         const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); wg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); wg.computeVertexNormals();
         // rutans fot (lägsta delen av glaset) – där förarvyns motorhuv börjar (cockpitFront)
-        let bx = 0, by = 1e9; for (let k = 0; k < gi.length; k++) if (pos[k * 3 + 1] < by) { by = pos[k * 3 + 1]; bx = pos[k * 3]; } this.cabinGH = { belt: by, wsBase: [bx, by] };
+        let bx = 0, by = 1e9; for (let k = 0; k < nv; k++) if (pos[k * 3 + 1] < by) { by = pos[k * 3 + 1]; bx = pos[k * 3]; } this.cabinGH = { belt: by, wsBase: [bx, by] };
         const ws = this.cockWs; ws.geometry = wg; ws.position.set(0, 0, 0); ws.rotation.set(0, 0, 0); ws.scale.set(1, 1, 1); ws.updateMatrix(); ws.frustumCulled = false; }
       else if (this.cockWs) this.cockWs.visible = false;
       this.cock.add(cab); this.cock.add(whl); this.cabinOn = true;
