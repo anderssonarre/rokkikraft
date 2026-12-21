@@ -182,8 +182,8 @@ function rematchPanel(room, cs, H) {
       : `<div class="row"><button class="btn ${meYes ? 'ghost' : ''}" data-act="on-vote">${meYes ? '✓ Du vill köra igen – ångra' : '🔁 Jag vill köra igen'}</button></div><p class="dim">Värden ser vem som vill köra igen och startar med ett klick.</p>`}</section>`;
 }
 // bilmodeller för AI:n i läget "egen bil": en av varje modell, inte samma som någon spelares bil, i slumpad ordning
-const AI_CARS = ['mazda626', 'passat_rx', 'mondeo_st', 'sunny', 'mazda3', 'kadett', 'ka', 'civic', 'v343', 'sierra', 'v940', 'bmw325', 'starlet_super', 'ascona_super', 'saab9000',
-  'corsa_b', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'passat_k265', 'mondeo_j11', 'lada2107', 'corolla_dx', 'bmw116', 'bmw_e30', 'bmw_e90', 'mazda121', 'mazda626_gd', 'mini_cooper', 'lancia_fulvia', 'bmw_m3_e30', 'fiat_131', 'escort_rs1800', 'porsche_911', 'alpine_a110', 'lancia_stratos', 'renault5_turbo', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200', 'lancia_delta', 'toyota_celica', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'ka_kaj', 'passat_k165', 'sierra_215', 'omega_163', 'passat_ruinen', 'volvo740_s233', 'mazda626_vit', 'primera_hatch', 'mazda626_coupe', 'primera_p11', 'audi_a6_v8'];
+const AI_CARS = ['kadett', 'v940', 'starlet_super', 'ascona_super',
+  'volvo_j22', 'passat_k265', 'mondeo_j11', 'bmw116', 'mazda626_gd', 'peugeot_205', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'ka_kaj', 'passat_k165', 'sierra_215', 'omega_163', 'passat_ruinen', 'volvo740_s233', 'mazda626_vit', 'primera_hatch', 'mazda626_coupe', 'primera_p11', 'audi_a6_v8'];
 export function aiCarIds(humans) {
   const taken = new Set(humans.map(m => m.car?.model)), ids = AI_CARS.filter(id => !taken.has(carById(id)?.name));
   return shuffle(ids.length ? ids : AI_CARS.slice());

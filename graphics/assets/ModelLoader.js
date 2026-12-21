@@ -537,7 +537,16 @@ const LIV_FS = `
 #else
   vec3 livBase = diffuseColor.rgb;
 #endif
-  float livM = uLivAll > 0.5 ? 1.0 : 1.0 - smoothstep(uLivTol, uLivTol * 1.9, length(sqrt(max(livBase, 0.0)) - sqrt(uLivBody)));
+  // vilka punkter som är bilens lack: nära lackfärgen, eller (på färgade bilar) samma kulör i ljusare/mörkare ton – reflexer,
+  // skuggor och smuts i texturen gör att samma lack har många nyanser. Rutor, däck och lister (grå/svarta) och dekorer i andra
+  // kulörer räknas inte.
+  vec3 livSb = sqrt(max(uLivBody, 0.0)), livSc = sqrt(max(livBase, 0.0));
+  float livBx = max(livSb.r, max(livSb.g, livSb.b)), livCx = max(livSc.r, max(livSc.g, livSc.b));
+  float livBs = (livBx - min(livSb.r, min(livSb.g, livSb.b))) / max(livBx, 1e-3), livCs = (livCx - min(livSc.r, min(livSc.g, livSc.b))) / max(livCx, 1e-3);
+  float livNear = 1.0 - smoothstep(uLivTol, uLivTol * 1.9, length(livSc - livSb));
+  float livLr = dot(livSc, vec3(0.3, 0.59, 0.11)) / max(dot(livSb, vec3(0.3, 0.59, 0.11)), 1e-3);
+  float livHue = smoothstep(0.955, 0.985, dot(normalize(livSc + 1e-4), normalize(livSb + 1e-4))) * smoothstep(0.35, 0.55, livLr) * (1.0 - smoothstep(1.9, 2.6, livLr)) * smoothstep(0.3, 0.55, livCs / max(livBs, 1e-3));
+  float livM = uLivAll > 0.5 ? 1.0 : (livBs > 0.22 ? max(livNear, livHue) : livNear);
   vec3 livP = clamp((vLivP - uLivMin) / uLivSize, 0.0, 1.0), livN = normalize(vLivN), livCol = uLivPaint; float livCov = 1.0;
   if (uLivMode > 1.5) {
     float wl = pow(max(-livN.z, 0.0), 3.0), wr = pow(max(livN.z, 0.0), 3.0), wt = pow(max(livN.y, 0.0), 3.0), wf = pow(max(livN.x, 0.0), 3.0), wb = pow(max(-livN.x, 0.0), 3.0);
@@ -553,7 +562,7 @@ const LIV_FS = `
 // all = hela ytan byts (spelets lack, kodbyggd huv), annars bara de punkter som har bilens egen lackfärg.
 export function lookMaterial(U, mt, toHolder, all = !U?.livery, L = U?.look) { if (!L || !mt) return mt; const THREE = T(), c = mt.clone(), body = all ? (mt.color || new THREE.Color(1, 1, 1)) : L.body;
   const un = { uToCar: { value: toHolder.clone() }, uLiv: { value: L.src ? L.src.tex : null }, uLivMin: { value: L.min }, uLivSize: { value: L.size }, uLivBody: { value: new THREE.Vector3(body.r, body.g, body.b) },
-    uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.13 }, uLivAll: { value: all ? 1 : 0 } };
+    uLivPaint: { value: L.paint }, uLivMode: { value: L.src ? 2 : 1 }, uLivTol: { value: 0.15 }, uLivAll: { value: all ? 1 : 0 } };
   c.onBeforeCompile = sh => { Object.assign(sh.uniforms, un);
     sh.vertexShader = 'uniform mat4 uToCar; varying vec3 vLivP; varying vec3 vLivN;\n' + sh.vertexShader.replace(LIV_VS[0], LIV_VS[1]);
     sh.fragmentShader = 'uniform sampler2D uLiv; uniform vec3 uLivMin, uLivSize, uLivBody, uLivPaint; uniform float uLivMode, uLivTol, uLivAll; varying vec3 vLivP; varying vec3 vLivN;\n'

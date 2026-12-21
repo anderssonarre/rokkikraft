@@ -320,7 +320,7 @@ export class City {
     this.traffic = []; const models = this.cfg.traffic || [];
     const n = this.tlines.length ? 14 : 0;
     for (let i = 0; i < n; i++) {
-      const paint = [rnd(0.1, 0.95), rnd(0.1, 0.95), rnd(0.1, 0.95)], model = models.length ? models[i % models.length] : 'mazda626';
+      const paint = [rnd(0.1, 0.95), rnd(0.1, 0.95), rnd(0.1, 0.95)], model = models.length ? models[i % models.length] : 'mazda626_gd';
       const G = View3.prototype.addCar.call(holder, 'sedan', paint, { model, num: String(100 + i), bw: 'wb', bars: false, mirrors: false });
       G.traverse(m => { if (m.isMesh) m.castShadow = true; }); applyVehicleModel(G, model, paint).catch(() => { });
       const c = { G, v: rnd(8, 12.5), vt: 0, wait: 0, spin: 0 }; this.placeTraffic(c, 40, 230, true); this.traffic.push(c);

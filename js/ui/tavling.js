@@ -21,22 +21,22 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['sunny', 'mazda3', 'kadett', 'ka', 'corsa_b', 'mazda121', 'mazda626_gd', 'ka_kaj', 'golf_243', 'mazda626_vit', 'primera_hatch'],
-    ['sunny', 'mazda3', 'kadett', 'passat_vetari', 'ka', 'corsa_b', 'xsara_picasso', 'mazda121', 'mazda626_gd', 'golf_243', 'ka_kaj', 'passat_manda', 'mazda626_vit', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
-    ['mazda3', 'kadett', 'passat_vetari', 'civic', 'mondeo', 'racing_puma', 'xsara_picasso', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mini_cooper', 'lancia_fulvia', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
-    ['passat_vetari', 'civic', 'mondeo', 'racing_puma', 'passat_variant', 'volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215'],
+    ['kadett', 'mazda626_gd', 'ka_kaj', 'golf_243', 'mazda626_vit', 'primera_hatch'],
+    ['kadett', 'mazda626_gd', 'golf_243', 'ka_kaj', 'passat_manda', 'mazda626_vit', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
+    ['kadett', 'volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
+    ['volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215'],
   ],
   kardaani: [
-    ['v343', 'sierra', 'lada2107', 'corolla_dx', 'sierra_215'],
-    ['v343', 'sierra', 'v940', 'lada2107', 'corolla_dx', 'bmw116', 'sierra_215', 'omega_163'],
-    ['sierra', 'v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'bmw116', 'bmw_e30', 'bmw_e90', 'escort_rs1800', 'fiat_131', 'alpine_a110', 'passat_k165', 'omega_163', 'sierra_215'],
-    ['v940', 'passat_kardaani', 'passat_k265', 'bmw325', 'sierra', 'bmw_e30', 'bmw_e90', 'bmw_m3_e30', 'porsche_911', 'lancia_stratos', 'passat_k165', 'omega_163'],
+    ['sierra_215', 'v940', 'omega_163', 'bmw116'],
+    ['v940', 'bmw116', 'sierra_215', 'omega_163'],
+    ['v940', 'passat_k265', 'bmw116', 'passat_k165', 'omega_163', 'sierra_215'],
+    ['v940', 'passat_k265', 'passat_k165', 'omega_163'],
   ],
   super: [
-    ['starlet_super', 'ascona_super', 'saab9000', 'volvo740_s233', 'passat_ruinen'],
-    ['starlet_super', 'ascona_super', 'saab9000', 'sierra_super', 'volvo740_s233', 'passat_ruinen', 'audi_a6_v8'],
-    ['ascona_super', 'saab9000', 'sierra_super', 'volvo_v8_super', 'renault5_turbo', 'lancia_delta', 'toyota_celica', 'escort_cosworth', 'volvo740_s233'],
-    ['ascona_super', 'sierra_super', 'volvo_v8_super', 'starlet_super', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'audi_quattro', 'lancia_s4', 'peugeot_205', 'ford_rs200'],
+    ['starlet_super', 'ascona_super', 'volvo740_s233', 'passat_ruinen'],
+    ['starlet_super', 'ascona_super', 'volvo740_s233', 'passat_ruinen', 'audi_a6_v8'],
+    ['ascona_super', 'volvo_v8_super', 'escort_cosworth', 'volvo740_s233'],
+    ['ascona_super', 'volvo_v8_super', 'starlet_super', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'peugeot_205'],
   ],
 };
 // AI-förare: slumpade namn och bilar. Bilen byggs med spelarens chassi-/däckinställningar och effekten skalas mot
@@ -64,14 +64,14 @@ export function roster(rk, n, pool) {
 }
 // ids: lista med bil-id som AI:n ska fördela sig på (olika bilar för var och en så långt listan räcker)
 export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk, ids) {
-  const fixed = rk ? roster(rk, n, specLvl ? ['spec'] : ids?.length ? ids : (() => { const k = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari'; return [...AI_POOL[k][Math.max(0, Math.min(3, li))], 'mazda626', 'passat_rx', 'mondeo_st']; })()) : null;
+  const fixed = rk ? roster(rk, n, specLvl ? ['spec'] : ids?.length ? ids : (() => { const k = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari'; return [...AI_POOL[k][Math.max(0, Math.min(3, li))]]; })()) : null;
   if (specLvl) { const names = fixed ? fixed.map(x => x.name) : aiNames(n), mine = activeCar()?.paint, sp = specCar(aiSpec(specLvl)); // spec-läge: alla AI kör spec-bilen en nivå över spelarna
     return names.map((name, i) => { const f = fixed?.[i], d = Math.max(0.01, Math.min(1, diff + (f ? f.dOff : (Math.random() - 0.5) * 0.08)));
       return { name, paint: f ? f.paint : pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: f ? f.bw : Math.random() < 0.35 ? 'bw' : 'wb', diff: d, skill: 0.6 + 0.4 * d, spec: sp, powScale: 1 }; }); }
   const names = fixed ? fixed.map(x => x.name) : aiNames(n), mine = activeCar().paint, full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 };
   const ps = spec(), php = curve(ps).hp; boostHp ??= php + 500; const tune = { ...defaultTune(), ...activeCar().tune, tyre: 'ccplus' }; // alla AI kör på bästa däcken (CrossClimate Plus)
   const poolKey = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari';
-  const pool = [...AI_POOL[poolKey][Math.max(0, Math.min(3, li))], 'mazda626', 'passat_rx', 'mondeo_st'];
+  const pool = [...AI_POOL[poolKey][Math.max(0, Math.min(3, li))]];
   return names.map((name, i) => { const f = fixed?.[i];
     const cid = f ? f.cid : ids?.length ? ids[i % ids.length] : pick(pool), sp = buildSpec(cid, { build: full, upg: poolKey === 'super' ? { superkit: 1, ...(ps.drv === 'awd' ? { awd: 1 } : {}) } : (f ? f.r : Math.random()) < 0.7 ? { rokkivaxel: 1 } : {} }, tune), hp = curve(sp).hp; // Super-AI kör fyrhjulsdrift om spelaren gör det
     const d = Math.max(0.01, Math.min(1, diff + (f ? f.dOff : (Math.random() - 0.5) * 0.08)));

@@ -1,52 +1,6 @@
 {
  "_info": "GLB-bilar som följer med spelet. Nyckel = bil-id i js/data.js. Filerna är optimerade (≤ ~50 000 trianglar, texturer ≤ 1024–2048 px). flip = vänd fram/bak, rotY = vridning, paint = byt lacken mot spelarens färg (false: modellens textur behålls men karossfärgen i texturen lackas om), paintMat = materialnamn för lacken, wheels = regex för hjulnoder (false = hitta hjulen på formen). Modellens egna hjul tas alltid bort och spelets hjul flyttas till deras plats (keepWheels: true behåller dem). zBack = material som ligger i samma plan som lacken och ska skjutas bakåt (annars blinkar de igenom som prickar). full = samma bil i hög detalj (200 000 trianglar och textur i 4096 px ur Tripo-filen, märken bortmålade) som bara spelarens egen bil laddar.",
  "cars": {
-  "mazda626": {
-   "file": "mazda626_gf.glb",
-   "name": "1997 Mazda 626 GF Sedan",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "carpaint"
-  },
-  "passat_rx": {
-   "file": "vw_passat.glb",
-   "name": "Volkswagen Passat",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
-  },
-  "passat_vetari": {
-   "file": "vw_passat.glb",
-   "name": "Volkswagen Passat",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
-  },
-  "passat_kardaani": {
-   "file": "vw_passat.glb",
-   "name": "Volkswagen Passat",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
-  },
-  "mondeo_st": {
-   "file": "ford_mondeo.glb",
-   "name": "2003 Ford Mondeo",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paint": false
-  },
-  "mondeo": {
-   "file": "ford_mondeo.glb",
-   "name": "2003 Ford Mondeo",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paint": false
-  },
-  "sunny": {
-   "file": "volvo_v40.glb",
-   "name": "1995 Volvo V40 Touring",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "flip": true
-  },
-  "mazda3": {
-   "file": "mazda3.glb",
-   "name": "Mazda 3",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paintMat": "matre_maine",
-   "wheels": "^matre_wheel|^matre_tire|^matre_hub"
-  },
   "kadett": {
    "file": "kadett.glb",
    "full": "kadett_full.glb",
@@ -55,24 +9,6 @@
    "paint": false,
    "livery": true
   },
-  "civic": {
-   "file": "volvo_850.glb",
-   "name": "Volvo 850 Wagon 1995 (low poly)",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "flip": true,
-   "paint": false
-  },
-  "v343": {
-   "file": "opel_kadett.glb",
-   "name": "Stylized Opel Kadett",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "paint": false
-  },
-  "sierra": {
-   "file": "ford_sierra.glb",
-   "name": "Ford Sierra",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
-  },
   "v940": {
    "file": "v940.glb",
    "full": "v940_full.glb",
@@ -80,11 +16,6 @@
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
-  },
-  "bmw325": {
-   "file": "bmw_e36.glb",
-   "name": "BMW E36 M3",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
   },
   "starlet_super": {
    "file": "starlet_super.glb",
@@ -102,18 +33,6 @@
    "paint": false,
    "livery": true
   },
-  "saab9000": {
-   "file": "ford_escort_mk2.glb",
-   "name": "Ford Escort Mk2 Rally Car (Super Rally 3D)",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)",
-   "flip": true,
-   "paint": false
-  },
-  "sierra_super": {
-   "file": "ford_sierra.glb",
-   "name": "Ford Sierra",
-   "source": "Uppladdad av spelaren (Sketchfab m.fl.)"
-  },
   "volvo_v8_super": {
    "file": "v940.glb",
    "full": "v940_full.glb",
@@ -121,49 +40,6 @@
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
-  },
-  "ka": {
-   "file": "ford_ka.glb",
-   "name": "Ford KA",
-   "source": "Uppladdad av spelaren (Sketchfab: TestPilot3D, CC-BY-4.0)",
-   "paintMat": "paint"
-  },
-  "corsa_b": {
-   "file": "opel_corsa_b.glb",
-   "name": "Opel Corsa B 3door 1998",
-   "source": "Uppladdad av spelaren (Sketchfab: Nieve5677, CC-BY-4.0)",
-   "paintMat": "carpaint"
-  },
-  "racing_puma": {
-   "file": "ford_racing_puma.glb",
-   "name": "1999 Ford Racing Puma",
-   "source": "Uppladdad av spelaren (Sketchfab: ActsOfDoge, Sketchfab Standard)",
-   "paint": false
-  },
-  "xsara_picasso": {
-   "file": "citroen_xsara_picasso.glb",
-   "name": "1999 Citroën Xsara Picasso",
-   "source": "Uppladdad av spelaren (Sketchfab: tonielpro520, CC-BY-4.0)",
-   "paintMat": "paint"
-  },
-  "passat_variant": {
-   "file": "vw_passat_variant.glb",
-   "name": "2000 Volkswagen Passat Variant (B5 FL)",
-   "source": "Uppladdad av spelaren (Sketchfab: KrStolorz, Sketchfab Standard)",
-   "paintMat": "Paint"
-  },
-  "lada2107": {
-   "file": "lada_2107.glb",
-   "name": "LADA 2107",
-   "source": "Uppladdad av spelaren (Sketchfab: tiunov.se, CC-BY-4.0)",
-   "paintMat": "BaseColorCuzov",
-   "flip": true
-  },
-  "corolla_dx": {
-   "file": "toyota_corolla_dx.glb",
-   "name": "Toyota Corolla DX",
-   "source": "Uppladdad av spelaren (Sketchfab: 3DMODEL, CC-BY-4.0)",
-   "paint": false
   },
   "bmw116": {
    "file": "bmw116.glb",
@@ -173,28 +49,6 @@
    "paint": false,
    "livery": true
   },
-  "bmw_e30": {
-   "file": "bmw_e30.glb",
-   "name": "Low Poly Car - BMW E30 1985",
-   "source": "Uppladdad av spelaren (Sketchfab: tedpermana, CC-BY-4.0)",
-   "paint": false,
-   "flip": true
-  },
-  "bmw_e90": {
-   "file": "bmw_e90.glb",
-   "name": "BMW 3 Series (E90) 2004–2012",
-   "source": "Uppladdad av spelaren (Sketchfab: DEMON_SCARY1235, CC-BY-4.0)",
-   "paintMat": "body_color",
-   "flip": true
-  },
-  "mazda121": {
-   "file": "mazda_121.glb",
-   "name": "Mazda 121",
-   "source": "Uppladdad av spelaren (Sketchfab: teenlin3, CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "teenlin3 (https://sketchfab.com/teenlin3)",
-   "paint": false
-  },
   "mazda626_gd": {
    "file": "mazda626_gd.glb",
    "full": "mazda626_gd_full.glb",
@@ -203,94 +57,6 @@
    "paint": false,
    "livery": true
   },
-  "mini_cooper": {
-   "file": "rally_mini_cooper.glb",
-   "name": "Mini Cooper S 1275 1965",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "lancia_fulvia": {
-   "file": "rally_lancia_fulvia.glb",
-   "name": "Lancia Fulvia Coupé HF 1.6 1969",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "bmw_m3_e30": {
-   "file": "rally_bmw_m3_e30.glb",
-   "name": "BMW M3 E30 Gr. A 1988",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "fiat_131": {
-   "file": "rally_fiat_131.glb",
-   "name": "Fiat 131 Abarth Rally 1978",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "escort_rs1800": {
-   "file": "rally_escort_rs1800.glb",
-   "name": "Ford Escort RS1800 Mk2 1979",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "porsche_911": {
-   "file": "rally_porsche_911.glb",
-   "name": "Porsche 911 SC RS 1984",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "alpine_a110": {
-   "file": "rally_alpine_a110.glb",
-   "name": "Alpine-Renault A110 1800 1973",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "lancia_stratos": {
-   "file": "rally_lancia_stratos.glb",
-   "name": "Lancia Stratos HF 1975",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "renault5_turbo": {
-   "file": "rally_renault5_turbo.glb",
-   "name": "Renault 5 Maxi Turbo 1985",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "audi_quattro": {
-   "file": "rally_audi_quattro.glb",
-   "name": "Audi Sport quattro S1 E2 1985",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "lancia_s4": {
-   "file": "rally_lancia_s4.glb",
-   "name": "Lancia Delta S4 1986",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
   "peugeot_205": {
    "file": "peugeot_205.glb",
    "full": "peugeot_205_full.glb",
@@ -298,30 +64,6 @@
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true
-  },
-  "ford_rs200": {
-   "file": "rally_ford_rs200.glb",
-   "name": "Ford RS200 Evolution 1986",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "lancia_delta": {
-   "file": "rally_lancia_delta.glb",
-   "name": "Lancia Delta HF Integrale 1992",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
-  },
-  "toyota_celica": {
-   "file": "rally_toyota_celica.glb",
-   "name": "Toyota Celica GT-Four ST185 1993",
-   "source": "Uppladdad av spelaren (Sketchfab: supercarmodels, \"1965-2002 Rally Cars\", CC-BY-4.0)",
-   "license": "CC-BY-4.0",
-   "author": "supercarmodels (https://sketchfab.com/supercarmodels)",
-   "paint": false
   },
   "escort_cosworth": {
    "file": "escort_cosworth.glb",
@@ -635,18 +377,6 @@
   "name": "Audience On Stage [people whatching concert] (16 stående personer)",
   "source": "Uppladdad av spelaren (Sketchfab: AGUNG.IHACKSTUFF, CC-BY-4.0, https://sketchfab.com/3d-models/audience-on-stage-people-whatching-concert-a1cf1dd513b842e089d79bc2bc90b4ad) – stående personer frysta i olika poser ur jubelanimationen, förenklade, texturerna i en atlas",
   "info": "Publiken runt banorna. Noder p0–p15, fötterna i origo, ansiktet mot +x, meter."
- },
- "rim": {
-  "file": "rim.glb",
-  "name": "Fifteen52 Tarmac EVO [3 Piece Style] (bara fälgen)",
-  "source": "Uppladdad av spelaren (Sketchfab: blakebella, CC-BY-4.0, https://sketchfab.com/3d-models/fifteen52-tarmac-evo-3-piece-style-bb510c745ca8454b91d4c815cd120ba9) – däck och bromsskiva borttagna, förenklad från 36 500 till 8 200 / 3 650 trianglar",
-  "info": "Fälgen på alla bilars hjul. Axeln längs z, utsidan mot +z, meter (ytterläpp r = 0,30). Noder spoke0/badge0 = nära, spoke1/badge1 = avstånd."
- },
- "driverStand": {
-  "file": "driver_stand.glb",
-  "name": "Haiden Paddon Hyundai Insteroid-512 (endast föraren)",
-  "source": "Uppladdad av spelaren (Sketchfab: TG13730, CC-BY-4.0, https://sketchfab.com/3d-models/haiden-paddon-hyundai-insteroid-512-bc5dfe3ff0444fe58ece4b4c452303aa) – bilen borttagen, nätet förenklat från 2 miljoner till 38 000 trianglar",
-  "info": "Chauffören på huvudmenyn: står med hjälmen under armen och handen på höften, fötterna på y=0, x fram, y upp, z höger, meter."
  },
  "pitProps": {
   "_info": "Depåplatsernas rekvisita (js/view3.js pitProps): varje teamplats får ett tält som rallybilen kör in under, en buss bakom tältet (den svarta eller den orange, slumpvis) och ibland ett tält till bredvid. scale = skala till riktig storlek, kind: vehicle eller tent, sink = hur djupt modellen sjunker ner. Bussarna är Arvids Tripo-modeller (lätta versioner gjorda med tools/modeller/tripo_bil.py).",

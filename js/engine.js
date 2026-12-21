@@ -240,6 +240,6 @@ export const SPEC_CARS = [null,
 const specCache = {};
 export function specCar(lvl) {
   lvl = Math.max(1, Math.min(5, Math.round(lvl))); if (specCache[lvl]) return specCache[lvl];
-  const d = SPEC_CARS[lvl], sp = buildSpec('mazda626', { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, upg: {}, perks: { hpT: d.hp } }, { ...defaultTune(), ...d.tune });
+  const d = SPEC_CARS[lvl], sp = buildSpec('mazda626_gd', { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, upg: {}, perks: { hpT: d.hp } }, { ...defaultTune(), ...d.tune });
   sp.specLvl = lvl; return specCache[lvl] = sp;
 }

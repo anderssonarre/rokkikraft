@@ -43,7 +43,7 @@ console.log('Hjulspår');
   console.log(`  ✓ fördjupning ${d1.toFixed(4)} per passage, grepp ×${c2.rutG.toFixed(3)} i djupt spår, sparning`); }
 console.log('Extrem bilfysik');
 { const X = await import('../js/xphys.js');
-  const mkc = (trk, id = 'mazda626', tune = {}) => { const sp = E.buildSpec(id, { build: full, upg: {} }, { ...E.defaultTune(), tyre: 'ccplus', ...tune }); return R.makeCar({ name: 't', spec: sp, skill: 1 }, trk, 0, false, 1, 1); };
+  const mkc = (trk, id = 'mazda626_gd', tune = {}) => { const sp = E.buildSpec(id, { build: full, upg: {} }, { ...E.defaultTune(), tyre: 'ccplus', ...tune }); return R.makeCar({ name: 't', spec: sp, skill: 1 }, trk, 0, false, 1, 1); };
   const k0 = T.getTrack('tammisaari');
   // stillastående: lasterna = statisk vikt, karossen i vila
   { const c = mkc(k0); X.xpInit(c); for (let i = 0; i < 480; i++) R.phys(c, 1 / 240, k0); const tot = c.fz.reduce((a, b) => a + b, 0), m = c.spec.mass * 9.81;
@@ -56,7 +56,7 @@ console.log('Extrem bilfysik');
     c.airY = 0.6; c.airVy = -1; c.X.p = -0.06; c.X.pv = -0.1; let tf = 0, tr = 0; for (let i = 0; i < 480; i++) { R.phys(c, 1 / 240, k0); if (!tf && c.X.F[0] > 10) tf = i; if (!tr && c.X.F[2] > 10) tr = i; }
     tf > 0 && tr > tf && Math.abs(c.X.p) < 0.01 ? good() : bad(`landning: fram ${tf} bak ${tr} (steg), nick efteråt ${c.X.p.toFixed(3)}`); }
   // turbolagg: laddtrycket byggs upp under en sekund, inte direkt
-  { const c = mkc(k0, 'mazda626', {}); c.spec.boost = 0.8; c.spec.bs = 2800; c.spec.bf = 4000; X.xpInit(c); const b0 = c.spec.boost; let t1 = 0;
+  { const c = mkc(k0, 'mazda626_gd', {}); c.spec.boost = 0.8; c.spec.bs = 2800; c.spec.bf = 4000; X.xpInit(c); const b0 = c.spec.boost; let t1 = 0;
     X.xpTorque(c, 5000, 1, 1 / 240); const first = c.X.bst; for (let i = 0; i < 480; i++) { X.xpTorque(c, 5000, 1, 1 / 240); if (!t1 && c.X.bst > 0.9 * b0) t1 = i / 240; }
     first < 0.1 && t1 > 0.25 && t1 < 2 ? good() : bad(`turbolagg: första steget ${first.toFixed(2)} bar, 90 % efter ${t1.toFixed(2)} s`); }
   // kopplingen värms vid start
@@ -71,7 +71,7 @@ console.log('Extrem bilfysik');
     Number.isFinite(t1) && t1 / t0 < 1.12 && t1 / t0 > 0.9 ? good() : bad(`${id}: AI med extrem fysik ${t1.toFixed(1)} s mot ${t0.toFixed(1)} s`);
     console.log(`  ✓ ${id.padEnd(14)} 2 varv ${t0.toFixed(1)} s → extrem fysik ${t1.toFixed(1)} s`); } }
 console.log('Broms');
-{ const s = E.buildSpec('mazda626', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
+{ const s = E.buildSpec('mazda626_gd', { build: full, upg: {} }, E.defaultTune()), trk = { surf: { mu: 0.78, B: 5.5, C: 1.2, crr: 0.028 }, surface: 'grus' };
   const dummy = { point: () => [0, 0, 0], hwAt: () => 6, hw: 6, n: 10, w: i => i, ds: 2, X: [0], Z: [0], TX: [1], TZ: [0] };
   const c = R.makeCar({ name: 'x', spec: s, skill: 1, aids: { abs: 1, tc: 1, auto: 1 } }, dummy, 0, true, 1, 1); c.x = c.z = c.h = 0; c.vx = 100 / 3.6; c.gear = 3; let t = 0;
   while (c.vx > 0.5 && t < 20) { c.thr = 0; c.brk = 1; R.phys(c, 1 / 240, trk); t += 1 / 240; }
@@ -105,9 +105,8 @@ console.log('3D-modeller (manifest + skyddade GLB-paket i assets/pak)');
   const chk = async (rel, max, what) => { try { const b = await glb(rel); b.readUInt32LE(0) === 0x46546C67 && b.readUInt32LE(8) === b.length && b.length < max ? good() : bad(`${what}: inte en hel GLB eller för stor`); } catch (e) { bad(`${what} saknas i assets/pak`); } };
   for (const [id, def] of Object.entries(man.cars || {})) { ids.has(id) ? good() : bad(`manifest: okänt bil-id ${id}`); await chk('models/' + def.file, 4e6, def.file); if (def.full) await chk('models/' + def.full, 60e6, def.full + ' (full detalj)'); }
   await chk('models/' + (man.driver?.file || 'driver.glb'), 2e6, 'föraren (driver.glb)');
-  for (const [k, max] of [['cabin', 50e6], ['rim', 1e6], ['crowd', 2e6], ['trees', 2e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
+  for (const [k, max] of [['cabin', 20e6], ['crowd', 2e6], ['trees', 2e6]]) man[k]?.file ? await chk('models/' + man[k].file, max, k) : bad(k + ' saknas i manifestet');
   for (const f of [man.trees?.far, man.trees?.farWinter]) { try { const b = fs.readFileSync(new URL('../assets/models/' + f, import.meta.url)); b.readUInt32BE(0) === 0x89504E47 && man.trees.farSize.length === 6 ? good() : bad(f + ' är inte en PNG'); } catch (e) { bad('trädbilden ' + f + ' saknas'); } }
-  await chk('models/' + (man.driverStand?.file || 'driver_stand.glb'), 2e6, 'chauffören (driver_stand.glb)');
   for (const [k, def] of Object.entries(man.pitProps || {})) { if (k.startsWith('_')) continue; await chk('models/' + def.file, 3e6, 'depåmodellen ' + def.file); }
   await chk('city/city.glb', 3e7, 'staden (city.glb)');
   // inga lösa modellfiler får ligga kvar på sajten
@@ -119,7 +118,7 @@ for (const tr of D.TRACKS) {
   try {
     const k = T.getTrack(tr.id); num(k.n, tr.id + ' n');
     if (k.joker?.gates?.length !== 2) bad(tr.id + ': lisälenkki saknar portar'); else good();
-    const sp = E.buildSpec('mazda626', { build: full, upg: {} }, { ...E.defaultTune(), tyre: 'ccplus' }), c = R.makeCar({ name: 'test', spec: sp, skill: 1 }, k, 0, false, 1, 1);
+    const sp = E.buildSpec('mazda626_gd', { build: full, upg: {} }, { ...E.defaultTune(), tyre: 'ccplus' }), c = R.makeCar({ name: 'test', spec: sp, skill: 1 }, k, 0, false, 1, 1);
     c.diff = 1; R.aiSetup(c, k); c.ai.jokerLap = 99;
     const race = { trk: k, cars: [c], useJoker: false, t: 0, resetCar(c) { const [x, z, h] = k.point(c.i, 0); c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; } };
     let off = 0; const dt = 1 / 240;
@@ -196,7 +195,7 @@ console.log('Utkörning, drivlina, straff och sladd');
     if (ex.gOff <= ex.gTurn || ex.gEnd <= ex.gOff || ex.L < 40) bad(t.id + ': utkörningsvägen har fel ordning/längd'); else good();
     const o = {}, q = ex.pts[Math.floor(ex.pts.length * 0.7)]; const h = k.heightAt(q.x, q.z, o); if (Math.abs(h - q.y) > 0.05) bad(t.id + ': marken är inte plan på utkörningsvägen'); else good();
     // en bil som går i mål kör ut, stannar hos funktionären och kör vidare
-    const sp = E.buildSpec('sunny', { build: full, upg: {} }), c = R.makeCar({ name: 't', spec: sp, skill: 1 }, k, 0, false, 1, 1); c.pf = 0.4; c.lat = 1; c.vx = 25; c.h = Math.atan2(k.TZ[0], k.TX[0]);
+    const sp = E.buildSpec('primera_p11', { build: full, upg: {} }), c = R.makeCar({ name: 't', spec: sp, skill: 1 }, k, 0, false, 1, 1); c.pf = 0.4; c.lat = 1; c.vx = 25; c.h = Math.atan2(k.TZ[0], k.TX[0]);
     if (!ex.field || ex.slots.length < 8) bad(t.id + ': ingen depåplan med depåplatser'); else good();
     if (!X.startExit(c, k, ex, 1, 3)) { bad(t.id + ': startExit misslyckades'); continue; } const seen = new Set(); for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) for (const e of X.stepExit([c], ex, 1 / 240)) seen.add(e.type);
     if (!seen.has('stop') || !seen.has('go') || !seen.has('parked') || !Number.isFinite(c.x + c.z + c.h)) bad(t.id + ': utkörningen gick inte igenom (' + [...seen] + ')'); else good();
@@ -216,37 +215,37 @@ console.log('Utkörning, drivlina, straff och sladd');
     for (let i = 0; i < 240 * 90 && c.exit.phase !== 'parked'; i++) { X.stepExit([c], ex, 1 / 240); if (c.exit.rev) backed = true; if (c.exit.u < 20) maxYaw = Math.max(maxYaw, Math.abs(Math.atan2(Math.sin(c.h - hPrev), Math.cos(c.h - hPrev))) * 240); hPrev = c.h; }
     if (!backed || maxYaw > 1.5) bad(t.id + ': formationen backar inte mjukt ut ur tältet (gir ' + maxYaw.toFixed(2) + ' rad/s)'); else good();
     const [gx, gz] = k.point(g.i + g.f, 2); if (c.exit.phase !== 'parked' || Math.hypot(c.x - gx, c.z - gz) > 0.6) bad(t.id + ': formationen från depån når inte startrutan'); else good(); }
-  const sv = E.buildSpec('sunny', { build: full, upg: {}, drv: 'rwd' }), bv = E.buildSpec('bmw325', { build: full, upg: {}, drv: 'fwd' });
-  if (sv.drv !== 'rwd' || sv.cls !== 'kardaani' || bv.drv !== 'fwd' || bv.cls !== 'vetari' || !E.checkInspection('sunny', { build: full, upg: {}, drv: 'rwd' }).ok) bad('ombyggd drivlina ger fel klass'); else good();
+  const sv = E.buildSpec('primera_p11', { build: full, upg: {}, drv: 'rwd' }), bv = E.buildSpec('bmw116', { build: full, upg: {}, drv: 'fwd' });
+  if (sv.drv !== 'rwd' || sv.cls !== 'kardaani' || bv.drv !== 'fwd' || bv.cls !== 'vetari' || !E.checkInspection('primera_p11', { build: full, upg: {}, drv: 'rwd' }).ok) bad('ombyggd drivlina ger fel klass'); else good();
   const st = { cfg: { laps: 2, joker: 1, trackLen: 800 }, E: {} }, ids = []; for (let i = 0; i < 30000; i++) { st.E['x' + i] = { name: 'x', diff: 0.8, kgHp: 7 }; ids.push('x' + i); }
   const cnt = {}; for (const r of C.simHeat(st, { ids })) if (r.flag && r.flag !== 'K') cnt[r.flag] = (cnt[r.flag] || 0) + 1; const v = Object.values(cnt), kinds = C.penaltyKinds(1).length;
   if (v.length !== kinds || Math.min(...v) < Math.max(...v) * 0.5) bad('straffen är inte jämnt fördelade: ' + JSON.stringify(cnt)); else good();
   // bred sladd: bilen nästan tvärs i 16 m/s ska inte tvärstanna (bara däckens friktion bromsar)
-  const k0 = T.getTrack('tammisaari'), c2 = R.makeCar({ name: 'd', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, k0, 0, false, 1, 1); c2.vx = 16 * Math.cos(1.4); c2.vy = 16 * Math.sin(1.4); c2.thr = 1; c2.gear = 2;
+  const k0 = T.getTrack('tammisaari'), c2 = R.makeCar({ name: 'd', spec: E.buildSpec('bmw116', { build: full, upg: {} }), skill: 1 }, k0, 0, false, 1, 1); c2.vx = 16 * Math.cos(1.4); c2.vy = 16 * Math.sin(1.4); c2.thr = 1; c2.gear = 2;
   for (let i = 0; i < 60; i++) R.phys(c2, 1 / 240, k0); if (Math.hypot(c2.vx, c2.vy) < 12) bad('bred sladd tvärstannar: ' + Math.hypot(c2.vx, c2.vy).toFixed(1) + ' m/s efter 0,25 s'); else good();
   console.log('  ✓ utkörningsväg på alla banor, drivlina, straff, sladd'); }
 // Marketplace: en bil från nätet kontrolleras (okända delar bort, värden inom gränserna), och samtidiga köp avgörs lika hos alla
 { const MKT = await import('../js/market.js'), N = await import('../js/net.js');
   const raw = { build: { strip: 1, cage: 1, x: 1 }, upg: { chip: 1, turbo: 99, fake: 2 }, tune: { lambda: 9, spring: 'x', tyre: 'nope', fuel: 'b98' }, tyres: ['std', 'zz'], paint: 'neon', num: 5000, nick: 'A<b>B', eng: 'nope', perks: { hp3000: 1, god: 1 }, body: { dmg: 500, dents: [{ ux: 9, uz: 0, m: 0.1 }] } };
-  const c = MKT.sanitizeCar('mazda626', raw);
+  const c = MKT.sanitizeCar('mazda626_gd', raw);
   (c && !c.build.x && c.upg.turbo === 3 && !c.upg.fake && c.tune.lambda === 1.3 && c.tune.spring === 5 && c.tune.tyre === 'std' && c.tune.fuel === 'b98' && c.tyres.join() === 'std' && c.num === 999 && c.nick === 'AbB' && !c.eng && c.perks.hp3000 && !c.perks.god && c.body.dmg === 100 && c.body.dents[0].ux === 2) ? good() : bad('Marketplace: sanitizeCar släpper igenom fel värden ' + JSON.stringify(c));
-  MKT.sanitizeCar('finnsinte', raw) === null && MKT.sanitizeCar('mazda626', null) === null ? good() : bad('Marketplace: okänd bilmodell godtas');
+  MKT.sanitizeCar('finnsinte', raw) === null && MKT.sanitizeCar('mazda626_gd', null) === null ? good() : bad('Marketplace: okänd bilmodell godtas');
   const B = Object.create(N.MarketBoard.prototype); Object.assign(B, { ads: new Map(), claims: new Map(), goneT: new Map(), onUpdate() { }, links: [] }); B.bump = () => { };
-  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626', car: {}, t: 1000, text: 'x' });
-  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626', t: 1000, buyer: 'p333', bname: 'C', bt: 2000 });
-  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626', t: 1000, buyer: 'p222', bname: 'B', bt: 1990 });
-  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626', car: {}, t: 1000 }); // gammal annons efter köpet
-  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1, model: 'mazda626', t: 1000, buyer: 'p111', bname: 'S', bt: 1 }); // säljaren kan inte köpa sin egen
+  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626_gd', car: {}, t: 1000, text: 'x' });
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626_gd', t: 1000, buyer: 'p333', bname: 'C', bt: 2000 });
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1500, model: 'mazda626_gd', t: 1000, buyer: 'p222', bname: 'B', bt: 1990 });
+  B.recv({ k: 'ad', st: 'open', id: 'a1234567890', seller: 'p111', sname: 'S', price: 1500, model: 'mazda626_gd', car: {}, t: 1000 }); // gammal annons efter köpet
+  B.recv({ k: 'ad', st: 'sold', id: 'a1234567890', seller: 'p111', price: 1, model: 'mazda626_gd', t: 1000, buyer: 'p111', bname: 'S', bt: 1 }); // säljaren kan inte köpa sin egen
   const ad = B.ads.get('a1234567890');
   ad?.st === 'sold' && B.winner('a1234567890').buyer === 'p222' && ad.price === 1500 ? good() : bad('Marketplace: fel köpare vinner ' + JSON.stringify(ad));
-  B.recv({ k: 'ad', st: 'open', id: 'b1234567890', seller: 'p111', sname: 'S', price: 0, model: 'mazda626', car: {}, t: 1 }); B.recv({ k: 'ad', st: 'open', id: 'c1234567890', seller: 'p111', sname: 'S', price: 10, model: 'mazda626', car: {}, t: Date.now() + 9e8 });
+  B.recv({ k: 'ad', st: 'open', id: 'b1234567890', seller: 'p111', sname: 'S', price: 0, model: 'mazda626_gd', car: {}, t: 1 }); B.recv({ k: 'ad', st: 'open', id: 'c1234567890', seller: 'p111', sname: 'S', price: 10, model: 'mazda626_gd', car: {}, t: Date.now() + 9e8 });
   !B.ads.has('b1234567890') && !B.ads.has('c1234567890') ? good() : bad('Marketplace: annons med pris 0 eller framtida tid godtas');
   B.recv({ k: 'gone', id: 'a1234567890', t: 5 }); !B.ads.has('a1234567890') && B.winner('a1234567890')?.buyer === 'p222' && B.goneT.get('a1234567890') === 5 ? good() : bad('Marketplace: borttagning tappar köpen');
   console.log('  ✓ Marketplace (kontroll av bilar och samtidiga köp)'); }
 // Kilning av lisälenkkin över udden (CUTZONE, Tammisaari): genvägen flaggas, men inte lisälenkkin, hela varv eller avåkningar som vänder
 { const trk = T.getTrack('tammisaari'), J = trk.joker, full = { strip: 1, cage: 1, seat: 1, net: 1, insp: 1 };
   const M = (i, lat = 0) => trk.point(((i % trk.n) + trk.n) % trk.n, lat), Jp = (k, d = 0) => trk.jokerPoint(k, d), rg = (a, b, f) => { const r = []; for (let i = a; i <= b; i++) r.push(f(i)); return r; };
-  const drive = pts => { const c = R.makeCar({ name: 'p', spec: E.buildSpec('bmw325', { build: full, upg: {} }), skill: 1 }, trk, 0, true, 1, 1), g = trk.locateFull(pts[0][0], pts[0][1]); c.i = g.i; c.pf = g.i + g.f; let hit = false;
+  const drive = pts => { const c = R.makeCar({ name: 'p', spec: E.buildSpec('bmw116', { build: full, upg: {} }), skill: 1 }, trk, 0, true, 1, 1), g = trk.locateFull(pts[0][0], pts[0][1]); c.i = g.i; c.pf = g.i + g.f; let hit = false;
     for (let q = 0; q < pts.length - 1; q++) { const [x0, z0] = pts[q], [x1, z1] = pts[q + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.3));
       for (let s = 0; s < n; s++) { c.x = x0 + (x1 - x0) * s / n; c.z = z0 + (z1 - z0) * s / n; c.h = Math.atan2(z1 - z0, x1 - x0); c.vx = 8; c.vy = c.r = 0; R.trackStep(c, trk, 1, true); if (c.cheat) hit = true; } }
     return hit; };

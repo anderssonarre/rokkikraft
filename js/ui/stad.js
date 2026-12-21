@@ -29,7 +29,7 @@ export function stadView() {
 export async function startCity() {
   const cs = activeCar(), insp = currentInsp(), ids = Object.keys((await manifest()).cars || {});
   // trafiken använder de lättaste modellerna (små filer laddar snabbt även på mobilen)
-  const LIGHT = ['ka', 'mondeo', 'civic', 'saab9000', 'starlet_super', 'passat_rx', 'v343', 'sierra', 'racing_puma', 'bmw_e30', 'xsara_picasso'];
+  const LIGHT = ['kadett', 'golf_243', 'ka_kaj', 'mazda626_gd', 'v940', 'primera_p11', 'passat_manda', 'sierra_215', 'bmw116', 'starlet_super', 'omega_163', 'mazda3_v365'];
   const traffic = LIGHT.filter(i => ids.includes(i)).sort(() => Math.random() - 0.5);
   U.view = 'race'; document.body.classList.add('racing'); window.scrollTo(0, 0); render();
   const st = (S.city ||= { earned: 0, done: 0, sec: 0 });
