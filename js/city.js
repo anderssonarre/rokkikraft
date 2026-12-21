@@ -101,7 +101,7 @@ export class City {
     const holder = { scene: S, cars: [] }; this.holder = holder;
     c.obj = View3.prototype.addCar.call(holder, this.cfg.body || 'sedan', this.cfg.paint, { model: this.cfg.model, num: this.cfg.num, bw: this.cfg.bw, bars: true, mirrors: false });
     c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
-    applyVehicleModel(c.obj, this.cfg.model, this.cfg.paint, { full: true }).then(ok => { if (!ok) return; c.obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    applyVehicleModel(c.obj, this.cfg.model, this.cfg.paint, { full: true, num: this.cfg.num, bw: this.cfg.bw }).then(ok => { if (!ok) return; c.obj.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
       if (this.cfg.liv) return applyLook(c.obj, this.cfg.model, { renderer: this.R, liv: this.cfg.liv, paint: this.cfg.paint }); }).catch(() => { });
     this.camH = c.h; this.camPos = null;
     // trafik och utmaningar
@@ -322,7 +322,7 @@ export class City {
     for (let i = 0; i < n; i++) {
       const paint = [rnd(0.1, 0.95), rnd(0.1, 0.95), rnd(0.1, 0.95)], model = models.length ? models[i % models.length] : 'mazda626_gd';
       const G = View3.prototype.addCar.call(holder, 'sedan', paint, { model, num: String(100 + i), bw: 'wb', bars: false, mirrors: false });
-      G.traverse(m => { if (m.isMesh) m.castShadow = true; }); applyVehicleModel(G, model, paint).catch(() => { });
+      G.traverse(m => { if (m.isMesh) m.castShadow = true; }); applyVehicleModel(G, model, paint, { num: String(100 + i), bw: 'wb' }).catch(() => { });
       const c = { G, v: rnd(8, 12.5), vt: 0, wait: 0, spin: 0 }; this.placeTraffic(c, 40, 230, true); this.traffic.push(c);
     }
   }

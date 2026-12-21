@@ -312,10 +312,11 @@ function autoPaint(stats) {
 export function applyVehicleModel(G, modelId, paint, opt = {}) { return trackLoad(applyVehicleModelNow(G, modelId, paint, opt)); }
 async function applyVehicleModelNow(G, modelId, paint, opt) {
   const ok = await applyOne(G, modelId, paint, false);
+  if (ok && opt.num != null && opt.num !== '') await numberPlates(G, modelId, String(opt.num), opt.bw).catch(e => console.warn('Tävlingsnummer:', e));
   if (!opt.full || G?.userData?.disposed) return ok;
   const man = await manifest().catch(() => null); if (!man?.cars?.[modelId]?.full) return ok;
   const light = G.userData.glb; if (!(await applyOne(G, modelId, paint, true)) || G.userData.glb === light) return ok;
-  const U = G.userData; U.full = true;
+  const U = G.userData; U.full = true; if (U.numG) U.numG.visible = true; // applyOne döljer allt annat i karossgruppen
   if (light) { if (opt.shadowProxy) { light.visible = true; light.traverse(m => { m.layers.set(1); if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; } }); U.glb.traverse(m => { if (m.isMesh) m.castShadow = false; }); U.shadowProxy = light; }
     else light.parent?.remove(light); }
   return true;
@@ -376,6 +377,50 @@ async function applyOne(G, modelId, paint, full) {
     }
   }
   return true;
+}
+// ---------- tävlingsnummer på bilmodellen ----------
+// Manifestets rutor (cars[id].nums) visar var bilens egna nummer sitter i texturen: [vy, a0, a1, y0, y1] i modellens mått (m).
+// Vy L/R = vänster/höger sida (a = x), F/B = fram/bak (a = z), Lc/Rc = rund dörrskylt. Över varje ruta läggs en skylt med numret
+// ur menyn (svart på vit eller vit på svart botten): strålar från vyns håll hittar ytan i mitten och vid kanterna, skylten lutar
+// som ytan och ligger 8 mm utanför den.
+const NUM_VIEW = { L: { d: [0, 0, 1], r: [-1, 0, 0] }, R: { d: [0, 0, -1], r: [1, 0, 0] }, F: { d: [-1, 0, 0], r: [0, 0, -1] }, B: { d: [1, 0, 0], r: [0, 0, 1] } };
+const NUM_MAT = new Map();
+function numMaterial(txt, bw, asp, round) {
+  const key = txt + '|' + bw + '|' + (round ? 'o' : Math.round(asp * 4) / 4); if (NUM_MAT.has(key)) return NUM_MAT.get(key);
+  const THREE = T(), W = 512, H = round ? 512 : Math.max(96, Math.min(512, Math.round(W / Math.max(1, asp)))), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), dark = bw === 'bw';
+  g.fillStyle = dark ? '#0d0d0f' : '#f4f3ee'; if (round) { g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); g.fill(); } else g.fillRect(0, 0, W, H);
+  let fs = Math.round(H * (round ? 0.5 : 0.8)); const face = n => `900 ${n}px "Arial Black", Impact, Arial`; g.font = face(fs);
+  const mw = W * (round ? 0.72 : 0.88), tw = g.measureText(txt).width; if (tw > mw) { fs = Math.floor(fs * mw / tw); g.font = face(fs); }
+  g.fillStyle = dark ? '#f7f6f0' : '#0b0b0d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, H / 2 + fs * 0.05);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  if (NUM_MAT.size > 120) NUM_MAT.delete(NUM_MAT.keys().next().value);
+  NUM_MAT.set(key, mat); return mat;
+}
+async function numberPlates(G, modelId, txt, bw) {
+  const U = G?.userData; if (!U?.glb || U.disposed) return;
+  const man = await manifest().catch(() => null), boxes = man?.cars?.[modelId]?.nums; if (!boxes?.length || U.disposed || !U.glb) return;
+  const THREE = T(), holder = U.glb; holder.updateMatrixWorld(true); const list = []; holder.traverse(m => { if (m.isMesh && m.visible) list.push(m); });
+  const W = holder.matrixWorld, rc = new THREE.Raycaster(), O = new THREE.Vector3(), D = new THREE.Vector3();
+  const cast = (v, a, y) => { if (v.d[2]) O.set(a, y, -v.d[2] * 9); else O.set(-v.d[0] * 9, y, a);
+    O.applyMatrix4(W); D.set(...v.d).transformDirection(W); rc.set(O, D); rc.far = 30; const h = rc.intersectObjects(list, false)[0]; return h ? holder.worldToLocal(h.point.clone()) : null; };
+  const grp = new THREE.Group(); grp.name = 'tavlingsnummer';
+  for (const [vw, a0, a1, y0, y1] of boxes) {
+    const v = NUM_VIEW[vw?.[0]], round = vw.length > 1; if (!v) continue;
+    const ac = (a0 + a1) / 2, yc = (y0 + y1) / 2, C = cast(v, ac, yc); if (!C) continue;
+    const lim = Math.max(a1 - a0, y1 - y0) * 1.6, near = p => p && p.distanceTo(C) < lim ? p : null;
+    const L = near(cast(v, a0, yc)), R = near(cast(v, a1, yc)), Tp = near(cast(v, ac, y1)), Bt = near(cast(v, ac, y0));
+    const rv = new THREE.Vector3(...v.r), up = new THREE.Vector3(0, 1, 0); let w = a1 - a0, h = y1 - y0;
+    if (L && R) { const d = R.clone().sub(L); w = d.length(); if (d.dot(rv) < 0) d.negate(); rv.copy(d.normalize()); }
+    if (Tp && Bt) { const d = Tp.clone().sub(Bt); h = d.length(); up.copy(d.normalize()); }
+    up.addScaledVector(rv, -up.dot(rv)).normalize(); const n = new THREE.Vector3().crossVectors(rv, up);
+    let off = 0; for (const p of [L, R, Tp, Bt]) if (p) off = Math.max(off, p.clone().sub(C).dot(n));
+    const m = new THREE.Mesh(round ? new THREE.CircleGeometry(Math.min(w, h) / 2, 40) : new THREE.PlaneGeometry(w, h), numMaterial(txt, bw, w / h, round));
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rv, up, n)); m.position.copy(C).addScaledVector(n, Math.min(0.06, off) + 0.008);
+    m.castShadow = false; m.receiveShadow = true; m.userData.noShadow = true; grp.add(m);
+  }
+  if (U.disposed) return; if (U.numG) U.numG.parent?.remove(U.numG); U.numG = grp; U.bodyG.add(grp);
 }
 const clampR = (r, L = 4.4) => Math.max(0.24, Math.min(0.42 * Math.max(1, L / 4.8), r)); // rimliga hjulradier (m); bussens hjul får vara större
 let GM = null, KM = null;

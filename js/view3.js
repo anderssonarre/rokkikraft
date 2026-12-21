@@ -1112,7 +1112,7 @@ export class View3 {
     rollP.add(bodyG); liftG.add(rollP); G.add(liftG);
     G.userData.bodyG = bodyG; G.userData.chassis = bodyG; G.userData.rollP = rollP; G.userData.liftG = liftG; G.userData.halfW = W / 2;
     G.userData.halfL = L / 2; G.userData.halfW = W / 2; this.scene.add(G); this.cars.push(G);
-    if (opt.model && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.model, paint, { full: !!opt.full, shadowProxy: true }).then(ok => ok && opt.liv && this.r ? applyLook(G, opt.model, { renderer: this.r, liv: opt.liv, paint }) : 0).catch(() => { }); // riktig 3D-modell (GLB) om det finns en; spelarens bil i full detalj
+    if (opt.model && opt.glb !== false && typeof indexedDB !== 'undefined') applyVehicleModel(G, opt.model, paint, { full: !!opt.full, shadowProxy: true, num: opt.num, bw: opt.bw }).then(ok => ok && opt.liv && this.r ? applyLook(G, opt.model, { renderer: this.r, liv: opt.liv, paint }) : 0).catch(() => { }); // riktig 3D-modell (GLB) om det finns en; spelarens bil i full detalj
     return G; }
   // Synliga skador: bucklar in lackerade delar (deterministiskt per bil) och gör lacken mattare/repig
   // Skador på karossen: riktiga bucklor där smällarna träffade (dents från fysiken) + lätt allmän tilltryckning och matt/smutsig lack
@@ -1824,7 +1824,7 @@ export class Showroom {
     const G = View3.prototype.addCar.call(holder, o.body, o.paint, { model: o.model, num: o.num, bw: o.bw, bars: o.bars, mirrors: o.mirrors, glb: false }); G.userData.bodyBase = 0;
     // karosskador från senaste loppen syns tills spelaren riktar plåtarna i garaget
     const dent = () => { if ((o.dmg || 0) > 0.5 || o.dents?.length) View3.prototype.damageCar.call(this, G, o.dmg || 0, o.dents || [], 1); };
-    applyVehicleModel(G, o.model, o.paint, { full: true }).then(async ok => { if (ok) { G.traverse(m => { if (m.isMesh) m.castShadow = true; }); dent(); if (o.liv && this.car === G) await applyLook(G, o.model, { renderer: this.r, liv: o.liv, paint: o.paint }); } }).catch(() => { });
+    applyVehicleModel(G, o.model, o.paint, { full: true, num: o.num, bw: o.bw }).then(async ok => { if (ok) { G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; }); dent(); if (o.liv && this.car === G) await applyLook(G, o.model, { renderer: this.r, liv: o.liv, paint: o.paint }); } }).catch(() => { });
     G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
     for (const w of G.userData.wheels) w.wh.rotation.z = 0;
     dent();
