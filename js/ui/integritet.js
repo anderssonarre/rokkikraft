@@ -2,6 +2,8 @@
 // Ändra texten här (och i js/lang/) när spelet börjar spara eller skicka något nytt.
 import { ddPanel } from './core.js';
 
+const MAIL = 'anderssonarre@gmail.com'; // kontaktadressen, synlig för alla
+
 export function privacyPanel() {
   return ddPanel('s-integ', 'Integritet', `<h3>Sparas på din enhet</h3>
     <p class="dim">Bilar, pengar, resultat, inställningar, namn, team och eventuell ålder och kön sparas i webbläsaren på den här enheten. Ålder och kön används bara för att visa vilka klasser du får köra och skickas inte vidare. Rokkiralli Garage sparar också allt på enheten, även bilder och mätvideor.</p>
@@ -13,5 +15,5 @@ export function privacyPanel() {
     <p class="dim">Rokkikraft har ingen egen server. Det som skickas går via två publika servrar, HiveMQ och EMQX. Sajten ligger på GitHub Pages. De företagen kan se din IP-adress. Meddelandena är inte privata och kan läsas av andra, så skriv inget hemligt i chatten.</p>
     <h3>Dina val</h3>
     <p class="dim">Använd gärna ett smeknamn i stället för ditt riktiga namn. Spelet har ingen reklam, inga spårningskakor och ingen besöksstatistik.</p>
-    <p class="dim">Det som finns på enheten tar du bort med Återställ sparning eller genom att rensa webbplatsdatan. Vill du få bort ditt namn från topplistorna, eller fråga något, kontakta Arvid Andersson.</p>`, { ico: '🔒', sub: 'Vad som sparas på enheten och vad andra kan se' });
+    <p class="dim">Det som finns på enheten tar du bort med Återställ sparning eller genom att rensa webbplatsdatan. Vill du få bort ditt namn från topplistorna, eller fråga något, kontakta Arvid Andersson: <a href="mailto:${MAIL}" data-noi18n>${MAIL}</a></p>`, { ico: '🔒', sub: 'Vad som sparas på enheten och vad andra kan se' });
 }
