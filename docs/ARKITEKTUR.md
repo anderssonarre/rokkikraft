@@ -1,6 +1,6 @@
 # Rokkikraft – arkitektur
 
-Spelet är en statisk webbsida utan byggsteg. Alla moduler är vanliga ES-moduler i `js/`, three.js r128 laddas som global `THREE` från `js/vendor/`. Varje system ligger i en egen fil och pratar med de andra genom tydliga funktioner – inget system läser ett annat systems interna tillstånd.
+Spelet är en statisk webbsida utan byggsteg. Alla moduler är vanliga ES-moduler i `js/`, three.js r187 laddas som global `THREE` från `js/vendor/three-r187.min.js` (byggd av `tools/three/bygg.sh`, som också anpassar himmelsljuset och bumpkartorna till spelets ljussättning). Varje system ligger i en egen fil och pratar med de andra genom tydliga funktioner – inget system läser ett annat systems interna tillstånd.
 
 ```
              data.js  (bilar, motorer, däck, klasser, banor, regler – bara data)

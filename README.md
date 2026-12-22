@@ -21,7 +21,7 @@ Inget byggsteg och inga beroenden. Starta en statisk server i mappen, t.ex. `npx
 
 ## 3D-grafik, terräng och statistik
 
-- 3D-vyn ritas med [three.js r128](https://threejs.org) (MIT), som ligger med i repot under `js/vendor/` – inget byggsteg och inget CDN behövs.
+- 3D-vyn ritas med [three.js r187](https://threejs.org) (MIT), som ligger färdigbyggd i repot (`js/vendor/three-r187.min.js`) – inget byggsteg och inget CDN behövs. Den kräver WebGL 2 (iPhone: iOS 15 eller nyare). När three.js ska bytas till en ny version: `tools/three/bygg.sh`.
 - Banorna är kuperade. Höjdskillnaden per bana följer banfakta där den är känd (Kouvola 20 m, Pihtipudas liten); övriga är antagna, och kullarnas exakta läge är genererat – det finns ingen uppmätt höjddata i spelet.
 - Däcken slits (mest av sladd, hjulspinn och låsning, mer på asfalt än på grus) och slitna däck ger sämre grepp. Slitaget följer med mellan heaten under en tävlingsdag och däcken kan bytas i depån.
 - Lobbyn visar körtid, antal körda heat och bästa varv per bana. Statistiken sparas lokalt i webbläsaren.

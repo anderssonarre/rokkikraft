@@ -1,5 +1,5 @@
 // 3D-vyn: three.js-scen med kuperad terräng, skog, himmel, skuggor och formade bilar.
-// three.js (r128, MIT) laddas som global THREE från js/vendor/three.min.js.
+// three.js (r187, MIT) laddas som global THREE från js/vendor/three-r187.min.js (byggs med tools/three/bygg.sh).
 import { ensureTerrain } from './terrain.js';
 import { exitNear, EXIT } from './exit.js';
 import { Glare, Windshield, windify, gust, SUN_Y, WIND_U } from './weatherfx.js';
@@ -223,14 +223,24 @@ function detMats() { const THREE = T(); if (_det) return _det;
 // Förarvyn: bilens kaross (huven och dörrarna runt kupén) ligger så här långt till höger om kupén och ögat, så att föraren
 // sitter ute vid vänster dörr som i en riktig bil (ögat är 0,31 m till vänster om kupéns mitt, och 0,41 m från bilens mitt)
 const SEAT_Z = 0.10;
+// Lampornas styrka: three.js räknar sedan r155 med fysiska ljusenheter, där en matt yta delar ljuset med π. Värdena i spelet är
+// inställda för det gamla sättet, så de räknas om här.
+const LJUS = Math.PI;
+
+// three.js r187 kräver WebGL 2 (iPhone: iOS 15 eller nyare). Kontrolleras innan ett lopp startar.
+let _gl2 = null;
+export function canDraw3D() {
+  if (_gl2 == null) { try { const g = document.createElement('canvas').getContext('webgl2'); _gl2 = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { _gl2 = false; } }
+  return _gl2;
+}
 
 export class View3 {
   constructor(canvas, trk, opt = {}) {
     const THREE = T(); this.ok = !!THREE; if (!THREE) return;
     ensureTerrain(trk); this.trk = trk; this.blurLvl = opt.blur ?? 1; this.level = opt.level ?? (opt.quality ? 2 : 0); const P = this.P = PRESETS[this.level]; this.q = this.level >= 1 ? 1 : 0; this.winter = trk.winter; this.canvas = canvas; this.dyn = 1; this.autoQ = !!opt.auto;
     const R = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    R.outputEncoding = THREE.LinearEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
-    R.shadowMap.enabled = P.smap > 0; R.shadowMap.type = this.level >= 2 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; R.autoClear = false; this.aniso = Math.min(P.aniso, R.capabilities.getMaxAnisotropy());
+    R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
+    R.shadowMap.enabled = P.smap > 0; R.shadowMap.type = THREE.PCFShadowMap; R.autoClear = false; this.aniso = Math.min(P.aniso, R.capabilities.getMaxAnisotropy());
     this.res = opt.res || 'auto';
     const S = this.scene = new THREE.Scene(), w = this.winter;
     const wx = this.weather = opt.weather || 'sol', grey = wx === 'mulet' || wx === 'regn' || wx === 'dimma' || wx === 'sno', wet = wx === 'regn';
@@ -305,9 +315,9 @@ export class View3 {
       const env = makeEnvironment(R, zenith, horizon, grey ? new THREE.Vector3(0.25, 0.88, 0.35).normalize() : sunDir, new THREE.Color(wp.gnd));
       if (env) S.environment = env;
     }
-    this.hemi = new THREE.HemisphereLight(wp.hemiSky, wp.hemiGnd, wp.hemiI);
+    this.hemi = new THREE.HemisphereLight(wp.hemiSky, wp.hemiGnd, wp.hemiI * LJUS);
     S.add(this.hemi);
-    const sun = this.sun = new THREE.DirectionalLight(wp.sunCol, wp.sunI); sun.castShadow = P.smap > 0;
+    const sun = this.sun = new THREE.DirectionalLight(wp.sunCol, wp.sunI * LJUS); sun.castShadow = P.smap > 0;
     if (wx === 'sol') this.glare = new Glare(this, wp.sunCol); // bländning när man kör mot den låga solen
     if (wx === 'regn' || wx === 'sno') { // nederbörd: partiklar som följer kameran
       const N = [1200, 2200, 3500, 5000][this.level], g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3); for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - 0.5) * 60;
@@ -335,7 +345,7 @@ export class View3 {
     this.pMat = pm; this.points = new THREE.Points(pg, pm); this.points.frustumCulled = false; S.add(this.points);
     // kupén ritas i en egen scen ovanpå
     // kupéns ljus: ljuset studsar in genom rutorna, så innertaket och brädans undersida får lite ljus underifrån
-    this.cock = new THREE.Scene(); this.cock.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.72)); const cl = new THREE.DirectionalLight(0xffffff, 0.45); cl.position.set(0.5, 1, 0.3); this.cock.add(cl);
+    this.cock = new THREE.Scene(); this.cock.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.72 * LJUS)); const cl = new THREE.DirectionalLight(0xffffff, 0.45 * LJUS); cl.position.set(0.5, 1, 0.3); this.cock.add(cl);
     this.cars = [];
     // grussprut: tydliga runda grusstenar / snöklumpar från hjulen med storleks- och nyansvariation
     { const sg = this.sGeo = new THREE.BufferGeometry(), M = this.sMax = Math.round(P.parts * 0.8);
@@ -480,7 +490,7 @@ export class View3 {
         sh.fragmentShader = 'uniform sampler2D uGround;\nuniform vec4 uGRect;\nuniform float uGMix;\nvarying float vGW;\nvarying vec2 vGPos;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
   { vec2 guv = (vGPos - uGRect.xy) * uGRect.zw; float gwm = vGW * uGMix * smoothstep(0.0, 0.07, min(min(guv.x, 1.0 - guv.x), min(guv.y, 1.0 - guv.y))); // mjuk övergång vid fotots kanter
     if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, guv).rgb, vec3(2.2));
-    float det = clamp(dot(texelColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
+    float det = clamp(dot(sampledDiffuseColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); }
 
   // remsa längs banan mellan två sidoavstånd (funktioner av index)
@@ -592,14 +602,14 @@ export class View3 {
     for (let k = 0; k < nV; k++) { const b = sc.getObjectByName('bark' + k), l = sc.getObjectByName('leaf' + k); if (!b || !l) return; b.geometry.computeBoundingBox(); l.geometry.computeBoundingBox(); bark.push(b.geometry); leaf.push(l.geometry);
       TH.push(TR.kinds ? Math.max(b.geometry.boundingBox.max.y, l.geometry.boundingBox.max.y) / hMul[k] : b.geometry.boundingBox.max.y); }
     const ofKind = q => { const L = []; kinds.forEach((k, i) => { if (k === q) L.push(i); }); return L.length ? L : null; }, vS = ofKind('s'), vB = ofKind('b');
-    const lin = m => { if (m) { m.encoding = THREE.LinearEncoding; m.anisotropy = 4; m.needsUpdate = true; } return m; };
+    const lin = m => { if (m) { m.colorSpace = THREE.NoColorSpace; m.anisotropy = 4; m.needsUpdate = true; } return m; };
     const barkT = lin(sc.getObjectByName('bark0').material.map), leafT = lin(sc.getObjectByName('leaf0').material.map), dim = (this.weather === 'regn' ? 0.78 : this.weather === 'mulet' ? 0.88 : 1) * 0.84; /* bilderna har ljuset inbakat – lite mörkare så de möter 3D-träden */
     const barkM = new THREE.MeshLambertMaterial({ map: barkT, color: w ? 0xd8d4ce : 0xffffff }), leafM = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
     windify(leafM, this.windU, 12, 1.1); windify(barkM, this.windU, 16, 0.35);
     const leafMW = w ? leafM.clone() : null; if (leafMW) { leafMW.color = new THREE.Color(0.86, 0.9, 0.93); leafMW.emissive = new THREE.Color(0.16, 0.17, 0.18); windify(leafMW, this.windU, 12, 1.1); } // frost på granarna
     const leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: 0.5 }); // bladens skuggor följer bladens form
     const fT = lin(w ? farW.tex : far.tex), fS = w ? farW.size : far.size, impM = new THREE.MeshBasicMaterial({ map: fT, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(dim, dim, dim) });
-    impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv.x = (vUv.x + aVar) / 6.0;'); };
+    impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x = (vMapUv.x + aVar) / 6.0;'); };
     if (!this._impG) { const g = new THREE.BufferGeometry(), P = [-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5], U = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1];
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); this._impG = g; }
     const d = new THREE.Object3D(), col = new THREE.Color(), sh = this.P.smap > 0, nearOK = !!this.P.lodNear;
@@ -629,9 +639,9 @@ export class View3 {
   // Bestående hjulspår (js/ruts.js): genomskinligt lager på vägen vars textur är spårdjupet – mörka fåror på grus, ljusa repor på is
   setRuts(R) {
     const THREE = T(), trk = this.trk, n = trk.n, w = this.winter, wet = this.weather === 'regn'; this.ruts = R;
-    const pix = this.rutPix = new Uint8Array(R.nL * R.nA), LUT = this.rutLUT = new Uint8Array(1025);
+    const pix = this.rutPix = new Uint8Array(R.nL * R.nA * 2), LUT = this.rutLUT = new Uint8Array(1025);
     for (let i = 0; i <= 1024; i++) { const d = i / 1024; LUT[i] = d < 0.004 ? 0 : Math.round(255 * Math.min(1, 0.3 + d * 1.2) * Math.min(1, d / 0.015)); }
-    const tex = this.rutTex = new THREE.DataTexture(pix, R.nL, R.nA, THREE.LuminanceFormat); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.unpackAlignment = 1;
+    const tex = this.rutTex = new THREE.DataTexture(pix, R.nL, R.nA, THREE.RGFormat); /* bumpMap läser R, alphaMap läser G */ tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.unpackAlignment = 1;
     const cnt = n + 1, pos = new Float32Array(cnt * 6), nor = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [], VL = R.nA * R.AL;
     for (let s2 = 0; s2 < cnt; s2++) { const i = trk.w(s2), e = Math.min(R.LAT, trk.hwAt(s2) + 0.9), y = trk.Y[i] + 0.04, v = s2 * trk.ds / VL;
       pos.set([trk.X[i] - trk.NX[i] * e, y, trk.Z[i] - trk.NZ[i] * e, trk.X[i] + trk.NX[i] * e, y, trk.Z[i] + trk.NZ[i] * e], s2 * 6); nor.set([0, 1, 0, 0, 1, 0], s2 * 6);
@@ -644,7 +654,7 @@ export class View3 {
   updateRuts(force) {
     const R = this.ruts; if (!R || R.r1 < 0) return; const now = performance.now(); if (!force && now - (this.rutT || 0) < 250) return; this.rutT = now;
     const D = R.D, P = this.rutPix, L = this.rutLUT, a = R.r0 * R.nL, b = (R.r1 + 1) * R.nL;
-    for (let k = a; k < b; k++) P[k] = L[(D[k] * 1024) | 0]; R.clearDirty(); this.rutTex.needsUpdate = true;
+    for (let k = a; k < b; k++) P[k * 2] = P[k * 2 + 1] = L[(D[k] * 1024) | 0]; R.clearDirty(); this.rutTex.needsUpdate = true;
   }
   mark(x0, z0, x1, z1, w, rgb) { if (this.marks) this.marks.add(x0, z0, x1, z1, this.hAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.03, w, rgb); }
   buildProps() { const THREE = T(), trk = this.trk, S = this.scene, n = trk.n, w = this.winter, rnd = mulberry(hash(trk.id + 'props')), std = !!this.P.std;
@@ -739,7 +749,7 @@ export class View3 {
       const headM = inst(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), heads);
       // riktiga åskådare (crowd.glb: 16 personer i olika poser och kläder) ersätter cylindrarna när modellen har laddats
       if (bodies.length) crowdScene().then(sc => { if (!sc || this.scene !== S) return; const P = []; sc.traverse(m => { if (m.isMesh) P.push(m); }); if (!P.length) return;
-        const mat = new THREE.MeshLambertMaterial({ map: P[0].material.map, side: THREE.DoubleSide }); if (mat.map) { mat.map.anisotropy = 4; mat.map.encoding = THREE.LinearEncoding; mat.map.needsUpdate = true; } // linjärt som resten av scenen, annars blir kläderna för mörka
+        const mat = new THREE.MeshLambertMaterial({ map: P[0].material.map, side: THREE.DoubleSide }); if (mat.map) { mat.map.anisotropy = 4; mat.map.colorSpace = THREE.NoColorSpace; mat.map.needsUpdate = true; } // linjärt som resten av scenen, annars blir kläderna för mörka
         const groups = P.map(() => []); bodies.forEach((b, k) => groups[(((k * 7 + Math.floor(b.x * 13 + b.z * 7)) % P.length) + P.length) % P.length].push(b));
         groups.forEach((L, g) => { if (!L.length) return; const im = new THREE.InstancedMesh(P[g].geometry, mat, L.length);
           L.forEach((b, k) => { d.position.set(b.x, b.y, b.z); d.rotation.set(0, b.face, 0); const sc2 = 0.94 + ((k * 37 + g * 11) % 13) / 100; d.scale.set(sc2, sc2, sc2); d.updateMatrix(); im.setMatrixAt(k, d.matrix); });
@@ -1412,7 +1422,7 @@ export class View3 {
       const m0 = src.material, mat = new THREE.MeshStandardMaterial({ map: m0.map, normalMap: m0.normalMap, roughnessMap: m0.roughnessMap, roughness: 1, metalness: 0, side: THREE.DoubleSide });
       if (m0.normalMap) mat.normalScale.copy(m0.normalScale);
       // färgbilden läses rakt av (skärmen visar linjära värden): med sRGB-avkodning blev kupén nästan svart
-      if (mat.map) { mat.map.anisotropy = 8; mat.map.encoding = THREE.LinearEncoding; mat.map.needsUpdate = true; }
+      if (mat.map) { mat.map.anisotropy = 8; mat.map.colorSpace = THREE.NoColorSpace; mat.map.needsUpdate = true; }
       const cab = this.cabinG = new THREE.Group(), whl = this.cabinW = new THREE.Group(); cab.matrixAutoUpdate = whl.matrixAutoUpdate = false;
       const rest = new THREE.Mesh(part(split(0)), mat); rest.matrixAutoUpdate = false; rest.matrix.copy(C); rest.frustumCulled = false; cab.add(rest); if (this.sunStrip) cab.add(this.sunStrip);
       if (nW) { const wm = new THREE.Mesh(part(split(1)), mat); wm.matrixAutoUpdate = false; wm.matrix.copy(C); wm.frustumCulled = false; whl.add(wm);
@@ -1516,9 +1526,7 @@ export class View3 {
       for (const [name, att] of Object.entries(g.attributes)) { if (name === 'position') continue; const isz = att.itemSize, arr = new Float32Array(k * isz);
         for (let i = 0; i < n; i++) if (map[i] >= 0) for (let j = 0; j < isz; j++) arr[map[i] * isz + j] = j === 0 ? att.getX(i) : j === 1 ? att.getY(i) : j === 2 ? att.getZ(i) : att.getW(i);
         if (name === 'normal') { for (let i = 0; i < k; i++) { v.fromArray(arr, i * 3).applyMatrix3(nm).normalize(); v.toArray(arr, i * 3); } }
-        ng.setAttribute(name, new THREE.BufferAttribute(arr, isz, att.normalized && name !== 'normal' ? false : false)); }
-      // normaliserade heltal (Tripos UV) är redan omräknade av getX/getY ovan om attributet är normaliserat
-      for (const name of ['uv', 'uv2']) { const att = g.attributes[name]; if (att?.normalized) { const arr = ng.attributes[name].array, sc = att.array instanceof Uint16Array ? 65535 : att.array instanceof Int16Array ? 32767 : att.array instanceof Uint8Array ? 255 : att.array instanceof Int8Array ? 127 : 1; for (let i = 0; i < arr.length; i++) arr[i] /= sc; } }
+        ng.setAttribute(name, new THREE.BufferAttribute(arr, isz)); } // getX/getY räknar själva om packade heltal (Tripos UV) till 0–1
       ng.setIndex(new THREE.BufferAttribute(Uint32Array.from(keep, i => map[i]), 1));
       const base = m.userData.livOrig || m.material, hm = new THREE.Mesh(ng, U.look ? lookMaterial(U, base, toH) : base); hm.frustumCulled = false; hm.userData.ownMat = !!U.look; out.add(hm);
     }
@@ -1535,7 +1543,7 @@ export class View3 {
       const W = 128, cv = document.createElement('canvas'); cv.width = cv.height = W; const x2 = cv.getContext('2d'); x2.drawImage(im, 0, 0, W, W); const d = x2.getImageData(0, 0, W, W).data;
       const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), P = m.geometry.attributes.position, step = Math.max(1, Math.floor(P.count / 40000));
       for (let i = 0; i < P.count; i += step) { v.fromBufferAttribute(P, i).applyMatrix4(M); if (v.x < -0.6 || v.x > 0.4 || v.y < 0.5 || v.y > 0.85 || Math.abs(v.z) < hw - 0.12) continue;
-        let u = uv.getX(i), w = uv.getY(i); if (uv.normalized) { const sc = uv.array instanceof Uint16Array ? 65535 : uv.array instanceof Uint8Array ? 255 : 32767; u /= sc; w /= sc; }
+        let u = uv.getX(i), w = uv.getY(i);
         u -= Math.floor(u); w -= Math.floor(w); const o = (Math.min(W - 1, Math.floor(w * W)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; for (let k = 0; k < 3; k++) ch[k].push(d[o + k]); } });
     const med = a => { if (!a.length) return 110; a.sort((p, q) => p - q); return a[a.length >> 1]; };
     U._bodyCol = new THREE.Color(...ch.map(a => Math.pow(med(a) / 255, 2.2))); return U._bodyCol.clone(); // färgbilden är sRGB, scenen räknar linjärt
@@ -1771,7 +1779,7 @@ export class View3 {
     for (let i = 0; i < n; i++) stamp(trk.X[i], trk.Z[i], trk.HW[i] + 1.5); { const J = trk.joker; if (J?.JX) for (let k = 0; k < J.JM; k++) stamp(J.JX[k], J.JZ[k], J.w / 2 + 1.5); }
     const ch = trk.startChute; if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0); for (let t = 0; t <= L; t += 2) stamp(ch.x0 + (ch.x1 - ch.x0) * t / L, ch.z0 + (ch.z1 - ch.z0) * t / L, (ch.w || 14) / 2 + 1.5); }
     const px = new Uint8Array(N * N); for (let k = 0; k < N * N; k++) px[k] = Math.max(0, Math.min(255, Math.round(D[k] / F * 255)));
-    const tex = new THREE.DataTexture(px, N, N, THREE.LuminanceFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    const tex = new THREE.DataTexture(px, N, N, THREE.RedFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     return { tex, box: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
   }
   renderBlur(R, cam) {
@@ -1780,7 +1788,7 @@ export class View3 {
       try {
         const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
         rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.UnsignedIntType;
-        rt.texture.encoding = R.outputEncoding; // samma färgkodning som skärmen (efterpasset kopierar färgerna rakt av)
+        rt.texture.colorSpace = R.outputColorSpace; rt.isXRRenderTarget = true; // three.js tonmappar annars bara det som ritas direkt till skärmen; bilden här ska vara färdig (efterpasset kopierar färgerna rakt av)
         const rd = this.buildRoadDist();
         const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
           uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, tR: { value: rd.tex }, box: { value: rd.box }, px: { value: new THREE.Vector2(1 / w, 1 / h) },
@@ -1818,13 +1826,13 @@ export class Showroom {
     const THREE = T(); this.ok = !!THREE; if (!this.ok) return;
     const cv = this.canvas = document.createElement('canvas'); cv.className = 'showroom-cv';
     try { this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { this.ok = false; return; }
-    this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
     const S = this.scene = new THREE.Scene(); S.fog = new THREE.Fog(0x0b0f14, 9, 22);
     this.cam = new THREE.PerspectiveCamera(32, 2, 0.1, 60);
-    S.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1410, 0.55));
-    const key = new THREE.SpotLight(0xffffff, 1.15, 30, 0.6, 0.45); key.position.set(4, 7, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); S.add(key);
-    const rim = new THREE.DirectionalLight(0x6fc8ff, 0.55); rim.position.set(-5, 3, -4); S.add(rim);
-    const warm = new THREE.PointLight(0xffb060, 0.5, 12); warm.position.set(-3, 1.5, 3); S.add(warm);
+    S.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1410, 0.55 * LJUS));
+    const key = new THREE.SpotLight(0xffffff, 0.8 * LJUS, 0, 0.6, 0.45, 0); key.position.set(4, 7, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); S.add(key);
+    const rim = new THREE.DirectionalLight(0x6fc8ff, 0.55 * LJUS); rim.position.set(-5, 3, -4); S.add(rim);
+    const warm = new THREE.PointLight(0xffb060, 0.36 * LJUS, 12, 0); warm.position.set(-3, 1.5, 3); S.add(warm);
     // plattform: mörk skiva, lysande kantring och mjukt sken på golvet
     const plat = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.25, 0.18, 64), new THREE.MeshStandardMaterial({ color: 0x4a5663, metalness: 0.45, roughness: 0.4 }));
     const stage = this.stage = new THREE.Group(); S.add(stage); // plattformen (garaget) – döljs på huvudmenyn
@@ -1842,7 +1850,7 @@ export class Showroom {
     // huvudmenyn: genomskinlig mark som bara tar emot skuggor (scenen smälter in i menyns bakgrund) och chauffören bredvid bilen
     const ground = this.ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: 0.42 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.002; ground.receiveShadow = true; ground.visible = false; S.add(ground);
     this.drv = new THREE.Group(); this.drv.visible = false; S.add(this.drv);
-    this.fill = new THREE.DirectionalLight(0xfff1dc, 0.75); this.fill.position.set(6, 2.2, 5); this.fill.visible = false; S.add(this.fill); // fyllnadsljus framifrån (huvudmenyn)
+    this.fill = new THREE.DirectionalLight(0xfff1dc, 0.75 * LJUS); this.fill.position.set(6, 2.2, 5); this.fill.visible = false; S.add(this.fill); // fyllnadsljus framifrån (huvudmenyn)
     const ds = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), this.shadow.material); ds.rotation.x = -Math.PI / 2; ds.position.y = 0.005; this.drv.add(ds);
     this.mode = 'garage'; this.loop = this.loop.bind(this);
   }

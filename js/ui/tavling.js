@@ -8,6 +8,7 @@ import { Race, fmtTime } from '../race.js';
 import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, FIN, A_TABLE, NORMAL_PRIZE } from '../champ.js';
 import { MUSIC } from '../music.js';
 import { showLoading } from '../loading.js';
+import { canDraw3D } from '../view3.js';
 import { U, app, currentInsp, clsBlock, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
 import { liveryOf, revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
@@ -334,6 +335,7 @@ function addXpFaults(cs, F) {
   if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Bilens skick.`;
 }
 export function startRace(o) {
+  if (!canDraw3D()) { toast('Webbläsaren är för gammal för 3D-grafiken. Uppdatera telefonen eller webbläsaren (iPhone: iOS 15 eller nyare).'); return; }
   const cs = activeCar(), insp = currentInsp(), s = o.playerSpec || (o.specLvl ? specCar(o.specLvl) : insp.spec); // spec-läge: alla kör samma bil
   const numStr = formatCarNum(cs.num, insp.cls);
   U.view = 'race'; document.body.classList.add('racing'); app().innerHTML = ''; MUSIC.stop();

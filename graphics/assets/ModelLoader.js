@@ -25,8 +25,7 @@ function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err)
 function gltfLoader() {
   // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js); Tripo-modellerna är komprimerade med meshoptimizer
   const make = () => { const l = new (T().GLTFLoader)(); l.setMeshoptDecoder?.(MeshoptDecoder); return counted(protect(l)); };
-  return loaderP ??= new Promise((res, rej) => { if (T().GLTFLoader) return res(make());
-    const s = document.createElement('script'); s.src = BASE + 'js/vendor/three-examples/GLTFLoader.js'; s.onload = () => res(make()); s.onerror = rej; document.head.appendChild(s); });
+  return loaderP ??= Promise.resolve(make()); // GLTFLoader ligger i samma fil som three.js (tools/three)
 }
 
 // ---------- egna modeller i IndexedDB ----------
@@ -203,7 +202,7 @@ function tintTexture(tex, dom, paint) {
     if (m <= 0) continue; const k = Math.min(1.6, l / Math.max(0.05, dl)); // skuggning: ljusare/mörkare än grundfärgen
     d[i] = 255 * Math.min(1, r + (P[0] * k - r) * m); d[i + 1] = 255 * Math.min(1, g + (P[1] * k - g) * m); d[i + 2] = 255 * Math.min(1, b + (P[2] * k - b) * m);
   }
-  x.putImageData(D, 0, 0); const t2 = new THREE.CanvasTexture(cv); t2.flipY = tex.flipY; t2.encoding = tex.encoding; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.anisotropy = tex.anisotropy; t2.magFilter = tex.magFilter; t2.minFilter = tex.minFilter;
+  x.putImageData(D, 0, 0); const t2 = new THREE.CanvasTexture(cv); t2.flipY = tex.flipY; t2.colorSpace = tex.colorSpace; t2.wrapS = tex.wrapS; t2.wrapT = tex.wrapT; t2.anisotropy = tex.anisotropy; t2.magFilter = tex.magFilter; t2.minFilter = tex.minFilter;
   if (TINT.size > 40) TINT.delete(TINT.keys().next().value); TINT.set(key, t2); return t2;
 }
 
@@ -273,7 +272,7 @@ export function driverStandScene() {
     return gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + f, g => res(g.scene), undefined, rej))); })
     .then(sc => { if (!sc) return null; sc.traverse(m => { if (!m.isMesh) return; const mt = m.material;
       // visningsscenen ritar linjärt utan gammakorrigering: texturen läses rakt av så att dräkten och ansiktet inte blir för mörka
-      if (mt) { mt.side = T().DoubleSide; if (mt.map) { mt.map.encoding = T().LinearEncoding; mt.map.anisotropy = 4; mt.map.needsUpdate = true; } mt.needsUpdate = true; } m.castShadow = true; }); return sc; })
+      if (mt) { mt.side = T().DoubleSide; if (mt.map) { mt.map.colorSpace = T().NoColorSpace; mt.map.anisotropy = 4; mt.map.needsUpdate = true; } mt.needsUpdate = true; } m.castShadow = true; }); return sc; })
     .catch(e => { console.warn('Chauffören kunde inte laddas:', e); return null; });
 }
 // Klon av föraren: { g, body, head } – body/head är grupper så att hjälmen kan döljas separat
@@ -590,7 +589,7 @@ const LIV_VS = ['#include <begin_vertex>', `#include <begin_vertex>
   vLivP = (uToCar * vec4(transformed, 1.0)).xyz; vLivN = normalize(mat3(uToCar) * normal);`];
 const LIV_FS = `
 #ifdef USE_MAP
-  vec4 texelColor = texture2D( map, vUv ); texelColor = mapTexelToLinear( texelColor ); vec3 livBase = diffuseColor.rgb * texelColor.rgb; diffuseColor.a *= texelColor.a;
+  vec4 texelColor = texture2D( map, vMapUv ); vec3 livBase = diffuseColor.rgb * texelColor.rgb; diffuseColor.a *= texelColor.a;
 #else
   vec3 livBase = diffuseColor.rgb;
 #endif
