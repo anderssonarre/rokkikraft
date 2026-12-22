@@ -173,7 +173,7 @@ export const CARS = [
     defaultEng: 'nissan_sr20de', engines: ['nissan_sr20de'],
     tag: 'Röd halvkombi med blå ränder – 2,0 SR20DE 16V, 140 hk',
     desc: 'En röd Nissan Primera halvkombi med blå ränder över huven och längs sidorna och en ordentligt intryckt front – vinnarbilen. Tvåliters SR20DE med sexton ventiler och 140 hk och framhjulsdrift.' },
-  // ----- Rallylegender 1965–2002 (3D-modeller: supercarmodels (https://sketchfab.com/supercarmodels) och amogusstrikesback2, CC-BY-4.0) – framhjulsdrivna -----
+  // ----- Rallylegender 1965–2002 – framhjulsdrivna -----
   // ===================== KARDAANI – BAKHJULSDRIVNA BILAR (TAKAVETO) =====================
   { id: 'v940', name: 'Volvo 240 / 740 / 940 2.3 Rödblock', nick: 'Rödblockare', cls: 'kardaani', drv: 'rwd', body: 'wagon', price: 850,
     Vd: 2.3, cyl: 4, redline: 6200, rc: 9.8, etaPeak: 0.89, peakRpm: 4100, mass: 1210, regMass: 1380, wb: 2.77, front: 0.53,
@@ -215,7 +215,7 @@ export const CARS = [
     tag: 'Bakhjulsdriven halvkombi – 1,6 L 115 hk, 50/50-viktfördelning',
     desc: 'BMW 116i (E87, 2004–2011) – den enda halvkombin i sin klass med bakhjulsdrift. Grundmotorn N45 1,6 är snäll (115 hk), men viktfördelningen 50/50 gör den lätt att styra med gasen. 120i-motorn N46B20 (150 hk) passar rakt in.' },
 
-  // ----- Rallylegender 1965–2002 (3D-modeller: supercarmodels (https://sketchfab.com/supercarmodels) och amogusstrikesback2, CC-BY-4.0) – bakhjulsdrivna -----
+  // ----- Rallylegender 1965–2002 – bakhjulsdrivna -----
   // ===================== SUPER – SUPER ROCK (MOTORBYTEN, TURBO & V8) =====================
   { id: 'starlet_super', name: 'Toyota Starlet KP60 Super (Motorbyte)', nick: 'Super-Starlet', cls: 'super', drv: 'rwd', body: 'hatch', price: 3200,
     Vd: 2.0, cyl: 4, redline: 7600, rc: 10.6, etaPeak: 0.94, peakRpm: 5800, mass: 790, regMass: 860, wb: 2.30, front: 0.50,
@@ -260,7 +260,7 @@ export const CARS = [
     len: 12.1, wid: 3.1, camF: 4.95, camY: 1.05, lock: 1.35,
     tag: 'En hel turistbuss i Super – 10,8 L sexcylindrig turbodiesel, 449 hk och 13 ton',
     desc: 'Flixbussen är en grön tvåaxlig turistbuss, 12 meter lång och 13 ton tung, som får köra i Super där det inte finns någon viktgräns. 10,8-liters turbodiesel med 449 hk och enormt vridmoment från tomgång. Den accelererar sakta och svänger brett, men den som krockar med den flyger.' },
-  // ----- Rallylegender 1965–2002 (3D-modeller: supercarmodels (https://sketchfab.com/supercarmodels) och amogusstrikesback2, CC-BY-4.0) – Super: turbo och fyrhjulsdrift -----
+  // ----- Rallylegender 1965–2002 – Super: turbo och fyrhjulsdrift -----
   { id: 'peugeot_205', name: 'Peugeot 205 T16 Evo 2 1986', nick: 'T16', cls: 'super', drv: 'awd', body: 'hatch', price: 600000, rally: 1,
     Vd: 1.775, cyl: 4, redline: 8000, rc: 7.0, etaPeak: 0.93, peakRpm: 5400, mass: 910, regMass: 1000, wb: 2.54, front: 0.4,
     final: 4.3, gears: [3.0, 2.1, 1.6, 1.3, 1.05], CdA: 0.68, cool: 90, boost: 1.5, ic: 0.7, boostStart: 3200, boostFull: 4700,

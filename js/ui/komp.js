@@ -10,6 +10,7 @@ import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
 import { clearRuts } from '../ruts.js';
 import { guidePanel } from './guide.js';
+import { privacyPanel } from './integritet.js';
 import { creditsPanel } from './upphov.js';
 
 // ---------- kompendium (inklusive Kaaret-ritning!) ----------
@@ -93,6 +94,7 @@ export function settings() {
     <div class="row"><button class="btn small" data-act="save-import">📥 Importera sparning</button></div>
     <p class="dim">Importera ersätter sparningen på den här enheten.</p>
     <div class="row"><button class="btn ghost danger" data-act="reset">Återställ sparning</button></div>`, { ico: '💾', sub: 'Exportera, importera eller återställ sparningen' })}
+  ${privacyPanel()}
   ${creditsPanel()}`;
 }
 // ---------- kontroller ----------
