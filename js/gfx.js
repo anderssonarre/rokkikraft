@@ -7,9 +7,9 @@ const T = () => window.THREE;
 // grass = gräs-tuvor, parts = max partiklar, marks = däckspårsbitar, std = PBR på terrängen, aniso = texturfiltrering
 export const PRESETS = [
   { name: 'Low', pr: 1.0, smap: 0, cell: 9, trees: 520, grass: 0, parts: 160, marks: 300, std: 0, aniso: 2, env: 0, shadowR: 60, lodNear: 0 },
-  { name: 'Medium', pr: 1.25, smap: 1024, cell: 7, trees: 1100, grass: 2600, parts: 300, marks: 900, std: 0, aniso: 4, env: 1, shadowR: 65, lodNear: 180 },
-  { name: 'High', pr: 1.75, smap: 2048, cell: 6, trees: 1800, grass: 7000, parts: 520, marks: 1600, std: 1, aniso: 8, env: 1, shadowR: 75, lodNear: 260 },
-  { name: 'Ultra', pr: 2.0, smap: 4096, cell: 4.5, trees: 2800, grass: 14000, parts: 800, marks: 2600, std: 1, aniso: 16, env: 1, shadowR: 90, lodNear: 380 },
+  { name: 'Medium', pr: 1.25, smap: 1024, cell: 7, trees: 1100, grass: 2600, parts: 300, marks: 900, std: 0, aniso: 4, env: 1, shadowR: 54, lodNear: 180 },
+  { name: 'High', pr: 1.75, smap: 2048, cell: 6, trees: 1800, grass: 7000, parts: 520, marks: 1600, std: 1, aniso: 8, env: 1, shadowR: 64, lodNear: 260 },
+  { name: 'Ultra', pr: 2.0, smap: 4096, cell: 4.5, trees: 2800, grass: 14000, parts: 800, marks: 2600, std: 1, aniso: 16, env: 1, shadowR: 82, lodNear: 380 },
 ];
 // Inställningens värde → nivå 0–3. 'auto' väljer efter enheten och kommer ihåg vad som funkade senast.
 export function qualityLevel(setting) {
@@ -924,7 +924,7 @@ export function grassMaterial(winter) { const THREE = T(); if (_grassMat && _gra
     g.strokeStyle = winter ? `rgba(255,255,255,${0.2 + r() * 0.3})` : `rgba(${(110 + r() * 80) | 0},${(140 + r() * 60) | 0},${(40 + r() * 30) | 0},0.6)`; g.lineWidth = lw; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h); g.stroke();
     ga.strokeStyle = '#fff'; ga.lineWidth = lw; ga.beginPath(); ga.moveTo(x, 128); ga.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h); ga.stroke(); }
   const t = new THREE.CanvasTexture(c), ta = new THREE.CanvasTexture(a); t.anisotropy = ta.anisotropy = 4;
-  _grassMat = new THREE.MeshLambertMaterial({ map: t, alphaMap: ta, alphaTest: 0.4, side: THREE.DoubleSide }); _grassMat.userData.w = winter; return _grassMat; }
+  _grassMat = new THREE.MeshLambertMaterial({ color: winter ? 0xf0f0f0 : 0xc4cdb8, map: t, alphaMap: ta, alphaTest: 0.4, side: THREE.DoubleSide }); _grassMat.userData.w = winter; return _grassMat; }
 export function grassGeometry() { const THREE = T(), a = new THREE.PlaneGeometry(1, 0.7).translate(0, 0.35, 0), b = a.clone().rotateY(Math.PI / 2), c = a.clone().rotateY(Math.PI / 4);
   const g = new THREE.BufferGeometry(), parts = [a, b, c], cnt = parts.reduce((s, p) => s + p.attributes.position.count, 0), pos = new Float32Array(cnt * 3), nor = new Float32Array(cnt * 3), uv = new Float32Array(cnt * 2), idx = []; let o = 0;
   for (const p of parts) { pos.set(p.attributes.position.array, o * 3); uv.set(p.attributes.uv.array, o * 2); for (let i = 0; i < p.attributes.position.count; i++) nor.set([0, 1, 0], (o + i) * 3); for (const i of p.index.array) idx.push(i + o); o += p.attributes.position.count; }

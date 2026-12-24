@@ -6,7 +6,7 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 
 // Solens höjd över horisonten (sinus): Finland ligger på 60–65° N – sommarsolen når ~50° mitt på dagen, men loppen pågår
 // hela dagen och solen står oftast lågt; vintern (isbanor) har solen bara 5–15° upp.
-export const SUN_Y = { sommar: 0.36, vinter: 0.19, morgon: 0.12, kvall: 0.085, skymning: 0.03 };
+export const SUN_Y = { sommar: 0.36, vinter: 0.19, morgon: 0.14, kvall: 0.15, skymning: 0.03 };
 
 // Vindens uniformer delas av alla material (gräset och träden återanvänds mellan loppen); vyn som kör uppdaterar dem
 export const WIND_U = { uWT: { value: 0 }, uWind: { value: null } };
