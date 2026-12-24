@@ -22,9 +22,12 @@ export const loadStats = () => ({ started, finished }); // för laddningsskärme
 export function trackLoad(p) { loading++; started++; let left = false; const out = () => { if (!left) { left = true; loading--; finished++; } }; Promise.resolve(p).then(out, out); return p; }
 function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err) => { loading++; started++; let left = false; const out = () => { if (!left) { left = true; loading--; finished++; } };
   load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
+// Bilderna i 3D-filerna laddas som vanliga <img>. three.js använder annars ImageBitmap i Safari 17+, och på iPhone kan de tappa sitt
+// innehåll (minnesbrist, appbyte, nytt lopp): kupén, bussarna och bilarna blev då helt svarta. En <img> avkodas om vid behov.
+function plainImages(parser) { const o = parser.options, l = new (T().TextureLoader)(o.manager); l.setCrossOrigin(o.crossOrigin); l.setRequestHeader(o.requestHeader); parser.textureLoader = l; return { name: 'RK_plain_images' }; }
 function gltfLoader() {
   // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js); Tripo-modellerna är komprimerade med meshoptimizer
-  const make = () => { const l = new (T().GLTFLoader)(); l.setMeshoptDecoder?.(MeshoptDecoder); return counted(protect(l)); };
+  const make = () => { const l = new (T().GLTFLoader)(); l.setMeshoptDecoder?.(MeshoptDecoder); l.register?.(plainImages); return counted(protect(l)); };
   return loaderP ??= Promise.resolve(make()); // GLTFLoader ligger i samma fil som three.js (tools/three)
 }
 
