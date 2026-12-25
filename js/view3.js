@@ -282,14 +282,15 @@ export class View3 {
         morgon: { sunY: 0.20, sunRot: -1.9, sunCol: 0xffd9b0, sunK: 0.82, hor: 0xf2d6c4, zen: 0x6f8fbf, t: 0.45, hemiK: 1.12, fogK: 0.62, exp: 1.2 },
         kvall: { sunY: 0.14, sunRot: 1.7, sunCol: 0xffa458, sunK: 1.6, hor: 0xffb070, zen: 0x4a6aa4, t: 0.62, hemiK: 1.05, fogK: 0.85, exp: 1.24 },
         skymning: { sunY: 0.035, sunRot: 2.1, sunCol: 0xff7a4a, sunK: 0.34, hor: 0xd9877a, zen: 0x1c2550, t: 0.75, hemiK: 0.7, fogK: 0.7, exp: 1.36 },
+        natt: { sunY: 0.42, sunRot: 1.2, sunCol: 0xa9c0ff, sunK: 0.42, hor: 0x26345f, zen: 0x050a20, t: 0.93, hemiK: w ? 0.5 : 0.85, fogK: 0.75, exp: w ? 1.2 : 1.5 }, // bara i event: månsken och stjärnor
       }[tod];
       if (M) {
         const a0 = Math.atan2(wp.sun[2], wp.sun[0]) + M.sunRot, rr = Math.sqrt(1 - M.sunY * M.sunY);
         wp.sun = [Math.cos(a0) * rr, M.sunY, Math.sin(a0) * rr];
-        const t = sunny ? M.t : M.t * 0.5;
-        wp.sunCol = mix(wp.sunCol, M.sunCol, sunny ? 0.85 : 0.4); wp.sunI *= M.sunK;
+        const night = tod === 'natt', t = sunny || night ? M.t : M.t * 0.5;
+        wp.sunCol = mix(wp.sunCol, M.sunCol, night ? 1 : sunny ? 0.85 : 0.4); wp.sunI *= M.sunK;
         wp.hor = mix(wp.hor, M.hor, t); wp.zen = mix(wp.zen, M.zen, t);
-        wp.hemiSky = mix(wp.hemiSky, M.zen, t * 0.6); wp.hemiI *= M.hemiK; wp.gnd = mix(wp.gnd, 0x1a1c24, tod === 'skymning' ? 0.5 : 0.15);
+        wp.hemiSky = mix(wp.hemiSky, M.zen, t * 0.6); wp.hemiI *= M.hemiK; wp.gnd = mix(wp.gnd, 0x1a1c24, night ? 0.8 : tod === 'skymning' ? 0.5 : 0.15);
         wp.fogN *= M.fogK; wp.fogF *= M.fogK; wp.exp = Math.max(wp.exp, M.exp); wp.sRad *= 1.3;
         this.farLight = lum().map((v, i) => Math.min(1.25, v / L0[i])); // hur mycket ljuset skiljer sig från dagsljuset
       }
@@ -351,7 +352,7 @@ export class View3 {
     // kupén ritas i en egen scen ovanpå
     // kupéns ljus: ljuset studsar in genom rutorna, så innertaket och brädans undersida får lite ljus underifrån
     this.cock = new THREE.Scene(); // kupén får samma ljus som banan: himlens färg, och solens riktning och färg
-    { const W1 = new THREE.Color(0xffffff), sunny = wx === 'sol', dark = tod === 'skymning' ? 0.72 : grey ? 0.98 : 1, hs = new THREE.Color(wp.hemiSky).lerp(W1, 0.55);
+    { const W1 = new THREE.Color(0xffffff), sunny = wx === 'sol', dark = tod === 'natt' ? 0.5 : tod === 'skymning' ? 0.72 : grey ? 0.98 : 1, hs = new THREE.Color(wp.hemiSky).lerp(W1, 0.55);
       this.cock.add(new THREE.HemisphereLight(hs, 0x7c797e, 0.72 * dark * LJUS)); const cl = new THREE.DirectionalLight(new THREE.Color(wp.sunCol).lerp(W1, 0.5), (sunny ? 0.58 : 0.36) * dark * LJUS);
       cl.position.set(sunDir.x, Math.max(0.45, sunDir.y), sunDir.z); this.cock.add(cl); }
     this.cars = [];
@@ -945,7 +946,7 @@ export class View3 {
   exitTick(o) { const E = this.exitF; if (!E) return; const dt = Math.min(0.05, o.dt || 0.016); E.k += Math.max(-dt * 3, Math.min(dt * 3, E.tgt - E.k)); const u = E.k * E.k * (3 - 2 * E.k);
     E.ra.rotation.x = -2.35 * u; E.board.rotation.x = 2.35 * u; E.board.visible = E.k > 0.25; E.F.children[0] && (E.F.rotation.z = Math.sin((o.t || 0) * 1.3) * 0.012); }
   buildClouds() { const THREE = T(), rnd = mulberry(77), wx = this.weather;
-    const cCol = wx === 'regn' ? 0x6c7682 : wx === 'mulet' ? 0x9aa4b0 : wx === 'dimma' ? 0xc2cbd2 : wx === 'sno' ? 0xd2dae2 : 0xfff8ee;
+    const cCol = this.tod === 'natt' ? 0x1b2444 : wx === 'regn' ? 0x6c7682 : wx === 'mulet' ? 0x9aa4b0 : wx === 'dimma' ? 0xc2cbd2 : wx === 'sno' ? 0xd2dae2 : 0xfff8ee;
     const op = wx === 'regn' ? 0.55 : wx === 'mulet' ? 0.62 : 0.48;
     const m = new THREE.MeshBasicMaterial({ color: cCol, transparent: true, opacity: op, fog: false, depthWrite: false }), g = new THREE.SphereGeometry(1, 10, 8);
     for (let k = 0; k < 14; k++) { const a = rnd() * 6.28, r = 850 + rnd() * 1450, grp = new THREE.Group(); for (let q = 0; q < 5; q++) { const s = new THREE.Mesh(g, m); s.position.set((rnd() - 0.5) * 140, (rnd() - 0.5) * 14, (rnd() - 0.5) * 65); s.scale.set(55 + rnd() * 60, 14 + rnd() * 12, 36 + rnd() * 36); grp.add(s); } grp.position.set(Math.cos(a) * r, 360 + rnd() * 260, Math.sin(a) * r); this.scene.add(grp); } }

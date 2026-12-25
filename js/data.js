@@ -578,6 +578,17 @@ export const PAINTS = [
   { id: 'rost', name: 'Rostpatina', rgb: [0.52, 0.27, 0.12], lvl: 6 },
   { id: 'krom', name: 'Kromsilver', rgb: [0.78, 0.80, 0.84], lvl: 8 },
   { id: 'natt', name: 'Midnattsblå', rgb: [0.05, 0.08, 0.26], lvl: 10 },
+  // eventlacker: låses upp i eventen (js/events.js, S.evPaint) – lvl 99 så att de aldrig delas ut slumpmässigt
+  { id: 'ev_nyar', name: 'Champagneguld', rgb: [0.93, 0.8, 0.5], lvl: 99, ev: 'nyar' },
+  { id: 'ev_sport', name: 'Isblå', rgb: [0.52, 0.84, 0.98], lvl: 99, ev: 'sport' },
+  { id: 'ev_pask', name: 'Kycklinggul', rgb: [1.0, 0.9, 0.38], lvl: 99, ev: 'pask' },
+  { id: 'ev_vapp', name: 'Serpentinrosa', rgb: [1.0, 0.42, 0.78], lvl: 99, ev: 'vapp' },
+  { id: 'ev_midsommar', name: 'Ängsgrön', rgb: [0.4, 0.74, 0.28], lvl: 99, ev: 'midsommar' },
+  { id: 'ev_sommar', name: 'Solnedgång', rgb: [1.0, 0.4, 0.22], lvl: 99, ev: 'sommar' },
+  { id: 'ev_forneld', name: 'Glödröd', rgb: [0.7, 0.16, 0.05], lvl: 99, ev: 'forneld' },
+  { id: 'ev_halloween', name: 'Spökviolett', rgb: [0.38, 0.14, 0.56], lvl: 99, ev: 'halloween' },
+  { id: 'ev_sjalvst', name: 'Högtidsblå', rgb: [0.02, 0.27, 0.66], lvl: 99, ev: 'sjalvst' },
+  { id: 'ev_jul', name: 'Tomteröd', rgb: [0.74, 0.05, 0.09], lvl: 99, ev: 'jul' },
 ];
 
 // Erfarenhet (XP): nivågränser och vad varje nivå låser upp. bonus = extra prispengar i procent.

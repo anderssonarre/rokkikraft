@@ -2,6 +2,7 @@
 // Visas när ett lopp laddas. Stängs när banan och 3D-bilarna är klara (minst några sekunder så att
 // man hinner läsa ett tips) – eller tidigare om man trycker när det står "Tryck för att köra".
 import { tr } from './i18n.js';
+import { loadEvent, poster } from './theme.js';
 import { modelLoads, loadStats } from '../graphics/assets/ModelLoader.js';
 
 // allt som laddas via three.js (texturer och bilder, även de som 3D-modellerna har med sig) räknas också
@@ -12,9 +13,10 @@ hookTextures();
 export const pendingLoads = () => modelLoads() + TX.pending;
 const counts = () => { const m = loadStats(); return { s: m.started + TX.started, f: m.finished + TX.done }; };
 
-// stående bild för stående skärm, breda bilder (16:9) för liggande skärm och dator – de breda turas om, en ny vid varje laddning
-const POSTER = 'assets/loading/poster.jpg', BLUR = 'assets/loading/poster-blur.jpg';
-const WIDES = ['', '2', '3', '4'].map(n => ({ img: `assets/loading/poster-wide${n}.jpg`, blur: `assets/loading/poster-wide${n}-blur.jpg` }));
+// breda bilder (16:9) för liggande skärm och dator, kvadratiska för stående telefon – en ny vid varje laddning (tools/event/basbilder.py).
+// Under ett event visas eventets egen affisch i stället (assets/loading/ev/, tools/event/affischer.py).
+const WIDES = [1, 2, 3, 4, 5].map(n => ({ img: `assets/loading/poster-wide${n}.jpg`, sq: `assets/loading/poster-sq${n}.jpg`, blur: `assets/loading/poster-wide${n}-blur.jpg` }));
+const art = () => { const ev = loadEvent(); return ev ? { img: poster(ev.id), sq: poster(ev.id, 'p'), blur: poster(ev.id, 't'), ev } : WIDES[wi]; };
 let wi = Math.floor(Math.random() * WIDES.length); // bilden som visas vid nästa laddning
 
 export const TIPS = [
@@ -41,7 +43,6 @@ export const TIPS = [
   'Lättare bil går snabbare – men förardörren får aldrig lättas enligt reglerna.',
   'Sidokontakt är tillåten i rokkiralli, men hårda smällar ger skador som följer med bilen.',
   'I tidskörningen kör du mot ditt eget bästa varv – kör ikapp spöket för nytt rekord.',
-  'Kör runt i stan för att lära känna bilen utan stress.',
   'Spela online med kompisar – heaten körs live mot riktiga förare.',
   'Välj musik i rullgardinsmenyn högst upp. Låten du väljer går på repeat.',
 ];
@@ -50,14 +51,16 @@ export const TIPS = [
 const touch = () => matchMedia('(pointer: coarse)').matches;
 const tipText = x => typeof x === 'string' ? x : touch() ? x.t : x.k;
 let order = [], at = 0;
-function nextTip() { for (let n = 0; n < TIPS.length * 2; n++) { if (at >= order.length) { order = TIPS.map((_, i) => i).sort(() => Math.random() - 0.5); at = 0; } const t = tipText(TIPS[order[at++]]); if (t) return t; } return ''; }
+const evTips = ev => [`${ev.gold} dyker upp en gång per lopp i ${ev.name} – håll utkik längs bankanten.`, 'Dagens första eventlopp ger dubbla poäng.', 'Föremålen kommer tillbaka varje varv. Missade du ett? Ta det nästa gång.', `Kör ${ev.name} och lås upp en lack som bara finns i eventet.`];
+let evTurn = 0;
+function nextTip() { const ev = loadEvent(); if (ev && evTurn++ % 2 === 0) { const L = evTips(ev); return L[(evTurn >> 1) % L.length]; } for (let n = 0; n < TIPS.length * 2; n++) { if (at >= order.length) { order = TIPS.map((_, i) => i).sort(() => Math.random() - 0.5); at = 0; } const t = tipText(TIPS[order[at++]]); if (t) return t; } return ''; }
 const T = s => tr(s) ?? s;
 // full adress: en url() i en CSS-variabel räknas annars från stilmappen (css/) där variabeln används
 const abs = u => new URL(u, document.baseURI).href;
 
 // laddar affischen i förväg så att den syns direkt när loppet startar (bara den bild som visas nästa gång, inte alla)
 const landscape = () => matchMedia('(orientation: landscape)').matches;
-export function preloadPoster() { const w = WIDES[wi]; for (const s of landscape() ? [w.img, w.blur, BLUR] : [POSTER, BLUR, w.blur]) { const i = new Image(); i.src = s; } }
+export function preloadPoster() { const w = art(); for (const s of [landscape() ? w.img : w.sq, w.blur]) { const i = new Image(); i.src = s; } }
 
 // title = vad som laddas (t.ex. "Träningsheat"), sub = banan. Returnerar { done(), close(), onClose }.
 // Skärmen står kvar tills allt har laddats till 100 % (inga filer kvar att ladda och den som öppnade den har sagt done()).
@@ -65,15 +68,16 @@ export function preloadPoster() { const w = WIDES[wi]; for (const s of landscape
 export function showLoading({ title = '', sub = '', state = 'Laddar banan och bilarna…', min = 2600, stall = 120, auto = false } = {}) {
   hookTextures();
   document.getElementById('rkLoad')?.remove();
-  const W = WIDES[wi]; wi = (wi + 1) % WIDES.length;
+  const W = art(); wi = (wi + 1) % WIDES.length;
   const el = document.createElement('div'); el.id = 'rkLoad'; el.className = 'rk-load';
-  el.innerHTML = `<div class="rl-bg" style="--bg:url(${abs(BLUR)});--bgw:url(${abs(W.blur)})"></div>
-    <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${W.img}"><img class="rl-poster" src="${POSTER}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
-    <div class="rl-panel"><div class="rl-what"><b></b><span></span></div>
+  el.innerHTML = `<div class="rl-bg" style="--bg:url(${abs(W.blur)});--bgw:url(${abs(W.blur)})"></div>
+    <div class="rl-art"><picture><source media="(orientation: landscape)" srcset="${W.img}"><img class="rl-poster" src="${W.sq}" alt="Rokkikraft – Folkrace & Gravel Racing by Andersson Motorsport"></picture></div>
+    <div class="rl-panel">${W.ev ? '<div class="rl-ev"></div>' : ''}<div class="rl-what"><b></b><span></span></div>
       <div class="rl-tip"><span class="rl-kick"></span><p></p></div>
       <div class="rl-bar"><i></i></div><div class="rl-state"></div></div>`;
   const q = s => el.querySelector(s);
   q('.rl-what b').textContent = T(title || 'Laddar'); q('.rl-what span').textContent = sub ? T(sub) : '';
+  if (W.ev) q('.rl-ev').textContent = `${W.ev.ico} ${T(W.ev.name)}`;
   q('.rl-kick').textContent = T('💡 Tips & tricks'); q('.rl-state').textContent = T(state);
   document.body.appendChild(el);
   // följ den synliga delen av skärmen (om sidan är inzoomad eller lite bredare än telefonen hamnar inget utanför)

@@ -15,6 +15,7 @@ import { karriar } from './karriar.js';
 import { pushBoard, trackTop3, pid } from './top.js';
 import { after, render } from '../ui.js';
 import { lockCheat } from '../gate.js';
+import { loadEvent } from '../theme.js';
 import { achieve, achRace } from './prestationer.js';
 
 // ---------- tävlingsdag ----------
@@ -335,6 +336,7 @@ function addXpFaults(cs, F) {
   if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Bilens skick.`;
 }
 export function startRace(o) {
+  if (!o.event) { const e = loadEvent(); if (e) o = { ...o, event: { id: e.id } }; } // eventets dekor syns på alla banor, föremålen bara i eventloppen
   if (!canDraw3D()) { toast('Webbläsaren är för gammal för 3D-grafiken. Uppdatera telefonen eller webbläsaren (iPhone: iOS 15 eller nyare).'); return; }
   const cs = activeCar(), insp = currentInsp(), s = o.playerSpec || (o.specLvl ? specCar(o.specLvl) : insp.spec); // spec-läge: alla kör samma bil
   const numStr = formatCarNum(cs.num, insp.cls);

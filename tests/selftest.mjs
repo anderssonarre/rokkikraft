@@ -258,5 +258,14 @@ console.log('Utkörning, drivlina, straff och sladd');
   cuts.forEach((p, i) => drive(p) ? good() : bad('kilning ' + i + ' över udden flaggas inte'));
   legal.forEach((p, i) => drive(p) ? bad('lagligt körsätt ' + i + ' flaggas som kilning') : good());
   console.log('  ✓ kilning av lisälenkkin över udden (Tammisaari)'); }
+// Event (js/events.js): datum, banor, lacker, affischer och poängräkning
+{ const E = await import('../js/events.js'), fs = await import('fs'), { TRACKS: TR, PAINTS: PA } = await import('../js/data.js'), chk = (c, t) => c ? good() : bad('event: ' + t), ids = new Set(TR.map(t => t.id)), U = (y, m, d) => Date.UTC(y, m - 1, d);
+  for (const [y, m, d] of [[2026, 4, 5], [2027, 3, 28], [2028, 4, 16], [2030, 4, 21], [2038, 4, 25]]) chk(E.easter(y) === U(y, m, d), 'påskdagen ' + y);
+  chk(E.isoWeek(U(2027, 2, 22)) === 8 && E.isoWeek(U(2027, 3, 14)) === 10 && E.isoWeek(U(2027, 1, 1)) === 53, 'veckonummer');
+  for (const e of E.EVENTS) { chk(e.tracks.every(t => ids.has(t)) && Object.values(e.weeks || {}).every(t => ids.has(t)), e.id + ': banorna finns'); chk(PA.some(p => p.id === e.paint && p.ev === e.id && p.lvl === 99), e.id + ': lacken finns');
+    for (const k of ['w', 'p', 't']) chk(fs.existsSync(new URL(`../assets/loading/ev/${e.id}-${k}.jpg`, import.meta.url)), e.id + ': affisch ' + k); }
+  for (let y = 2026; y < 2046; y++) { const seen = new Set(); for (let t = U(y, 1, 1); t <= U(y, 12, 31); t += 864e5) { const o = E.occAt(t); if (o) { seen.add(o.ev.id); const p = E.dayPlan(o, t); if (!ids.has(p.track)) bad('event: dagsplan ' + o.key); } } chk(seen.size === E.EVENTS.length, 'alla event får plats ' + y); }
+  const o = E.occAt(U(2027, 12, 20)), P = E.freshProg(); let r = E.addRace(o, P, { items: 10, gold: 1, pos: 1, finished: true, dmg: 0 }, U(2027, 12, 20)); chk(r.pts === 320 && P.tiers === 1 && P.wins === 1, 'dagens första lopp ger dubbelt'); r = E.addRace(o, P, { items: 10, pos: 2, finished: true }, U(2027, 12, 20)); chk(r.pts === 95, 'andra loppet ger enkelt');
+  console.log('  ✓ event (' + E.EVENTS.length + ' st, datum 2026–2045)'); }
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);

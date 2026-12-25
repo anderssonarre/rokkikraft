@@ -271,6 +271,28 @@ export class DayBoard {
   close() { this.links.forEach(l => l.close()); }
 }
 
+// ---------- event: poängtopplista per event (retained) på rokkikraft/evt1/<event-år>/<id> ----------
+export class EventBoard {
+  constructor(key, onUpdate) {
+    this.key = String(key).replace(/[^0-9a-z-]/g, '').slice(0, 24); this.list = new Map(); this.onUpdate = onUpdate || (() => { });
+    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/evt1/${this.key}/+`, m => this.recv(m), () => this.onUpdate()));
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  recv(m) {
+    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.key !== this.key) return; const pts = Math.round(num(m.pts, 0, 60000)); if (!(pts > 0)) return;
+    const old = this.list.get(m.id); if (old && old.pts > pts) return; if (!old && this.list.size >= MAX_LIST) return;
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), team: clean(m.team || '', 30), pts, items: Math.round(num(m.items, 0, 60000)), wins: Math.round(num(m.wins, 0, 9999)) });
+    clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
+  }
+  publish(e) {
+    e = { ...e, key: this.key }; const bytes = packet(0x31, str(`rokkikraft/evt1/${this.key}/${e.id}`), enc.encode(JSON.stringify(e)));
+    this.recv(e); const go = () => { let n = 0; for (const l of this.links) if (l.open) { l.send(bytes); n++; } return n; };
+    if (!go()) { let n = 0; const iv = setInterval(() => { if (go() || ++n > 20) clearInterval(iv); }, 500); }
+  }
+  sorted() { return [...this.list.values()].sort((a, b) => b.pts - a.pts || b.items - a.items); }
+  close() { this.links.forEach(l => l.close()); }
+}
+
 // ---------- säsongen: poäng per klass för veckans säsong (retained) på rokkikraft/sea1/<säsong>/<id> ----------
 // pts = { klass: poäng }, n = { klass: körda tävlingar }. Högst 14 tävlingar (Super kör både lördag och söndag varje dag) och 30 poäng per tävling räknas.
 const SEASON_CLS = ['vetari', 'kardaani', 'super', 'junior', 'lady', 'senior', 'supersenior'];

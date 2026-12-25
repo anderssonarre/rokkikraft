@@ -15,6 +15,8 @@ import { CODES, MARKS } from './data.js';
 import { startExit, startForm, stepExit, EXIT } from './exit.js';
 import { SPEC_MUSIC } from './music.js';
 import { LiveCast } from './net.js';
+import { EventScene } from './event3d.js';
+import { byEv } from './events.js';
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -749,7 +751,7 @@ export class Race {
 
         <!-- MITTEN: Meddelandebanner + 360° Närhetsradar -->
         <div class="hud-center-wrap">
-          <div class="hud-msg" id="hMsg"></div><div class="intro-box" id="hIntro" hidden></div><div class="form-card" id="hForm" hidden></div>
+          <div class="hud-ev" id="hEv" hidden></div><div class="hud-msg" id="hMsg"></div><div class="intro-box" id="hIntro" hidden></div><div class="form-card" id="hForm" hidden></div>
           <div class="hud-off" id="hOff" hidden></div>
           <div class="photo-ui" id="hPhoto" hidden><div class="ph-row"><button type="button" data-ph="back" title="Bakåt 0,5 s">⏪</button><button type="button" data-ph="fwd" title="Framåt 0,5 s">⏩</button><button type="button" data-ph="zin" title="Närmare">＋</button><button type="button" data-ph="zout" title="Längre bort">－</button>
           <label>Brännvidd<input type="range" id="hPhFov" min="0.25" max="1.4" step="0.01" value="0.8"></label><label>Höjd<input type="range" id="hPhH" min="0.1" max="2.5" step="0.05" value="0.65"></label></div>
@@ -904,6 +906,8 @@ export class Race {
       if (this.R) this.view.buildPits?.(SL.map((_, i) => ({ color: this.cars[i]?.paint, car: !!this.cars[i] }))); }
     // Extrem bilfysik: fjädring och grepp per hjul, turbo, koppling, bromsvärme (alla bilar som simuleras här)
     if (cfg.settings?.xphys !== false && !cfg.replay) for (const c of this.cars) if (!c.remote) xpInit(c);
+    // Event (js/events.js): dekor vid banan och – i eventlopp – föremål att samla
+    if (cfg.event && this.R && byEv(cfg.event.id)) { try { this.evt = new EventScene(this.view, trk, cfg.event.id, { items: !!cfg.event.items && !cfg.replay && !cfg.spectate, laps: cfg.laps }); if (cfg.tod === 'natt') this.evt.night(this.cars); this.evHud(); } catch (e) { console.warn('Event:', e); this.evt = null; } }
     // Bestående hjulspår: samma bana behåller spåren från tidigare lopp (sparas mellan sessioner)
     this.ruts = cfg.settings?.ruts === false ? null : rutsFor(trk); this.rutDep = !cfg.replay; if (this.ruts && this.R) this.view.setRuts(this.ruts);
     // Karosskador som bilen bar med sig från tidigare lopp (sparas tills spelaren riktar plåtarna i garaget)
@@ -933,6 +937,12 @@ export class Race {
   }
 
   // Bilen kameran följer när man tittar på andra (åskådarläge eller i mål/utgått online), annars null
+  // eventföremålen: räknaren i hörnet, ljud och meddelande när man tar ett
+  evHud() { const E = this.evt, el = this.$('hEv'); if (!E?.items || !el) return; el.hidden = false; el.textContent = `${E.ev.item[2]} ${E.got}${E.gold ? ' ⭐' : ''}`; }
+  evTick(dt, eye, at) { const E = this.evt, p = this.player, got = E.tick(this.paused ? 0 : dt, p, Math.floor(Math.max(0, p.prog || 0) / this.trk.n), eye, at);
+    if (got.n || got.gold) { this.evHud(); this.evPling(got.gold); if (got.gold) this.msg(`⭐ <span>${E.ev.gold}</span>! +50 p`, 1.8, 'go'); const el = this.$('hEv'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    if (p.finished && !this.evFin && !this.replay) { this.evFin = 1; E.show(this.order().findIndex(r => r.isPlayer) === 0 ? 9 : 4); } }
+  evPling(gold) { const ac = this.ac, v = (this.cfg.settings?.vol ?? 50) / 100; if (!ac || !v) return; try { (gold ? [784, 988, 1175, 1568] : [988, 1319]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.3); }); } catch (e) { } }
   watched() { if (this.replay) return this.camCar || this.player; return this.spectate ? this.player : this.camCar && (this.player.finished || this.player.retired) ? this.camCar : null; }
   // Tittar man på någon annan: kör en yttre kamera (kupévyn ser ut som om man själv kör) och visa vem man följer
   watchCam() { const w = this.watched(); if (w && (this.spectate || w !== this.player) && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)) this.setCam(2, false); this.watchBar(); }
@@ -1931,7 +1941,7 @@ export class Race {
     if (this.done) return; this.done = true; let rows = this.order(); const p = this.player;
     const pRow = rows.find(r => r.isPlayer);
     if (netOrder && this.net) rows = netOrder.map(o => ({ name: o.name, isPlayer: o.id === this.net.id, flag: o.flag, t: o.time, c: { finished: o.time != null, retired: false, nid: o.id, bestLap: o.best ?? Infinity, jokerLap: o.jokerLap } }));
-    const res = { ghost: this.newGhost || null, mud: this.player.mud || 0,
+    const res = { ev: this.evt?.items ? { items: this.evt.got, gold: this.evt.gold } : null, ghost: this.newGhost || null, mud: this.player.mud || 0,
       order: rows.map((r, i) => { const c = r.c, prev = i > 0 ? rows[i - 1].c : null;
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, est: !c.retired && isFinite(r.t) ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
@@ -2172,6 +2182,7 @@ export class Race {
       eye = [tx + Math.cos(P.yaw) * cp * P.dist, ty + Math.sin(P.pitch) * P.dist, tz + Math.sin(P.yaw) * cp * P.dist];
       eye[1] = Math.max(eye[1], this.trk.heightAt(eye[0], eye[2]) + 0.25); at = [tx, ty, tz]; up = [0, 1, 0]; fov = P.fov; cockpit = null;
     }
+    if (this.evt) this.evTick(dt, eye, at);
     this.view.frame({ eye, at, up, fov, dt, t: this.t, focus: [p.x, pY, p.z], particles: this.pl, dust: this.trk.surf.dust, cockpit, ws: this.state === 'run' || this.state === 'flag' || this.state === 'form' ? this.wsState(p) : null, gauges: { rpm: p.rpm || 0, max: (p.spec?.redline || 7000) + 500, kmh: Math.hypot(p.vx, p.vy) * 3.6, temp: p.temp || 80 } });
   }
 

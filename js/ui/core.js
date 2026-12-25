@@ -41,6 +41,7 @@ export const levelOpen = li => li === 0 || levelPts(li - 1) >= CAREER[li].need;
 export const topLevel = () => { let t = 0; CAREER.forEach((l, i) => { if (levelOpen(i)) t = i; }); return t; };
 export const toast = t => { U.toast = t; };
 export const TOD = [['morgon', '🌅 Morgon'], ['dag', '☀️ Dag'], ['kvall', '🌇 Kväll'], ['skymning', '🌆 Skymning']];
+export const TOD_EV = [...TOD, ['natt', '🌙 Natt']]; // natt finns bara i eventen
 export const WEATHER = [['sol', '☀️ Sol'], ['mulet', '☁️ Mulet'], ['regn', '🌧 Regn'], ['dimma', '🌫 Dimma'], ['sno', '🌨 Snöfall']];
 // Sääntökirja s. 8: "Kilpailunumerot sijoitetaan takasivulaseihin (ovessa olevat numerot eivät ole sallittu)...
 // Kilpailunumerot oltava mustat valkoisella pohjalla tai valkoiset mustalla pohjalla."
