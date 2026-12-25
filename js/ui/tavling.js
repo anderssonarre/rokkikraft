@@ -338,7 +338,7 @@ export function startRace(o) {
   if (!canDraw3D()) { toast('Webbläsaren är för gammal för 3D-grafiken. Uppdatera telefonen eller webbläsaren (iPhone: iOS 15 eller nyare).'); return; }
   const cs = activeCar(), insp = currentInsp(), s = o.playerSpec || (o.specLvl ? specCar(o.specLvl) : insp.spec); // spec-läge: alla kör samma bil
   const numStr = formatCarNum(cs.num, insp.cls);
-  U.view = 'race'; document.body.classList.add('racing'); app().innerHTML = ''; MUSIC.stop();
+  U.view = 'race'; document.body.classList.add('racing'); app().innerHTML = ''; MUSIC.stop(); U.freeShow?.();
   const done = o.onDone;
   // egen bil (inte spec-bil, åskådare eller repris): karosskadorna följer med in i loppet och sparas efteråt
   const own = !o.specLvl && !o.playerSpec && !o.spectate && !o.replay && !o.intro, b0 = own ? bodyOf(cs) : null;

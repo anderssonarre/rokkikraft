@@ -55,6 +55,7 @@ export function after() {
     SR.mount(host, sr ? 'garage' : 'menu'); if (ms) ms.parentElement.classList.add('on3d'); } else if (sr) sr.parentElement.style.display = 'none'; } catch (e) { if (sr) sr.parentElement.style.display = 'none'; } }
 }
 export let SR = null;
+U.freeShow = () => { const s = SR; SR = null; try { s?.dispose(); } catch (e) { } }; // startRace släpper garagets 3D-scen
 // ---------- händelser ----------
 // Knapparnas åtgärder: allmänna här, resten i respektive vy-modul (js/ui/*.js)
 export const ACT = {

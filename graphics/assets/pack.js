@@ -18,14 +18,19 @@ let keyP = null;
 export async function packed(path) {
   const r = await fetch(BASE + 'assets/pak/' + await packName(path) + '.rkp'); if (!r.ok) throw new Error('Modellen saknas: ' + path);
   const b = await r.arrayBuffer(), k = await (keyP ??= sub().importKey('raw', packKey(), { name: 'AES-CTR' }, false, ['decrypt']));
-  return sub().decrypt({ name: 'AES-CTR', counter: new Uint8Array(b, 0, 16), length: 64 }, k, b.slice(16));
+  return sub().decrypt({ name: 'AES-CTR', counter: new Uint8Array(b, 0, 16), length: 64 }, k, new Uint8Array(b, 16));
 }
+// Högst tre modeller hämtas och packas upp samtidigt: alla på en gång gav en minnestopp när ett lopp startade (telefoner stängde sidan)
+let busy = 0; const queue = [];
+const slot = () => busy < 3 ? (busy++, Promise.resolve()) : new Promise(r => queue.push(r));
+const leave = () => { const n = queue.shift(); if (n) n(); else busy--; };
 // GLTFLoader som läser .glb-filer under assets/ ur de skyddade paketen (allt annat laddas som vanligt)
 export function protect(loader) {
   const load = loader.load.bind(loader), root = BASE + 'assets/';
   loader.load = (url, ok, prog, err) => {
     const u = String(url); if (!u.startsWith(root) || !/\.glb$/i.test(u)) return load(url, ok, prog, err);
-    packed(decodeURIComponent(u.slice(root.length))).then(buf => loader.parse(buf, '', ok, err)).catch(e => err ? err(e) : console.error(e));
+    slot().then(() => packed(decodeURIComponent(u.slice(root.length)))).then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
+      .finally(leave).then(ok).catch(e => err ? err(e) : console.error(e));
   };
   return loader;
 }

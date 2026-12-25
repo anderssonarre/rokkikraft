@@ -24,7 +24,16 @@ function counted(l) { const load = l.load.bind(l); l.load = (url, ok, prog, err)
   load(url, g => { out(); ok?.(g); }, prog, e => { out(); err?.(e); }); }; return l; }
 // Bilderna i 3D-filerna laddas som vanliga <img>. three.js använder annars ImageBitmap i Safari 17+, och på iPhone kan de tappa sitt
 // innehåll (minnesbrist, appbyte, nytt lopp): kupén, bussarna och bilarna blev då helt svarta. En <img> avkodas om vid behov.
-function plainImages(parser) { const o = parser.options, l = new (T().TextureLoader)(o.manager); l.setCrossOrigin(o.crossOrigin); l.setRequestHeader(o.requestHeader); parser.textureLoader = l; return { name: 'RK_plain_images' }; }
+function plainImages(parser) { const o = parser.options, l = new (T().TextureLoader)(o.manager), load = l.load.bind(l); l.setCrossOrigin(o.crossOrigin); l.setRequestHeader(o.requestHeader);
+  l.load = (url, ok, prog, err) => load(url, t => { if (isPhone()) shrink(t, 2048); ok?.(t); }, prog, err); parser.textureLoader = l; return { name: 'RK_plain_images' }; }
+// Telefoner och surfplattor: Safari stänger sidan (och laddar om den, så att man hamnar i menyn) när minnet tar slut. En bild på
+// 4096 × 4096 px tar ca 90 MB grafikminne, 2048 × 2048 ca 22 MB – på en telefonskärm syns ingen skillnad.
+let _phone = null;
+export const isPhone = () => _phone ??= typeof navigator !== 'undefined' && (/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+function shrink(t, max) { const im = t.image, k = max / Math.max(im?.width || 0, im?.height || 0); if (!(k < 1)) return;
+  try { const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); if (!g) return; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; } catch (e) { } }
+// Frigör texturernas grafikminne i en scen (de laddas upp igen om de behövs)
+export function freeTextures(root) { root?.traverse(m => { for (const mt of [].concat(m.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'emissiveMap', 'bumpMap']) mt?.[k]?.dispose(); }); }
 function gltfLoader() {
   // modellerna under assets/ läses ur de skyddade paketen (assets/pak, se pack.js); Tripo-modellerna är komprimerade med meshoptimizer
   const make = () => { const l = new (T().GLTFLoader)(); l.setMeshoptDecoder?.(MeshoptDecoder); l.register?.(plainImages); return counted(protect(l)); };
@@ -211,6 +220,9 @@ function tintTexture(tex, dom, paint) {
 
 // full = högdetaljversionen (manifestets "full": 200 000 trianglar och textur i 4096 px ur Tripo-filen) – bara spelarens egen bil. De stora filerna hålls inte kvar i minnet
 // mer än två åt gången (garaget bläddrar igenom bilarna), den äldsta släpps och dess geometri och texturer frigörs.
+// De lätta modellerna: de tolv senast använda sparas, resten släpps (annars växer minnet för varje lopp med nya motståndare).
+const LIGHT = [];
+function keepLight(file) { const i = LIGHT.indexOf(file); if (i >= 0) LIGHT.splice(i, 1); LIGHT.push(file); while (LIGHT.length > 12) cache.delete(LIGHT.shift()); }
 const FULL = [];
 function keepFull(file) { const i = FULL.indexOf(file); if (i >= 0) FULL.splice(i, 1); FULL.push(file);
   while (FULL.length > 2) { const f = FULL.shift(), p = cache.get(f); cache.delete(f);
@@ -220,7 +232,7 @@ async function sourceFor(modelId, full = false) {
   if (c?.buf) { const key = 'custom:' + modelId; if (!cache.has(key)) cache.set(key, parseGlb(c.buf)); const opt = { rot: c.rot || 0, flip: !!c.flip, paint: c.paint !== false, paintMat: c.paintMat || '' }, sc = await cache.get(key); prepModel(sc, opt); return { scene: sc, opt }; }
   const man = await manifest(), def = man.cars?.[modelId]; if (!def) return null; const file = full ? def.full : def.file; if (!file) return null;
   if (!cache.has(file)) { const p = gltfLoader().then(l => new Promise((res, rej) => l.load(BASE + 'assets/models/' + file, g => res(g.scene), undefined, rej))); cache.set(file, p); p.catch(() => cache.delete(file)); }
-  if (full) keepFull(file);
+  if (full) keepFull(file); else keepLight(file);
   const opt = { rot: def.rotY ? Math.round(def.rotY / (Math.PI / 2)) : 0, flip: !!def.flip, paint: def.paint !== false, paintMat: def.paintMat || '', scale: def.scale, offset: def.offset, wheels: def.wheels, keepWheels: !!def.keepWheels, lift: def.lift || 0, livery: !!def.livery };
   const sc = await cache.get(file); prepModel(sc, opt); return { scene: sc, opt };
 }
@@ -320,7 +332,7 @@ async function applyVehicleModelNow(G, modelId, paint, opt) {
   const light = G.userData.glb; if (!(await applyOne(G, modelId, paint, true)) || G.userData.glb === light) return ok;
   const U = G.userData; U.full = true; if (U.numG) U.numG.visible = true; // applyOne döljer allt annat i karossgruppen
   if (light) { if (opt.shadowProxy) { light.visible = true; light.traverse(m => { m.layers.set(1); if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; } }); U.glb.traverse(m => { if (m.isMesh) m.castShadow = false; }); U.shadowProxy = light; }
-    else light.parent?.remove(light); }
+    else { light.parent?.remove(light); freeTextures(light); } }
   return true;
 }
 async function applyOne(G, modelId, paint, full) {

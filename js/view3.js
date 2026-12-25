@@ -6,7 +6,7 @@ import { Glare, Windshield, windify, gust, SUN_Y, WIND_U } from './weatherfx.js'
 import { hash, mulberry } from './gl.js';
 import { buildGloves, buildForearm, poseArms, trimDriverArms, ELBOW_GLB, ELBOW_SIMPLE } from './gloves.js';
 import * as GFX from './gfx.js';
-import { applyVehicleModel, applyLook, lookMaterial, ownLook, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
+import { applyVehicleModel, freeTextures, applyLook, lookMaterial, ownLook, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
 import { patchShaders, leafLight, carContactTexture, SunBlob, treeSpots, studioEnvironment } from './ljus.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
@@ -1836,7 +1836,8 @@ export class View3 {
     const U = B.mat.uniforms; U.maxR.value = (this.blurLvl >= 2 ? 6.5 : 3.6) * Math.max(0.6, h / 900); U.pInv.value.copy(cam.projectionMatrixInverse); U.vInv.value.copy(cam.matrixWorld);
     R.setRenderTarget(B.rt); R.clear(); R.render(this.scene, cam); R.setRenderTarget(null); R.render(B.qs, B.qc);
   }
-  dispose() { try { if (this.bl) { this.bl.rt.dispose(); this.bl.mat.dispose(); } this.r.dispose(); this.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } catch (e) { } }
+  dispose() { try { if (this.bl) { this.bl.rt.dispose(); this.bl.mat.dispose(); } for (const s of [this.scene, this.cock]) if (s) { s.traverse(o => { if (o.geometry) o.geometry.dispose(); }); freeTextures(s); }
+      this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.width = this.r.domElement.height = 1; } catch (e) { } } // grafikminnet släpps direkt, inte först när webbläsaren städar
 }
 
 // ---------- Garage-showroom: vald bil roterar på en lysande plattform ----------
@@ -1871,16 +1872,16 @@ export class Showroom {
     const ground = this.ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.ShadowMaterial({ opacity: 0.42 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.002; ground.receiveShadow = true; ground.visible = false; S.add(ground);
     this.drv = new THREE.Group(); this.drv.visible = false; S.add(this.drv);
     this.fill = new THREE.DirectionalLight(0xfff1dc, 0.75 * LJUS); this.fill.position.set(6, 2.2, 5); this.fill.visible = false; S.add(this.fill); // fyllnadsljus framifrån (huvudmenyn)
-    const ds = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), this.shadow.material); ds.rotation.x = -Math.PI / 2; ds.position.y = 0.005; this.drv.add(ds);
+    const ds = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.7), this.shadow.material); ds.rotation.x = -Math.PI / 2; ds.position.y = 0.005; ds.visible = false; this.drvSh = ds; this.drv.add(ds); // chaufförens skugga syns bara om det finns en chaufför
     this.mode = 'garage'; this.loop = this.loop.bind(this);
   }
   // Chauffören (stående, armarna i kors) laddas först när huvudmenyn visas
   loadDriver() {
-    if (this.drvP) return; this.drvP = driverStandScene().then(sc => { if (!sc) return; const d = sc.clone(true); d.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.drv.add(d); this.drvM = d; }).catch(() => { });
+    if (this.drvP) return; this.drvP = driverStandScene().then(sc => { if (!sc) return; const d = sc.clone(true); d.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); this.drv.add(d); this.drvM = d; this.drvSh.visible = true; }).catch(() => { });
   }
   setCar(o) {
     if (!this.ok) return; const k = JSON.stringify(o); if (k === this.key) return; this.key = k;
-    if (this.car) { this.turn.remove(this.car); this.car.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+    this.dropCar();
     const holder = { scene: { add() { } }, cars: [] };
     const G = View3.prototype.addCar.call(holder, o.body, o.paint, { model: o.model, num: o.num, bw: o.bw, bars: o.bars, mirrors: o.mirrors, glb: false }); G.userData.bodyBase = 0;
     // karosskador från senaste loppen syns tills spelaren riktar plåtarna i garaget
@@ -1891,6 +1892,10 @@ export class Showroom {
     dent();
     this.car = G; this.turn.add(G); const st = G.userData.style || { L: 4.3, W: 1.68 }; this.shadow.scale.set(st.L * 1.25, st.W * 1.5, 1);
   }
+  dropCar() { const c = this.car; if (!c) return; this.car = null; c.userData.disposed = true; this.turn.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); }); freeTextures(c); }
+  // Garagets 3D-scen tar lika mycket grafikminne som ett helt lopp: den släpps när ett lopp startar och byggs upp igen i menyn
+  dispose() { if (!this.ok || this.dead) return; this.dead = true; this.ok = false;
+    try { this.dropCar(); this.scene.traverse(m => { if (m.geometry) m.geometry.dispose(); }); freeTextures(this.scene); this.scene.environment?.dispose(); this.canvas.remove(); this.r.dispose(); this.r.forceContextLoss(); this.canvas.width = this.canvas.height = 1; } catch (e) { } }
   // mode 'garage': snurrande plattform · 'menu': bilen står still snett framifrån med chauffören framför
   mount(el, mode = 'garage') {
     if (!this.ok || !el) return; el.appendChild(this.canvas); this.host = el; this.mode = mode; const menu = mode === 'menu';
@@ -1898,7 +1903,7 @@ export class Showroom {
     if (!this.running) { this.running = true; patchShaders(null); this.t0 = performance.now(); requestAnimationFrame(this.loop); }
   }
   loop(now) {
-    if (!this.canvas.isConnected) { this.running = false; return; }
+    if (this.dead || !this.canvas.isConnected) { this.running = false; return; }
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (w && h && (w !== this.w || h !== this.h)) { this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
     const t = (now - this.t0) / 1000;
