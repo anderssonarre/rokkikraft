@@ -267,5 +267,12 @@ console.log('Utkörning, drivlina, straff och sladd');
   for (let y = 2026; y < 2046; y++) { const seen = new Set(); for (let t = U(y, 1, 1); t <= U(y, 12, 31); t += 864e5) { const o = E.occAt(t); if (o) { seen.add(o.ev.id); const p = E.dayPlan(o, t); if (!ids.has(p.track)) bad('event: dagsplan ' + o.key); } } chk(seen.size === E.EVENTS.length, 'alla event får plats ' + y); }
   const o = E.occAt(U(2027, 12, 20)), P = E.freshProg(); let r = E.addRace(o, P, { items: 10, gold: 1, pos: 1, finished: true, dmg: 0 }, U(2027, 12, 20)); chk(r.pts === 320 && P.tiers === 1 && P.wins === 1, 'dagens första lopp ger dubbelt'); r = E.addRace(o, P, { items: 10, pos: 2, finished: true }, U(2027, 12, 20)); chk(r.pts === 95, 'andra loppet ger enkelt');
   console.log('  ✓ event (' + E.EVENTS.length + ' st, datum 2026–2045)'); }
+// Menyknapparna: varje åtgärd får bara finnas i en modul (ui.js slår ihop alla – en dubblett skriver tyst över den andra), och varje knapp ska ha en åtgärd
+{ const fs = await import('fs'), dir = new URL('../js/ui/', import.meta.url), own = {}, used = new Set();
+  for (const f of [...fs.readdirSync(dir).map(x => 'ui/' + x), 'ui.js', 'net.js', 'race.js', 'loading.js']) { const s = fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'); for (const m of s.matchAll(/data-act="([\w-]+)"/g)) used.add(m[1]);
+    const i = s.search(/export const ACT(_\w+)? = \{/); if (i < 0) continue; const e = s.indexOf('\n};', i), b = s.slice(i, e < 0 ? undefined : e); for (const m of b.matchAll(/(?:^\s{1,3}|[,}] )(?:async )?(?:'([\w-]+)'|([a-z]\w*))\([\w, ]*\) \{/gm)) { const k = m[1] || m[2]; if (!/^(if|for|while|switch|catch)$/.test(k)) (own[k] ||= new Set()).add(f); } }
+  for (const [k, v] of Object.entries(own)) v.size > 1 ? bad(`knappåtgärden ${k} finns i flera moduler: ${[...v]}`) : good();
+  for (const k of used) own[k] ? good() : bad('knappen ' + k + ' saknar åtgärd');
+  console.log('  ✓ menyknappar (' + used.size + ' knappar, ' + Object.keys(own).length + ' åtgärder)'); }
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);
