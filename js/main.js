@@ -1,6 +1,7 @@
 import { initUI } from './ui.js';
 import { initI18n } from './i18n.js';
 import { initGate } from './gate.js';
+import './zoom.js'; // ingen zoom av misstag med touchknapparna
 // Webbappen: Android/Chrome erbjuder installation – frågan sparas så att knappen under Inställningar kan visa den
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__rkInstall = e; document.dispatchEvent(new Event('rk-install')); });
 window.addEventListener('appinstalled', () => { window.__rkInstall = null; window.__rkInstalled = true; document.dispatchEvent(new Event('rk-install')); });

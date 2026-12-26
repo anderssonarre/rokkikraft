@@ -677,3 +677,7 @@ body[data-ev] .hero { background: linear-gradient(120deg, var(--ev-b) 0%, #14181
 @media (max-width: 600px) { .brand + .songdd, .brand ~ .songdd { width: 46px; } .brand ~ .songdd .songbtn span, .brand ~ .songdd .songbtn i { display: none; } .brand ~ .songdd .songbtn { justify-content: center; } .brand ~ .songdd .songlist { left: auto; right: 0; width: 190px; border-top: 1px solid var(--hi); border-radius: 14px; margin-top: 6px; } .wallet b { overflow: visible; flex: none; } .songbtn { min-height: 30px; } }
 @media (max-width: 380px) { .mode-sw button { padding-left: 8px !important; padding-right: 8px !important; font-size: .68rem !important; } }
 .sl + .sl { margin-top: 10px; } .btn[hidden] { display: none !important; }
+/* ingen zoom av misstag: dubbeltryck zoomar inte i menyerna, och i loppet är alla pekgester spelets egna */
+html { touch-action: manipulation; } button, a, label, summary, select { touch-action: manipulation; }
+.race, .race *:not(input) { touch-action: none; -webkit-touch-callout: none; } .race button { -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) { select, textarea, textarea.savecode, input.num, input.txt { font-size: 16px !important; } } /* mindre text får iPhone att zooma in när man trycker i fältet */

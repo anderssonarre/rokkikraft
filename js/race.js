@@ -2192,7 +2192,7 @@ export class Race {
     { const el = $('hOff'), on = p.offRoad && p.offT > 0.05 && this.state === 'run' && !p.finished; el.hidden = !on; if (on) { const n = Math.max(1, Math.ceil(3 - p.offT)); if (el.dataset.n !== String(n)) { el.dataset.n = n; el.innerHTML = `${n}<small>utanför vägen</small>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } } else el.dataset.n = ''; }
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) $('hMsg').className = 'hud-msg'; }
     { const fc = $('hForm'); if (fc && !fc.hidden) { if (this.state === 'form') { if ((this.cardR = (this.cardR || 0) + dt) > 0.6) { this.cardR = 0; this.formCard(this.cfg); } }
-      else { this.cardT -= dt; fc.classList.toggle('out', this.cardT < 0.6); if (this.cardT <= 0) fc.hidden = true; } }
+      else { this.cardT -= dt; if (this.state === 'run' || this.gridT > this.goAt - 1.3) this.cardT = Math.min(this.cardT, 0.59 - dt); /* styrknapparna ska fram före startljuset */ fc.classList.toggle('out', this.cardT < 0.6); if (this.cardT <= 0) fc.hidden = true; } }
       if (fc) fc.closest('.race').classList.toggle('fcard', !fc.hidden && !fc.classList.contains('out')); }
     this.hudT -= dt; if (this.hudT > 0) return; this.hudT = 0.07; this.yellowHud();
 
