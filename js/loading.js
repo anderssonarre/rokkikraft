@@ -32,7 +32,7 @@ export const TIPS = [
   { k: 'Stäng av automatväxlingen och växla själv med E och Q – då håller du varvtalet uppe genom kurvorna.', t: null },
   'Utan ABS låser hjulen vid full broms och bilen går rakt fram. Bromsa innan kurvan, inte i den.',
   { k: 'Vindrutetorkarna slår du på med V när det regnar eller dammar.', t: 'Vindrutetorkarna slår du på med torkarknappen uppe på skärmen när det regnar eller dammar.' },
-  { k: 'Tryck T för telemetri: varvtal, gaspådrag och vad motorn gör just nu.', t: 'Tryck på TELEMETRI uppe på skärmen för att se varvtal, gaspådrag och vad motorn gör just nu.' },
+  { k: 'Tryck T för telemetri: varvtal, gaspådrag och vad motorn gör just nu.', t: 'Tryck på 📊 uppe på skärmen för att se varvtal, gaspådrag och vad motorn gör just nu.' },
   'Med framhjulsdrift tävlar bilen i Vetari, med bakhjulsdrift i Kardaani. Välj drivning under Marknad → Trimdelar.',
   'Fyrhjulsdrift är bara tillåten i Super. Kitet ligger kvar i förrådet om du byter tillbaka.',
   'I säsongen körs lördagsklasserna kl. 12–18 och söndagsklasserna kl. 18–24 varje dag. Super körs i båda passen.',

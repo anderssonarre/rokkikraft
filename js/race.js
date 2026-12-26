@@ -674,7 +674,6 @@ export class Race {
 
     host.innerHTML = `<div class="race"><canvas class="race-cv"></canvas>
       <div class="hud gopro-clean" id="hHudRoot">
-        <div id="hYellow" hidden style="position:absolute;top:74px;left:50%;transform:translateX(-50%);background:#facc15;color:#111;font-weight:800;padding:6px 16px;border-radius:6px;z-index:6;text-align:center;font-size:.86rem;line-height:1.25;box-shadow:0 2px 12px rgba(0,0,0,.45);pointer-events:none"></div>
         <!-- ÖVRE RADEN: Leaderboard + Bränsle/Skada/Lisälenkki + 5 Startljus + Underlag/Minimap/Tider -->
         <div class="hud-row-top">
           <div class="hud-col-l">
@@ -707,13 +706,13 @@ export class Race {
 
           <!-- MITTEN TOPP: 5 Startljus + Snabbknappar -->
           <div class="hud-col-c">
-            <div class="hud-lights" id="hLights">${'<i></i>'.repeat(5)}</div>
             <div class="hud-card hud-top-btns">
-              <button class="hud-mini-btn on" id="hCamBtn" title="Byt kamera (C)">🎥 FÖRSTAPERSON [C]</button>
-              <button class="hud-mini-btn" id="hTeleBtn" title="Visa/dölj telemetri (T)">📊 TELEMETRI [T]</button>
-              <button class="hud-mini-btn" id="hWipeBtn" title="Vindrutetorkare: av / intervall / normal / snabb (V)">🌧 TORKARE AV [V]</button>
-              <button class="hud-mini-btn" id="hPause">☰ PAUS [P]</button>
+              <button class="hud-mini-btn on" id="hCamBtn" title="Byt kamera (C)"><i>🎥</i><span>FÖRSTAPERSON</span><kbd>[C]</kbd></button>
+              <button class="hud-mini-btn" id="hTeleBtn" title="Visa/dölj telemetri (T)"><i>📊</i><span>TELEMETRI</span><kbd>[T]</kbd></button>
+              <button class="hud-mini-btn" id="hWipeBtn" title="Vindrutetorkare: av / intervall / normal / snabb (V)"><i>🌧</i><span>TORKARE AV</span><kbd>[V]</kbd></button>
+              <button class="hud-mini-btn" id="hPause" title="Paus"><i>☰</i><span>PAUS</span><kbd>[P]</kbd></button>
             </div>
+            <div class="hud-stack"><div class="hud-ev" id="hEv" hidden></div><div class="hud-lights" id="hLights">${'<i></i>'.repeat(5)}</div><div class="hud-yellow" id="hYellow" hidden></div><div class="hud-off" id="hOff" hidden></div><div class="intro-box" id="hIntro" hidden></div><div class="hud-msg" id="hMsg"></div></div>
           </div>
 
           <!-- HÖGER TOPP: Underlag + Minimap & Tider -->
@@ -736,6 +735,25 @@ export class Race {
 
             <div class="hud-mapcol">
               <div class="hud-card" style="padding:6px"><canvas id="hMap" width="175" height="108"></canvas></div>
+              <div class="hud-card hud-spd">
+                <div class="hud-dash-top">
+                  <div class="hud-gear" id="hGear">1</div>
+                  <div style="flex:1">
+                    <div class="hud-leds" id="hLeds">${'<i></i>'.repeat(15)}</div>
+                    <div style="display:flex;justify-content:space-between;font-size:.6rem;color:#cbd5e1">
+                      <span><b id="hRpmT">900</b> rpm</span>
+                      <span id="hTempTxt">82 °C</span>
+                    </div>
+                  </div>
+                  <div class="hud-speed"><b id="hSpd">0</b><span>km/h</span></div>
+                </div>
+                <div class="hud-badges">
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).abs ? 'on' : ''}">ABS</span>
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).tc ? 'on' : ''}">TC</span>
+                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).auto ? 'on' : ''}">AUTO</span>
+                  <span class="hud-badge ${this.useJoker ? 'warn' : 'on'}" id="hJoker">${this.useJoker ? 'LISÄLENKKI' : 'EI LISÄL.'}</span>
+                </div>
+              </div>
               <div class="hud-card hud-timecard">
                 <div class="hud-time-row"><span>TID</span><b class="big" id="hTime">0:00,000</b></div>
                 <div class="hud-time-row"><span>DELTA</span><span id="hDelta">–</span></div>
@@ -751,8 +769,7 @@ export class Race {
 
         <!-- MITTEN: Meddelandebanner + 360° Närhetsradar -->
         <div class="hud-center-wrap">
-          <div class="hud-ev" id="hEv" hidden></div><div class="hud-msg" id="hMsg"></div><div class="intro-box" id="hIntro" hidden></div><div class="form-card" id="hForm" hidden></div>
-          <div class="hud-off" id="hOff" hidden></div>
+          <div class="form-card" id="hForm" hidden></div>
           <div class="photo-ui" id="hPhoto" hidden><div class="ph-row"><button type="button" data-ph="back" title="Bakåt 0,5 s">⏪</button><button type="button" data-ph="fwd" title="Framåt 0,5 s">⏩</button><button type="button" data-ph="zin" title="Närmare">＋</button><button type="button" data-ph="zout" title="Längre bort">－</button>
           <label>Brännvidd<input type="range" id="hPhFov" min="0.25" max="1.4" step="0.01" value="0.8"></label><label>Höjd<input type="range" id="hPhH" min="0.1" max="2.5" step="0.05" value="0.65"></label></div>
           <div class="ph-row"><button type="button" class="ph-snap" data-ph="snap">📸 Spara bild</button><button type="button" data-ph="hide">🙈 Dölj knappar</button><button type="button" data-ph="close">✕ Stäng fotoläget</button></div>
@@ -812,28 +829,8 @@ export class Race {
               </div>
             </div>
 
-            <!-- HÖGER BOTTEN: Växel, 15 LED RPM, Hastighet & G-kraft/Däcktemp -->
+            <!-- HÖGER BOTTEN: G-kraft/Däcktemp (växel, varv och fart sitter under kartan) -->
             <div class="hud-right-bot">
-              <div class="hud-card">
-                <div class="hud-dash-top">
-                  <div class="hud-gear" id="hGear">1</div>
-                  <div style="flex:1">
-                    <div class="hud-leds" id="hLeds">${'<i></i>'.repeat(15)}</div>
-                    <div style="display:flex;justify-content:space-between;font-size:.6rem;color:#cbd5e1">
-                      <span><b id="hRpmT">900</b> rpm</span>
-                      <span id="hTempTxt">82 °C</span>
-                    </div>
-                  </div>
-                  <div class="hud-speed"><b id="hSpd">0</b><span>km/h</span></div>
-                </div>
-                <div class="hud-badges">
-                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).abs ? 'on' : ''}">ABS</span>
-                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).tc ? 'on' : ''}">TC</span>
-                  <span class="hud-badge ${(cfg.player.aids || AIDS_AI).auto ? 'on' : ''}">AUTO</span>
-                  <span class="hud-badge ${this.useJoker ? 'warn' : 'on'}" id="hJoker">${this.useJoker ? 'LISÄLENKKI' : 'EI LISÄL.'}</span>
-                </div>
-              </div>
-
               <div class="hud-card hud-gcard">
                 <div style="display:flex;flex-direction:column;align-items:center">
                   <canvas id="hGforce" width="58" height="58"></canvas>
@@ -922,8 +919,10 @@ export class Race {
     this.parts = new Float32Array(260 * 54); this.pl = [];
     this.buildMap(); this.bind(); this.resize();
     this.setCam(cfg.settings?.camera ?? DEFAULT_CAM, false);
-    const touchMode = cfg.settings?.touch || 'auto'; const showTouch = touchMode === 'on' || (touchMode === 'auto' && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
+    const touchMode = cfg.settings?.touch || 'auto'; const canTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0, showTouch = touchMode === 'on' || (touchMode === 'auto' && canTouch && matchMedia('(pointer: coarse)').matches);
     this.$('hTouch').style.display = showTouch && !cfg.spectate && !cfg.replay ? '' : 'none'; if (showTouch || cfg.spectate) this.$('hKeys').style.display = 'none'; // åskådare och repris: ingen körstyrning
+    const raceEl = host.querySelector('.race'); raceEl.classList.toggle('tch', showTouch && !cfg.spectate && !cfg.replay);
+    if (touchMode === 'auto' && canTouch && !showTouch && !cfg.spectate && !cfg.replay) raceEl.addEventListener('touchstart', () => { this.$('hTouch').style.display = ''; raceEl.classList.add('tch'); }, { once: true, passive: true }); // dator med pekskärm: knapparna kommer först när man rör skärmen
     this.wet = cfg.weather === 'regn'; for (const c of this.cars) c.mud = c.isPlayer ? (cfg.mud0 || 0) : Math.random() * 0.12;
     if (cfg.mode === 'time') { this.$('hLbCard').style.display = 'none'; if (cfg.ghost?.f?.length) { this.ghost = cfg.ghost; this.msg(`👻 Spöket kör ditt bästa varv: ${fmtTime(cfg.ghost.t)}`, 3); } }
     this.audioInit();
@@ -998,12 +997,13 @@ export class Race {
   watchBar() { const w = this.watched(), el = this.$('hWatch'); if (!el) return; el.hidden = !w || this.done; if (w) this.$('hWName').textContent = w.name + (w === this.player && !this.spectate ? ' (du)' : '') + (w.ai?.style && !w.isPlayer && !w.remote ? ' · ' + w.ai.style.name : ''); }
   cycleCam() {
     this.setCam((this.cam + 1) % CAM_NAMES.length);
+    if (this.msgT <= 0 && getComputedStyle(this.$('hCamBtn').children[1]).display === 'none') this.msg(CAM_NAMES[this.cam], 1); // smal skärm: knappen visar bara ikonen
   }
 
   setCam(mode, persist = true) {
     this.cam = Number.isInteger(mode) && mode >= 0 && mode < CAM_NAMES.length ? mode : DEFAULT_CAM;
     const btn = this.$('hCamBtn');
-    if (btn) btn.textContent = `🎥 ${CAM_NAMES[this.cam]} [C]`;
+    if (btn) btn.children[1].textContent = CAM_NAMES[this.cam];
     const wc = this.$('hWheelCluster');
     if (wc) wc.style.display = this.cam === 1 ? '' : 'none';
     if (persist) this.cfg.onCameraChange?.(this.cam);
@@ -1162,7 +1162,7 @@ export class Race {
 
   // vindrutetorkare: av → intervall → normal → snabb → av
   cycleWiper() { this.wiper = ((this.wiper || 0) + 1) % 4; const W = this.view?.wsfx; if (W) W.setMode(this.wiper);
-    const names = ['AV', 'INTERVALL', 'NORMAL', 'SNABB'], b = this.$('hWipeBtn'); if (b) { b.textContent = `🌧 TORKARE ${names[this.wiper]} [V]`; b.classList.toggle('on', this.wiper > 0); }
+    const names = ['AV', 'INTERVALL', 'NORMAL', 'SNABB'], b = this.$('hWipeBtn'); if (b) { b.children[1].textContent = 'TORKARE ' + names[this.wiper]; b.classList.toggle('on', this.wiper > 0); }
     this.msg('Vindrutetorkare: ' + names[this.wiper].toLowerCase(), 1.2); }
   // vad som hamnar på vindrutan: regn, fukt (lera), damm från grus och hur tätt bilen ligger bakom någon
   wsState(p) { const wx = this.view?.weather || 'sol', w = this.trk.winter, v = Math.hypot(p.vx, p.vy), st = this.trk.surfTypeOf ? this.trk.surfTypeOf(p) : this.trk.surface;
@@ -2191,7 +2191,8 @@ export class Race {
     { const el = $('hOff'), on = p.offRoad && p.offT > 0.05 && this.state === 'run' && !p.finished; el.hidden = !on; if (on) { const n = Math.max(1, Math.ceil(3 - p.offT)); if (el.dataset.n !== String(n)) { el.dataset.n = n; el.innerHTML = `${n}<small>utanför vägen</small>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } } else el.dataset.n = ''; }
     if (this.msgT > 0) { this.msgT -= dt; if (this.msgT <= 0) $('hMsg').className = 'hud-msg'; }
     { const fc = $('hForm'); if (fc && !fc.hidden) { if (this.state === 'form') { if ((this.cardR = (this.cardR || 0) + dt) > 0.6) { this.cardR = 0; this.formCard(this.cfg); } }
-      else { this.cardT -= dt; fc.classList.toggle('out', this.cardT < 0.6); if (this.cardT <= 0) fc.hidden = true; } } }
+      else { this.cardT -= dt; fc.classList.toggle('out', this.cardT < 0.6); if (this.cardT <= 0) fc.hidden = true; } }
+      if (fc) fc.closest('.race').classList.toggle('fcard', !fc.hidden && !fc.classList.contains('out')); }
     this.hudT -= dt; if (this.hudT > 0) return; this.hudT = 0.07; this.yellowHud();
 
     // 1. 5 Startljus
@@ -2247,7 +2248,7 @@ export class Race {
         const gapS = i === 0 ? 'ledare' : '+' + fmt(Math.max(0, (leaderProg - c.prog) * this.trk.ds / vRef), 1);
         const jTag = this.useJoker && c.jokerDone && !c.coneDown ? ' <b style="color:#34d399">L</b>' : '';
         const sTag = c.sanction ? ` <b style="color:#fb7185">${c.sanction}</b>` : '';
-        return `<div class="${c.isPlayer ? 'me' : ''}"><span class="lb-l"><em class="num">${i + 1}</em><i class="dot" style="background:${col}"></i>${escH(String(c.name).split(' ')[0])}${jTag}${sTag}${c.lost ? ' <b style="color:#fbbf24" title="Tappad anslutning">📶</b>' : ''}</span><span>${c.lost ? 'väntar' : gapS}</span></div>`;
+        return `<div class="${c.isPlayer ? 'me ' : ''}${i === 0 || Math.abs(i + 1 - myPos) < 2 ? 'nr' : ''}"><span class="lb-l"><em class="num">${i + 1}</em><i class="dot" style="background:${col}"></i>${escH(String(c.name).split(' ')[0])}${jTag}${sTag}${c.lost ? ' <b style="color:#fbbf24" title="Tappad anslutning">📶</b>' : ''}</span><span>${c.lost ? 'väntar' : gapS}</span></div>`;
       }).join('');
       if (myPos > 1) {
         const ahead = live[myPos - 2];
