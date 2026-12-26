@@ -30,7 +30,7 @@ export const AI_STYLES = [
 ];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-export const fmtTime = t => { if (!isFinite(t)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); };
+export const fmtTime = t => { if (!isFinite(t)) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2).replace('.', ','); };
 const fmtTime3 = t => { if (!isFinite(t)) return '--:--,---'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3).replace('.', ','); };
 
 export function makeCar(def, trk, slot, isPlayer, gridRows = 2, totalCars = 6) {
@@ -857,7 +857,7 @@ export class Race {
 
         <div class="touch" id="hTouch"><div class="t-l"><button data-k="left">◀</button><button data-k="right">▶</button></div>
           <div class="t-r"><button data-k="hb" class="t-s">HAND</button><button data-k="brk" class="t-b">BROMS</button><button data-k="gas" class="t-g">GAS</button></div></div>
-        <div class="pause" id="hPauseBox" hidden><div><h2>Paus</h2><button class="btn" id="hResume">Fortsätt</button><button class="btn ghost" id="hQuit">Bryt heatet (K – stanna vid STOP)</button></div></div>
+        <div class="pause" id="hPauseBox" hidden><div><h2>Paus</h2><button class="btn" id="hResume">Fortsätt</button><button class="btn ghost" id="hRestart" ${cfg.onRestart && !cfg.replay ? '' : 'hidden'}>↻ Börja om</button><button class="btn ghost" id="hQuit">Bryt heatet (K – stanna vid STOP)</button></div></div>
       </div></div>`;
 
     this.$ = id => host.querySelector('#' + id);
@@ -1032,9 +1032,10 @@ export class Race {
     if (this.$('hWipeBtn')) this.$('hWipeBtn').onclick = () => this.cycleWiper();
     this.$('hPause').onclick = () => this.togglePause();
     this.$('hResume').onclick = () => this.togglePause();
+    this.$('hRestart').onclick = () => { if (this.done || !this.cfg.onRestart) return; this.done = true; this.destroy(); this.cfg.onRestart(); }; // träningsheat och tidskörning: samma lopp från början, inget resultat
     this.$('hWPrev').onclick = () => this.shift(-1); this.$('hWNext').onclick = () => this.shift(1);
     if (this.spectate) this.bindFly();
-    if (this.spectate || this.replay) { const x = this.$('hWExit'); x.hidden = false; x.onclick = () => this.leaveWatch(); this.$('hQuit').textContent = this.replay ? 'Avsluta repris' : 'Lämna åskådarläget'; }
+    if (this.spectate || this.cfg.replay) { const x = this.$('hWExit'); x.hidden = false; x.onclick = () => this.leaveWatch(); this.$('hQuit').textContent = this.cfg.replay ? 'Avsluta repris' : 'Lämna åskådarläget'; }
     this.bindPhoto(); this.bindOrbit();
     this.$('hQuit').onclick = () => {
       if (this.replay || this.spectate) return this.leaveWatch(); // repris och åskådare: bara tillbaka, inget resultat

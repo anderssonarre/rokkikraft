@@ -3,7 +3,7 @@
 // Canvasen ritas om av after() i ui.js: <canvas data-trkmap="banans id">.
 import { getTrack } from '../track.js';
 
-export const trackMapLegend = () => `<div class="legend" style="margin-top:6px"><i style="background:#d9b88c"></i>Grus (sora)<i style="background:#7d8b99"></i>Asfalt (kestopäällyste)<i style="background:#ff3b2f"></i>Lisälenkki</div>`;
+export const trackMapLegend = () => `<div class="legend" style="margin-top:6px"><span><i style="background:#d9b88c"></i>Grus (sora)</span><span><i style="background:#7d8b99"></i>Asfalt (kestopäällyste)</span><span><i style="background:#ff3b2f"></i>Lisälenkki</span></div>`;
 export const trackMapCanvas = (trackId, cls = '') => `<canvas class="trkmap ${cls}" width="380" height="300" data-trkmap="${trackId}" role="img" aria-label="Karta"></canvas>`;
 
 export function drawTrackMap(cv, trackId) {

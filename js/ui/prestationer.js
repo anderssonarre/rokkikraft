@@ -43,7 +43,7 @@ export function checkAch() { for (const a of ACH) if (a[5] && !hasAch(a[0])) { c
 // Efter varje lopp (anropas från countRace)
 export function achRace(res) {
   if (!res) return;
-  if (res.pos === 1 && res.finished && !res.flag && (res.dmg || 0) < 5) achieve('clean');
+  if (res.pos === 1 && res.order?.length !== 1 && res.finished && !res.flag && (res.dmg || 0) < 5) achieve('clean');
   const me = res.order?.find(o => o.isPlayer); if (me?.jokerLap && res.finished && !res.flag) { S.jokers = (S.jokers || 0) + 1; save(); }
   checkAch();
 }

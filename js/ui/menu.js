@@ -26,8 +26,8 @@ export function menu() {
       <p>Bygg enligt officiella reglementet (kaaret med två dörrsträvor, Nascar-verkko, keulan vahvistus innanför rambenen, max 110 dB), välj klass och kör på bl.a. Tammisaari (Grabbskogin Rata) och Rantasalmi (RUA).</p>
       <div class="pills"><div><span>Aktiv bil & klass</span><b>${car.name}</b><small>#${numStr} · ${insp.rules.name} (${insp.ok ? '✓ Katsastettu' : '⚠ Ej godkänd'})</small></div>
         <div><span>Effekt</span><b>${fmt(k.hp)} hk</b><small>${fmt(k.peakP.P, 1)} kW @ ${fmt(k.peakP.rpm)}</small></div>
-        <div><span>Moment · Ljud</span><b>${fmt(k.peakT.T)} Nm</b><small>${k.db4500} dB @ 4500 rpm (max 110)</small></div>
-        <div class="${k.kgHp < 5 ? 'good' : k.kgHp > 7 ? 'bad' : ''}"><span>Vikt/effekt</span><b>${fmt(k.kgHp, 1)} kg/hk</b><small>${fmt(s.mass)} kg (reg. ${s.regMass} kg)</small></div></div>
+        <div><span>Moment · Ljud</span><b>${fmt(k.peakT.T)} Nm</b><small>${k.db4500} dB @ 4 500 rpm (max 110)</small></div>
+        <div class="${k.kgHp < 5 ? 'good' : k.kgHp > 7 ? 'bad' : ''}"><span>Vikt/effekt</span><b>${fmt(k.kgHp, 1)} kg/hk</b><small>${fmt(s.mass)} kg (reg. ${fmt(s.regMass)} kg)</small></div></div>
       <div class="row langs" data-noi18n style="margin-top:10px;gap:6px">${LANGS.map(([k, n]) => `<button class="chip s ${getLang() === k ? 'on' : ''}" data-act="lang" data-arg="${k}" title="${n}">${{ sv: '🇸🇪 SV', fi: '🇫🇮 FI', en: '🇬🇧 EN' }[k]}</button>`).join('')}</div></div>
     <div class="hero-r"><div id="menuShow" class="menu-show"></div><div class="hero-plate">${plate(numStr, hex(paintOf(cs.paint).rgb), cs.bw)}</div>${bodyOf(cs) ? `<button class="dmg-tag" data-act="go" data-arg="skick">🔨 Karossen ${Math.round(bodyOf(cs).dmg)} % skadad – rikta i garaget</button>` : ''}</div></section>
     <nav class="mgrid">

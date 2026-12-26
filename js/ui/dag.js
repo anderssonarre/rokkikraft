@@ -2,7 +2,7 @@
 // Tidskörning på 2 varv i spec-bil – alla har exakt samma bil, så det är bara föraren som skiljer.
 // Resultaten delas på en egen topplista per dag (DayBoard i net.js).
 import { TRACKS, SURF } from '../data.js';
-import { SPEC_CARS } from '../engine.js';
+import { SPEC_CARS, fmt } from '../engine.js';
 import { S, save } from '../state.js';
 import { fmtTime } from '../race.js';
 import { DayBoard } from '../net.js';
@@ -41,7 +41,7 @@ export function dagView() {
   return tabBar('play', 'dag') + `<section class="panel dag"><span class="kick">DAGENS UTMANING · ${c.day}</span><h1>${esc(t.name)}</h1>
     <p>Samma upplägg för alla spelare i dag. Alla kör <b>samma spec-bil</b>, så det är bara du som avgör. Kör hur många gånger du vill – ditt bästa resultat räknas. Nytt upplägg om ${left}.</p>
     <div class="pills"><div><span>Bana</span><b>${esc(t.name.split(/\s[–-]\s/)[0])}</b><small>${SURF[t.surface].name}</small></div>
-      <div><span>Bil</span><b>Spec ${c.cm}</b><small>Mazda 626 · ${SPEC_CARS[c.cm].hp} hk</small></div>
+      <div><span>Bil</span><b>Spec ${c.cm}</b><small>Mazda 626 · ${fmt(SPEC_CARS[c.cm].hp)} hk</small></div>
       <div><span>Väder</span><b>${w}</b><small>${tod}</small></div>
       <div><span>Format</span><b>${c.laps} varv</b><small>tidskörning, ensam på banan</small></div></div>
     <div class="pills"><div class="${me.best ? 'good' : ''}"><span>Ditt bästa i dag</span><b>${me.best ? fmtTime(me.best) : '–'}</b><small>${me.tries} försök${myPos ? ` · plats ${myPos} av ${list.length}` : ''}</small></div>

@@ -51,9 +51,9 @@ export function aiNames(n) { const set = new Set(), out = shuffle(DRIVERS).slice
 export const aiSpec = lvl => Math.min(5, lvl + 1);
 export function carModeRow(act, cur, host) {
   cur = cur || 0; const B = (v, n, sm) => `<button class="chip s ${cur === v ? 'on' : ''}" data-act="${act}" data-arg="${v}">${n}${sm ? `<small>${sm}</small>` : ''}</button>`;
-  if (cur === 'hc') return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${B('hc', 'Alla har värdens bil', host ? `${host.model} · ${host.hp} hk` : '')}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${SPEC_CARS[l].hp} hk`)).join('')}</div>
+  if (cur === 'hc') return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${B('hc', 'Alla har värdens bil', host ? `${host.model} · ${host.hp} hk` : '')}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${fmt(SPEC_CARS[l].hp)} hk`)).join('')}</div>
     <p class="dim" style="margin:-4px 0 8px">Alla förare kör värdens bil${host ? ` (${esc(host.model)}, ${host.hp} hk)` : ''} med värdens inställningar. AI:n kör samma bil med 100 hk mer.</p>`;
-  return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${host ? B('hc', 'Alla har värdens bil', `${host.model} · ${host.hp} hk`) : ''}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${SPEC_CARS[l].hp} hk`)).join('')}</div>
+  return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${host ? B('hc', 'Alla har värdens bil', `${host.model} · ${host.hp} hk`) : ''}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${fmt(SPEC_CARS[l].hp)} hk`)).join('')}</div>
     ${cur ? `<p class="dim" style="margin:-4px 0 8px">Alla förare kör Mazda 626 Spec ${cur} (${SPEC_CARS[cur].hp} hk). AI:n kör Spec ${aiSpec(cur)} (${SPEC_CARS[aiSpec(cur)].hp} hk).</p>` : ''}`;
 }
 // Fast förarfält i en säsong: samma AI-förare (namn, färg, bil, form) i varje tävling med samma nyckel
@@ -240,7 +240,7 @@ export function resTable(rows, money) {
   return `<div class="tblwrap"><table class="res full"><tr><th>#</th><th>Förare</th><th>Bästa varv</th><th>Total tid</th><th>Jokerlap</th><th>Avstånd</th><th>Tidsavstånd</th><th>Straff</th><th>Pris</th><th>Poäng</th></tr>
     ${rows.map((r, i) => { const prev = rows[i - 1], m = money ? money(r, i) : null;
       return `<tr class="${r.isPlayer || r.id === 'me' ? 'me' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td class="${r.best != null && r.best === best ? 'purple' : ''}">${r.best != null ? fmtTime(r.best) : '–'}</td><td>${r.time != null ? fmtTime(r.time) : 'DNF'}</td>
-        <td>${r.jokerLap ? 'varv ' + r.jokerLap : '–'}</td><td>${i && r.dist != null ? fmt(r.dist) + ' m' : '–'}</td><td>${i && r.time != null && prev?.time != null ? sec(r.time - prev.time) : '–'}</td>
+        <td>${r.jokerLap ? 'varv ' + r.jokerLap : '–'}</td><td>${i && r.dist != null && !r.flag ? fmt(r.dist) + ' m' : '–'}</td><td>${i && !r.flag && r.time != null && prev?.time != null && r.time >= prev.time ? sec(r.time - prev.time) : '–'}</td>
         <td class="flag">${r.flag || ''}</td><td>${m && m[0] ? eur(m[0]) : '–'}</td><td>${m && m[1] ? m[1] + ' p' : '–'}</td></tr>`; }).join('')}</table></div>`;
 }
 export const LADDER = [['alku', 'Alkuerä'], ['kerailu', 'Keräily'], ['lastcall', 'Last Call'], ['semi', 'Semi'], ['F', 'F'], ['E', 'E'], ['D', 'D'], ['C', 'C'], ['B', 'B'], ['A', 'A']];
@@ -306,7 +306,7 @@ export const xpLevel = (xp = S.xp || 0) => { let l = 1; while (l < XP_LEVELS.len
 export const xpBonus = () => { let b = 0; for (let l = 2; l <= xpLevel(); l++) if (XP_UNLOCKS[l]?.bonus) b = XP_UNLOCKS[l].bonus; return b; };
 export const withBonus = prize => Math.round(prize * (1 + xpBonus() / 100));
 export function giveXp(res) {
-  if (!res) return; const fin = !!res.finished, pos = res.pos || 0;
+  if (!res) return; const fin = !!res.finished, pos = res.order?.length < 2 ? 0 : res.pos || 0; // ensam på banan ger ingen placering
   let xp = 10 + (fin ? 10 : 0) + (pos ? Math.max(0, 7 - pos) * 5 : 0) + (fin && pos === 1 ? 15 : 0) + (fin && !res.flag ? 5 : 0);
   const before = xpLevel(); S.xp = (S.xp || 0) + xp; const after = xpLevel();
   U.toast = after > before ? `⭐ NIVÅ ${after}! ${XP_UNLOCKS[after] ? 'Upplåst: ' + XP_UNLOCKS[after].text : ''}` : `+${xp} XP`;
@@ -327,7 +327,7 @@ function engineWear(cs) {
   cs.faults = cs.faults || {}; cs.faults.motor = { found: true, fixed: false, sign: 1 };
   U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i Garage → Bilens skick.`; save();
 }
-export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished) st.wins++; const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
+export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished && !(res.order?.length < 2)) st.wins++; /* ensam på banan (tidskörning) är ingen seger */ const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
 export function record(track, lap) { if (!S.records[track] || lap < S.records[track]) { S.records[track] = lap; save(); } }
 // Extrem bilfysik: sliten koppling, turboskada och skadad fjädring följer med bilen tills de lagas i garaget
 function addXpFaults(cs, F) {
@@ -347,8 +347,8 @@ export function startRace(o) {
   // Race just nu: lopp man själv kör sänds live (inte åskådare, repris eller introduktion; online sänder bara den som leder heatet)
   const cast = !o.spectate && !o.replay && !o.intro && !o.liveFeed && S.settings.liveCast !== false && (!o.net || o.netLead === o.net.id) ? { id: pid(), name: (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 18), team: S.team || '', cls: insp.cls } : null;
   // laddningsskärmen (affischen + tips) visas medan banan och bilarna laddas. Loppet väntar bakom den – utom online och
-  // live-tittande, som följer klockan. Reprisen startar direkt utan laddningsskärm.
-  const live = !!(o.net || o.liveFeed), L = o.replay ? null : showLoading({ title: o.title || (o.mode === 'time' ? 'Tidskörning' : 'Träningsheat'), sub: getTrack(o.trackId)?.name || '' });
+  // live-tittande, som följer klockan. Reprisen startar av sig själv när bilarna är på plats (annars syns enkla lådbilar först).
+  const live = !!(o.net || o.liveFeed), L = showLoading({ auto: !!o.replay, min: o.replay ? 300 : undefined, title: o.title || (o.mode === 'time' ? 'Tidskörning' : 'Träningsheat'), sub: getTrack(o.trackId)?.name || '' });
   const build = () => { if (U.view !== 'race') { L?.close(); return; }
   U.race = new Race(app(), {
     ...o, cast, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
@@ -375,7 +375,7 @@ export function result() {
   return `<section class="panel"><span class="kick">${R.title.toUpperCase()}</span><h1>${R.time ? 'Bästa varv ' + fmtTime(r.bestLap) : `Plats ${r.pos}${r.flag ? ' (' + r.flag + ')' : ''}`}</h1>
     ${R.time ? '' : `<div class="pills"><div><span>Prispengar</span><b>${eur(R.prize)}</b></div></div>`}
     ${resTable(r.order, R.time ? null : (o, i) => [o.flag ? 0 : NORMAL_PRIZE[i] || 0, 0])}
-    <div class="row"><button class="btn" data-act="go" data-arg="play">Kör igen</button>${replayBtn()}<button class="btn ghost" data-act="go" data-arg="menu">Meny</button></div></section>`;
+    <div class="row"><button class="btn" data-act="${R.time ? 'quick-time' : 'quick-race'}">Kör igen</button><button class="btn ghost" data-act="go" data-arg="play">Byt bana</button>${replayBtn()}<button class="btn ghost" data-act="go" data-arg="menu">Meny</button></div></section>`;
 }
 export const ACT_TAVLING = {
   replay() { const L = U.lastReplay; if (!L) return; const back = U.view; window.scrollTo(0, 0);
@@ -397,13 +397,13 @@ export const ACT_TAVLING = {
     startRace({
       trackId: q.track, laps: q.laps, opps: makeOpps(q.opp, li, q.ai / 100, insp.cls, undefined, q.cm || 0), specLvl: q.cm || 0,
       grid: q.opp, gridRows: insp.rules.gridRows, useJoker: !!q.joker, sideContact: insp.rules.sideContact,
-      title: `${insp.rules.name} – Träningsheat`, mode: 'heat', weather: q.weather, tod: q.tod, onDone: r => quickDone(r),
+      title: `${insp.rules.name} – Träningsheat`, mode: 'heat', weather: q.weather, tod: q.tod, onRestart: () => ACT_TAVLING['quick-race'](), onDone: r => quickDone(r),
     });
     return false;
   },
   'quick-time'() {
     const q = U.quick;
-    const gk = q.track + '|' + (q.cm ? 'spec' + q.cm : S.active); startRace({ trackId: q.track, laps: q.laps, opps: [], specLvl: q.cm || 0, grid: 0, gridRows: 1, useJoker: false, title: 'Tidskörning', mode: 'time', ghost: S.ghosts?.[gk] || null, ghostKey: (U.lastGhostKey = gk), weather: q.weather, tod: q.tod, onDone: r => quickDone(r, true) });
+    const gk = q.track + '|' + (q.cm ? 'spec' + q.cm : S.active); startRace({ trackId: q.track, laps: q.laps, opps: [], specLvl: q.cm || 0, grid: 0, gridRows: 1, useJoker: false, title: 'Tidskörning', mode: 'time', ghost: S.ghosts?.[gk] || null, ghostKey: (U.lastGhostKey = gk), weather: q.weather, tod: q.tod, onRestart: () => ACT_TAVLING['quick-time'](), onDone: r => quickDone(r, true) });
     return false;
   },
   'ev-start'(a) { evStart(a); window.scrollTo(0, 0); },
