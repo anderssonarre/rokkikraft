@@ -877,6 +877,8 @@ export class Race {
     // Bilar
     const defs = []; const N = cfg.opps.length + 1, pslot = clamp(cfg.grid ?? N - 1, 0, N - 1); let oi = 0;
     for (let sl = 0; sl < N; sl++) defs.push(sl === pslot ? { ...cfg.player, isP: true } : cfg.opps[oi++]);
+    // samma bilmodell två gånger i loppet: den andra lackas om i sin egen färg, så att bilarna går att skilja åt
+    if (!cfg.replay) { const seen = new Set(defs.filter(d => d.isP || d.nid || d.liv).map(d => d.spec?.id)); for (const d of defs) { if (d.isP || d.nid || d.liv || !d.spec) continue; if (seen.has(d.spec.id)) d.liv = 'paint'; seen.add(d.spec.id); } }
     this.cars = defs.map((d, sl) => makeCar(d, trk, sl, !!d.isP, this.gridRows, N));
     this.player = this.cars.find(c => c.isPlayer);
     // Online: bilar som simuleras hos någon annan (remote) får sitt läge via nätet i stället för AI/fysik

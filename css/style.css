@@ -681,3 +681,5 @@ body[data-ev] .hero { background: linear-gradient(120deg, var(--ev-b) 0%, #14181
 html { touch-action: manipulation; } button, a, label, summary, select { touch-action: manipulation; }
 .race, .race *:not(input) { touch-action: none; -webkit-touch-callout: none; } .race button { -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) { select, textarea, textarea.savecode, input.num, input.txt { font-size: 16px !important; } } /* mindre text får iPhone att zooma in när man trycker i fältet */
+
+.lackrad { display: flex; align-items: center; gap: 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-block: 12px; } .lackrad > * { flex: 0 0 auto; }

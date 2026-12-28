@@ -356,6 +356,9 @@ function drvInner(cs, insp, s) {
     <div class="cards">${card('fwd', 'Framhjulsdrift', CLASSES.vetari, 'Motorn driver framhjulen via transaxeln. Bilen drar sig ur kurvorna och understyr när man överdriver.')}${card('rwd', 'Bakhjulsdrift', CLASSES.kardaani, 'Kardanaxel till en stel bakaxel. Bakvagnen släpper med gasen – sladda med gaspedalen.')}${card('awd', 'Fyrhjulsdrift med mittdiff (40/60)', CLASSES.super, AWD_UPG().levels[0].desc)}</div>`;
 }
 const DRV_LABEL = { fwd: 'Framhjulsdrift', rwd: 'Bakhjulsdrift', awd: 'Fyrhjulsdrift' };
+// färgerna direkt under bilen: ett tryck lackar om den (låsta färger visas i lackpanelen längre ner)
+function paintRow(cs) { const own = LIVIDS.has(S.active), liv = liveryOf(cs), free = PAINTS.filter(p => p.ev ? S.evPaint?.[p.id] : !p.lvl || xpLevel() >= p.lvl);
+  return `<section class="panel lackrad"><span class="lbl">Färg</span>${own ? `<button class="chip s ${liv ? '' : 'on'}" data-act="liv-own">Original</button>` : ''}${free.map(p => `<button class="swatch ${cs.paint === p.id && (liv === 'paint' || !own) ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}" aria-label="${p.name}"></button>`).join('')}</section>`; }
 function garageTab() {
   const cs = activeCar(), car = carById(S.active), insp = currentInsp(), s = insp.spec, k = curve(s), ok = insp.ok;
   const numStr = formatCarNum(cs.num, insp.cls);
@@ -366,7 +369,7 @@ function garageTab() {
     const s2 = buildSpec(S.active, c2, cs.tune);
     pv = { s: s2, k: curve(s2), u: UPG.find(u => u.id === uid), lvl };
   }
-  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>` + myCars() + `
+  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>${paintRow(cs)}` + myCars() + `
   ${ddPanel('g-card', `Katsastuskortti #${cs.katsastusNo || 104} – ${esc(carNick(S.active) || car.name)}`, () => `<div class="g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
       <div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"><span class="dim">Varje bil har ett eget namn${S.team ? ` · Team ${esc(S.team)}` : ''}</span></div>
       <p class="dim">${car.tag}. ${ok ? '<b class="okb">✓ KATSASTETTU & GODKÄND FÖR ' + insp.rules.short.toUpperCase() + '</b>' : '<b class="nob">✗ EJ GODKÄND I BESIKTNINGEN</b>'}</p>
@@ -391,7 +394,8 @@ function garageTab() {
   }).join('')}</div>`, { open: nb < BUILD.length, ico: '📋', sub: nb === BUILD.length ? `✓ Alla ${BUILD.length} punkter godkända` : `${nb}/${BUILD.length} punkter klara` });
   // Lack & Tävlingsnummer (Kilpailunumerot s. 8)
   h += ddPanel('g-paint', 'Lack & Kilpailunumerot (Takasivulasi ≥ 20 cm, fram-/bakruta ≥ 10 cm)', () => `<p class="dim">Enligt Sääntökirja s. 8 måste siffrorna vara <b>svarta på vit botten</b> eller <b>vita på svart botten</b> (inga undantag!) och placeras i <b>bakre sidorutorna</b> (nummer på dörren är förbjudet!). Super har <b>S</b>, Junior <b>J</b> och Lady <b>L</b> framför numret. På tävlingskontoret kostar stora siffror 2 €/st och små 1 €/st.</p>
-    <div class="row wrap">${PAINTS.map(p => (p.ev ? !S.evPaint?.[p.id] : p.lvl && xpLevel() < p.lvl) ? `<button class="swatch locked" style="--c:${hex(p.rgb)}" disabled title="${p.name} – ${p.ev ? `låses upp i ${byEv(p.ev).name}` : `låses upp på nivå ${p.lvl}`}">🔒</button>` : `<button class="swatch ${cs.paint === p.id ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}${p.ev ? ' (event)' : p.lvl ? ' (nivå ' + p.lvl + ')' : ''}"></button>`).join('')}
+    <p class="dim">Tryck på en färg så lackas hela bilen om. Ränder och tryck i andra färger blir kvar.</p>
+    <div class="row wrap">${LIVIDS.has(S.active) ? `<button class="chip s ${liveryOf(cs) ? '' : 'on'}" data-act="liv-own">Originalfärg</button>` : ''}${PAINTS.map(p => (p.ev ? !S.evPaint?.[p.id] : p.lvl && xpLevel() < p.lvl) ? `<button class="swatch locked" style="--c:${hex(p.rgb)}" disabled title="${p.name} – ${p.ev ? `låses upp i ${byEv(p.ev).name}` : `låses upp på nivå ${p.lvl}`}">🔒</button>` : `<button class="swatch ${cs.paint === p.id && (liveryOf(cs) === 'paint' || !LIVIDS.has(S.active)) ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}${p.ev ? ' (event)' : p.lvl ? ' (nivå ' + p.lvl + ')' : ''}"></button>`).join('')}
     <span class="lbl">Nummer (${ CLASS_RULES[insp.cls]?.prefix || '1–999' })</span><input class="num" type="number" min="1" max="999" value="${cs.num}" data-in="num">
     <button class="chip s ${cs.bw !== 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="wb">Svart på vit botten</button>
     <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div>${liveryRow(cs)}`, { ico: '🎨', sub: `${esc(paintOf(cs.paint).name)} · #${numStr}` });
@@ -574,7 +578,8 @@ export const ACT_GARAGE = {
       toast(`🔧 Motorbyte klart: ${eDef.name} sitter nu under huven!`);
     }
   },
-  paint(a) { const cs = activeCar(); cs.paint = a; if (!liveryOf(cs) && LIVIDS.has(S.active)) cs.liv = 'paint'; save(); }, // egen dekor: en vald färg lackar om bilen
+  paint(a) { const cs = activeCar(); cs.paint = a; cs.liv = LIVIDS.has(S.active) ? 'paint' : null; save(); }, // en vald färg lackar alltid om bilen
+  'liv-own'() { activeCar().liv = null; save(); }, // tillbaka till bilens egen dekor
   'glb-rot'() { glbEdit(r => { r.rot = ((r.rot || 0) + 1) % 4; }); return false; },
   'glb-flip'() { glbEdit(r => { r.flip = !r.flip; }); return false; },
   'glb-pm'(a) { glbEdit(r => { r.paintMat = a || ''; r.paint = true; }); return false; },
