@@ -9,6 +9,7 @@ import * as GFX from './gfx.js';
 import { applyVehicleModel, freeTextures, applyLook, lookMaterial, ownLook, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
 import { groundLook, roadLook, edgeLook, tone } from './miljo.js';
 import { buildVerge } from './vaxt.js';
+import { buildInterior } from './kupe.js';
 import { Film, gradeTonemap } from './film.js';
 import { patchShaders, leafLight, carContactTexture, SunBlob, treeSpots, studioEnvironment } from './ljus.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
@@ -1575,31 +1576,13 @@ export class View3 {
         let u = uv.getX(i), w = uv.getY(i);
         u -= Math.floor(u); w -= Math.floor(w); const o = (Math.min(W - 1, Math.floor(w * W)) * W + Math.min(W - 1, Math.floor(u * W))) * 4; for (let k = 0; k < 3; k++) ch[k].push(d[o + k]); } });
     const med = a => { if (!a.length) return 110; a.sort((p, q) => p - q); return a[a.length >> 1]; };
-    U._bodyCol = new THREE.Color(...ch.map(a => Math.pow(med(a) / 255, 2.2))); return U._bodyCol.clone(); // färgbilden är sRGB, scenen räknar linjärt
+    U._bodyCol = new THREE.Color(...ch.map(a => med(a) / 255)); return U._bodyCol.clone(); // samma värden som bilens egen färgbild (som också läses rakt av)
   }
-  // Tak, dörrar och stolpar runt kupén (kupen.glb är bara ramen, instrumentbrädan och buren): plåt i karossens färg, byggd efter
-  // kupéns framruta (fot 0,91 m, överkant 1,26 m) så att det ser ut som en avskalad tävlingsbil inifrån. Sidorutorna är öppna.
   buildShell(G) {
-    const THREE = T(), gh = this.cabinGH || { wsBase: [0.745, 0.912] }, xA = gh.wsBase[0], yb = gh.wsBase[1] + 0.015, yr = 1.275, xT = 0.13, xR = -1.18, xB = -0.74;
-    const col = this.bodyColor(G), pos = [], idx = [];
-    const quad = (a, b, c, d) => { const o = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-    for (const s of [-1, 1]) {
-      const zo = s < 0 ? -0.80 : 0.80 + 2 * SEAT_Z * 0.3, zi = zo - s * 0.07, zr = zo - s * 0.04;   // höger dörr lite längre ut: bilens mitt ligger till höger om föraren
-      quad([xA - 0.05, 0.30, zo], [xR, 0.30, zo], [xR, yb, zo], [xA - 0.05, yb, zo]);                                   // dörrarna och bakre sidan, upp till rutornas underkant
-      quad([xA - 0.05, yb, zo], [xR, yb, zo], [xR, yb + 0.01, zi], [xA - 0.05, yb + 0.01, zi]);                        // fönsterlisten (dörrens överkant inåt)
-      quad([xA, gh.wsBase[1], s * 0.69], [xA - 0.05, yb, zo], [xT - 0.03, yr - 0.02, zr], [xT, 1.259, s * 0.68]);         // A-stolpen längs framrutans sida
-      quad([xB + 0.05, yb, zo], [xB - 0.06, yb, zo], [xB - 0.06, yr - 0.01, zr], [xB + 0.05, yr - 0.01, zr]);            // B-stolpen
-      quad([xR + 0.10, yb, zo], [xR, yb, zo], [xR, yr - 0.02, zr], [xR + 0.18, yr - 0.02, zr]);                          // C-stolpen
-      quad([xT, yr - 0.02, zr], [xR, yr - 0.02, zr], [xR, yr, zo - s * 0.10], [xT, yr, zo - s * 0.10]);                // takets kant ned mot sidorutorna
-    }
-    const zL = -0.70, zH = 0.70 + 2 * SEAT_Z * 0.3, zc = (zL + zH) / 2, zw = (zH - zL) / 2, NZ = 8;
-    for (let k = 0; k < NZ; k++) { const z0 = zL + (zH - zL) * k / NZ, z1 = zL + (zH - zL) * (k + 1) / NZ, c0 = 0.025 * (1 - ((z0 - zc) / zw) ** 2), c1 = 0.025 * (1 - ((z1 - zc) / zw) ** 2);
-      quad([xT, yr + c0, z0], [xR, yr + c0, z0], [xR, yr + c1, z1], [xT, yr + c1, z1]); }                                     // taket (lätt välvt)
-    quad([xR, 0.30, -0.80], [xR, 0.30, zH + 0.10], [xR, yr, zH], [xR, yr, zL]);                                         // bakväggen bakom kupén
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide, flatShading: true }));
-    m.frustumCulled = false; m.userData.node = 'carShell'; m.userData.ownMat = true; return m;
-  }
+    const U = G.userData, m = buildInterior(this.bodyColor(G), this.cabinGH);
+    // bilar i egen dekor: lackfärgen ur dekorbilden (samma som vid omlackering) när den har ritats
+    if (U.livery && !U.look && this.r) ownLook(G, this.r).then(L => { if (!L || this.cabinShell !== m) return; const n = buildInterior(L.body, this.cabinGH); m.geometry.dispose(); m.geometry = n.geometry; n.material.dispose(); }).catch(() => { });
+    return m; } // golv, dörrar, tak, stolpar och bakvagn inifrån (js/kupe.js)
   buildHood(h, U, G) { // G = bilens grupp (bilens koordinater); huven byggs i kupékoordinater, som är desamma
     const THREE = T(), gh = this.cabinGH || { belt: 0.80, wsBase: [0.62, 0.80] }, x0 = gh.wsBase[0] - 0.02, NX = 16, NZ = 25, pos = [], idx = [];
     const ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
