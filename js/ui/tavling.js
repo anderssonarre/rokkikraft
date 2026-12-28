@@ -12,7 +12,7 @@ import { canDraw3D } from '../view3.js';
 import { U, app, currentInsp, clsBlock, esc, eur, netName, paintOf, pick, shuffle, spec, stats, toast } from './core.js';
 import { liveryOf, revealFaults, sponsorEval } from './garage.js';
 import { karriar } from './karriar.js';
-import { pushBoard, trackTop3, pid } from './top.js';
+import { pushBoard, trackTop3, pid, saveLap } from './top.js';
 import { after, render } from '../ui.js';
 import { lockCheat } from '../gate.js';
 import { loadEvent } from '../theme.js';
@@ -328,13 +328,19 @@ function engineWear(cs) {
   cs.faults = cs.faults || {}; cs.faults.motor = { found: true, fixed: false, sign: 1 };
   U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i Garage → Bilens skick.`; save();
 }
-export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished && !(res.order?.length < 2)) st.wins++; /* ensam på banan (tidskörning) är ingen seger */ const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
+export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp */ if (res?.anti?.lap && !res.flag) saveLap(trackId, res.anti.lap); /* varvet med körlinje går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished && !(res.order?.length < 2)) st.wins++; /* ensam på banan (tidskörning) är ingen seger */ const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
 export function record(track, lap) { if (!S.records[track] || lap < S.records[track]) { S.records[track] = lap; save(); } }
 // Extrem bilfysik: sliten koppling, turboskada och skadad fjädring följer med bilen tills de lagas i garaget
 function addXpFaults(cs, F) {
   if (!F) return; const add = []; cs.faults ||= {};
   for (const k of ['koppling', 'turbo', 'fjadring']) if (F[k] && !(cs.faults[k] && !cs.faults[k].fixed)) { cs.faults[k] = { found: true, fixed: false, sign: 1, ...(k === 'fjadring' ? { corner: F[k] } : {}) }; add.push(FAULTS[k].name.toLowerCase()); }
   if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Bilens skick.`;
+}
+// Anticheat: loppet håller inte för kontrollen → ingen tid, inget pris, sist i resultatlistan
+function voidRace(res) {
+  const me = res.order?.find(r => r.isPlayer); if (me) { me.flag = 'K'; me.time = null; me.est = null; me.best = null; res.order = [...res.order.filter(r => r !== me), me]; }
+  Object.assign(res, { finished: false, bestLap: Infinity, time: null, flag: 'K', pos: res.order?.length || 1, ghost: null }); if (res.ev) res.ev = { items: 0, gold: 0 };
+  U.toast = `🛡 Anticheat: loppet räknas inte (${res.anti.why}).`;
 }
 export function startRace(o) {
   if (!o.event) { const e = loadEvent(); if (e) o = { ...o, event: { id: e.id } }; } // eventets dekor syns på alla banor, föremålen bara i eventloppen
@@ -353,7 +359,7 @@ export function startRace(o) {
   const build = () => { if (U.view !== 'race') { L?.close(); return; }
   U.race = new Race(app(), {
     ...o, cast, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
-    onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
+    onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate && res?.anti && !res.anti.ok) voidRace(res); else if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCheat: () => { o.onCheat?.(); U.view = 'menu'; window.scrollTo(0, 0); render(); lockCheat(); }, // kilade lisälenkkin: huvudmenyn + inloggningen
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), aids: { ...S.aids } },

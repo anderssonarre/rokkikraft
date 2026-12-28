@@ -9,7 +9,7 @@ import { SeasonBoard, SessionBoard, trophyPlaces } from '../net.js';
 import { U, esc, eur, toast, currentInsp, topLevel, WEATHER, tabBar, carNick, clsBlock } from './core.js';
 import { carById } from '../engine.js';
 import { evStart, champCfg, EV_HOOKS } from './tavling.js';
-import { pid } from './top.js';
+import { kid } from '../identity.js';
 import { render } from '../ui.js';
 
 import { DAYS, PRIZES, prizeFor, seasonNow, seasonYear, seasonCal, roundName, roundOpen, roundClosed, fmtLeft, SESS, clsRounds, sesKey, dayDate } from '../season.js';
@@ -34,7 +34,7 @@ function board(id) {
   if (!B.board || B.id !== id) { try { B.board?.close(); } catch (e) { } B.id = id; try { B.board = new SeasonBoard(id, () => { if (U.view === 'sasong' || U.view === 'sastab') render(); }); } catch (e) { B.board = null; } }
   return B.board;
 }
-function publish() { const s = mySeason(), b = board(s.id); if (b && Object.keys(s.pts).length) b.publish({ id: pid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); }
+function publish() { const s = mySeason(), b = board(s.id); if (b && Object.keys(s.pts).length) b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); }
 
 // Data: förarens tävlingsdag som eräkaavio (startordning, resultat, straff) – samma form som publiceras till SessionBoard
 export function dayEntry(ev, me, key) {
@@ -42,7 +42,7 @@ export function dayEntry(ev, me, key) {
   const rounds = ch.history.map(r => ({ r: r.round, l: r.letter, at: r.at || 0, heats: r.heats.map(h => ({ no: h.no, ids: h.ids.map(N), res: (h.res || []).map(x => [N(x.id), x.flag || '', x.time ?? null, x.best ?? null]) })) }));
   const who = Object.fromEntries(Object.entries(ch.E).map(([id, e]) => [N(id), id === 'me' ? myName() : e.name]));
   let time = null; for (const r of ch.history) for (const h of r.heats) { const x = (h.res || []).find(y => y.id === 'me'); if (x) time = x.time ?? null; } // totaltiden = sista loppet föraren körde
-  return { id: pid(), key, cls: ev.cls, name: myName(), team: S.team || '', car: carNick(S.active) || carById(S.active)?.name || '', num: N('me'), pos: me.pos, final: ev.over?.final || 'out', time,
+  return { id: kid(), key, cls: ev.cls, name: myName(), team: S.team || '', car: carNick(S.active) || carById(S.active)?.name || '', num: N('me'), pos: me.pos, final: ev.over?.final || 'out', time,
     pts: Math.max(0, Math.min(30, me.pts || 0)), of: Object.keys(ch.E || {}).length, sheet: { rounds, who, me: N('me'), t0: ev.t0 || 0, track: ev.e?.track || '', title: ev.e?.name || '' }, t: Date.now() };
 }
 const sesBoards = new Map(); // öppna Data-tavlor (en per tävling)
@@ -59,7 +59,7 @@ EV_HOOKS.end.push((ev, me) => {
   (S.dayPend ||= []).push({ key, season: s.id, round: ev.season.round, cls, pos: me.pos, pts, t: Date.now() });
   ev.dataKey = key;
   try { sesBoard(key)?.publish(entry); } catch (e) { }
-  save(); if (s === cur) publish(); else { const b = new SeasonBoard(s.id, () => { }); b.publish({ id: pid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); setTimeout(() => b.close(), 15000); }
+  save(); if (s === cur) publish(); else { const b = new SeasonBoard(s.id, () => { }); b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); setTimeout(() => b.close(), 15000); }
   toast(`📆 Säsongen: +${pts} p i ${CLASSES[cls] || cls} (totalt ${s.pts[cls]} p) · pokalen avgörs när tävlingen stängt`);
 });
 
@@ -79,8 +79,8 @@ export function settleDays() {
   const tick = () => {
     if (!ob.connected || !ob.t0 || Date.now() - ob.t0 < 5000) { if (Date.now() - t0 < 30000) return setTimeout(tick, 1000);
       if (Date.now() - p.t > 3 * 864e5) { award(p, p.pos, 1); return done(); } ob.close(); DS.settling = false; return; } // försöker igen nästa gång
-    const mine = S.daySheets?.[p.key + ':' + p.cls]; if (mine && !ob.list.has(pid() + ':' + p.cls)) ob.recv(JSON.parse(JSON.stringify(mine)));
-    const L = ob.ranked(p.cls), pl = trophyPlaces(L), k = L.findIndex(e => e.id === pid());
+    const mine = S.daySheets?.[p.key + ':' + p.cls]; if (mine && !ob.list.has(kid() + ':' + p.cls)) ob.publish({ ...JSON.parse(JSON.stringify(mine)), id: kid() }); // saknas på tavlan: skicka igen
+    const L = ob.ranked(p.cls), pl = trophyPlaces(L), k = L.findIndex(e => e.id === kid());
     award(p, k >= 0 ? pl[k] : p.pos, L.length || 1); done();
   };
   setTimeout(tick, 1000);
@@ -89,7 +89,7 @@ export function settleDays() {
 // slutställningen för en avslutad säsong: prispengar och pokaler (standings(cls) = topplistan i klassen)
 export function payout(s, standings) {
   const year = seasonYear(s.id), msg = []; let money = 0;
-  for (const cls of Object.keys(s.pts)) { const L = standings(cls), pos = L.findIndex(e => e.id === pid()) + 1; if (!pos || !s.pts[cls]) continue; // 0 poäng: varken pris eller pokal
+  for (const cls of Object.keys(s.pts)) { const L = standings(cls), pos = L.findIndex(e => e.id === kid()) + 1; if (!pos || !s.pts[cls]) continue; // 0 poäng: varken pris eller pokal
     const prize = prizeFor(cls, pos); money += prize;
     if (pos <= 10) (S.trophies ||= []).push({ kind: 'season', season: s.id, year, cls, pos, of: L.length, pts: s.pts[cls], prize, t: Date.now() });
     msg.push(`${CLASSES[cls] || cls}: plats ${pos} av ${L.length}${prize ? `, ${eur(prize)}` : ''}${pos <= 10 ? ' 🏆' : ''}`); }
@@ -103,7 +103,7 @@ export function settleSeasons() {
   const s = P[0], ob = new SeasonBoard(s.id, () => { }), t0 = Date.now();
   const tick = () => {
     if (!ob.connected || !ob.t0 || Date.now() - ob.t0 < 5000) { if (Date.now() - t0 < 30000) return setTimeout(tick, 1000); ob.close(); B.settling = false; return; } // försöker igen nästa gång
-    ob.recv({ id: pid(), name: myName(), season: s.id, pts: s.pts, n: s.n, t: 1 }); // egen rad om den saknas
+    ob.recv({ id: kid(), name: myName(), season: s.id, pts: s.pts, n: s.n, t: 1 }); // egen rad om den saknas
     payout(s, cls => ob.standings(cls)); P.shift(); save(); ob.close(); B.settling = false; if (U.view !== 'race') render();
     if (P.length) setTimeout(settleSeasons, 500);
   };
@@ -147,7 +147,7 @@ export function sasongView() {
 
 export function sastabView() {
   settleSeasons(); const now = seasonNow(), s = mySeason(), b = board(s.id); publish();
-  const mineCls = currentInsp().cls, cls = U.sasCls || mineCls, L = b ? b.standings(cls) : [], me = pid(), myPos = L.findIndex(e => e.id === me) + 1;
+  const mineCls = currentInsp().cls, cls = U.sasCls || mineCls, L = b ? b.standings(cls) : [], me = kid(), myPos = L.findIndex(e => e.id === me) + 1;
   const counts = Object.fromEntries(Object.keys(CLASSES).map(c => [c, b ? b.standings(c).length : 0]));
   return tabs('sastab') + `<section class="panel"><div class="lv-head"><h2>Poängställning – säsongen ${now.year}</h2><span>${b && b.connected ? `● ansluten · ${L.length} förare i klassen` : '○ ansluter…'}</span></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${Object.entries(CLASSES).map(([k, n]) => `<button class="chip s ${k === cls ? 'on' : ''}" data-act="sas-cls" data-arg="${k}">${n}${counts[k] ? ` (${counts[k]})` : ''}${k === mineCls ? ' ★' : ''}</button>`).join('')}</div>

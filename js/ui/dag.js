@@ -9,7 +9,11 @@ import { DayBoard } from '../net.js';
 import { hash, mulberry } from '../gl.js';
 import { U, esc, eur, tabBar, toast, TOD, WEATHER } from './core.js';
 import { startRace } from './tavling.js';
-import { pid, minLap } from './top.js';
+import { minLap } from './top.js';
+import { kid } from '../identity.js';
+import { checkEntry } from '../anticheat.js';
+import { ensureTerrain } from '../terrain.js';
+import { getTrack } from '../track.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
 const PAY = nyckel('dag', 1000);
@@ -29,14 +33,16 @@ const D = { board: null, day: '' };
 const dayList = (B, c) => { const m = minLap(c.track); return B.sorted().filter(e => e.time >= c.laps * m * 0.9 && (!e.best || e.best >= m)); };
 function board() {
   const d = today();
-  if (!D.board || D.day !== d) { try { D.board?.close(); } catch (e) { } D.day = d; try { D.board = new DayBoard(d, () => { if (U.view === 'dag') render(); }); } catch (e) { D.board = null; } }
+  if (!D.board || D.day !== d) { try { D.board?.close(); } catch (e) { } D.day = d; try { const c = dayCfg(d), trk = ensureTerrain(getTrack(c.track)); D.board = new DayBoard(d, () => { if (U.view === 'dag') render(); }, e => !checkEntry(trk, e, c.laps, true)); const m = mine(); if (m.tr) setTimeout(() => push(m), 0); } catch (e) { D.board = null; } }
   return D.board;
 }
 const mine = () => { const d = today(); if (S.daily?.day !== d) S.daily = { day: d, best: 0, tries: 0, paid: 0 }; return S.daily; };
 const myName = () => (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 20);
 
+const push = me => D.board?.publish({ id: kid(), name: myName(), time: me.best, best: me.lap || 0, tries: me.tries, car: 'Spec ' + dayCfg().cm, tr: me.tr });
+
 export function dagView() {
-  const c = dayCfg(), t = TRACKS.find(x => x.id === c.track), me = mine(), B = board(), list = B ? dayList(B, c) : [], myPos = list.findIndex(e => e.id === pid()) + 1;
+  const c = dayCfg(), t = TRACKS.find(x => x.id === c.track), me = mine(), B = board(), list = B ? dayList(B, c) : [], myPos = list.findIndex(e => e.id === kid()) + 1;
   const w = (WEATHER.find(x => x[0] === c.weather) || WEATHER[0])[1], tod = (TOD.find(x => x[0] === c.tod) || TOD[1])[1];
   const left = (() => { const n = new Date(), h = new Date(n.toLocaleString('en-US', { timeZone: 'Europe/Helsinki' })), m = 24 * 60 - (h.getHours() * 60 + h.getMinutes()); return `${Math.floor(m / 60)} h ${m % 60} min`; })();
   return tabBar('play', 'dag') + `<section class="panel dag"><span class="kick">DAGENS UTMANING · ${c.day}</span><h1>${esc(t.name)}</h1>
@@ -49,7 +55,7 @@ export function dagView() {
       <div><span>Belöning</span><b>${eur(DAY_PRIZE)}</b><small>${me.paid ? '✓ utbetald i dag' : 'första gången du går i mål i dag'}</small></div></div>
     <div class="row"><button class="btn" data-act="day-run">🏁 ${me.tries ? 'Försök igen' : 'Kör dagens utmaning'}</button></div></section>
   <section class="panel"><div class="lv-head"><h2>Dagens topplista</h2><span>${B && B.connected ? `● ansluten · ${list.length} förare` : '○ ansluter…'}</span></div>
-    ${list.length ? `<table class="res"><tr><th>#</th><th>Förare</th><th>Tid (${c.laps} varv)</th><th>Bästa varv</th><th>Försök</th></tr>${list.slice(0, 50).map((e, i) => `<tr class="${e.id === pid() ? 'me' : ''}"><td>${i + 1}${i < 3 ? [' 🥇', ' 🥈', ' 🥉'][i] : ''}</td><td>${esc(e.name)}</td><td>${fmtTime(e.time)}</td><td>${e.best ? fmtTime(e.best) : '–'}</td><td>${e.tries}</td></tr>`).join('')}</table>`
+    ${list.length ? `<table class="res"><tr><th>#</th><th>Förare</th><th>Tid (${c.laps} varv)</th><th>Bästa varv</th><th>Försök</th></tr>${list.slice(0, 50).map((e, i) => `<tr class="${e.id === kid() ? 'me' : ''}"><td>${i + 1}${i < 3 ? [' 🥇', ' 🥈', ' 🥉'][i] : ''}</td><td>${esc(e.name)}</td><td>${fmtTime(e.time)}</td><td>${e.best ? fmtTime(e.best) : '–'}</td><td>${e.tries}</td></tr>`).join('')}</table>`
       : '<p class="dim">Ingen har kört i dag ännu – bli först!</p>'}</section>`;
 }
 
@@ -59,12 +65,12 @@ export function dayDone(r) {
   const fin = r?.finished && !r.flag && t > 5;
   let msg = fin ? `I mål på ${fmtTime(t)}` : 'Inte i mål – försök igen!';
   if (fin) {
-    const better = !me.best || t < me.best; if (better) { me.best = t; msg += me.tries > 1 ? ' – nytt personbästa i dag! 🎉' : ''; }
+    const better = !me.best || t < me.best; if (better) { me.best = Math.round(t * 1000) / 1000; me.tr = r.anti?.run?.tr || null; me.lap = isFinite(r.bestLap) ? Math.round(r.bestLap * 1000) / 1000 : 0; if (!me.tr) msg += ' · bara lokalt (bilen ställdes tillbaka på vägen)'; msg += me.tries > 1 ? ' – nytt personbästa i dag! 🎉' : ''; }
     if (!me.paid) { me.paid = 1; PAY(DAY_PRIZE); msg += ` · +${eur(DAY_PRIZE)}`; }
     S.dayCount = (S.dayCount || 0) + (me.tries === 1 || !me.counted ? 1 : 0); me.counted = 1;
-    if (better) board()?.publish({ id: pid(), name: myName(), time: Math.round(t * 1000) / 1000, best: isFinite(r.bestLap) ? Math.round(r.bestLap * 1000) / 1000 : 0, tries: me.tries, car: 'Spec ' + dayCfg().cm });
+    if (better && me.tr) { board(); push(me); }
     achieve('day1'); if ((S.dayCount || 0) >= 5) achieve('day5');
-    setTimeout(() => { const B = board(), list = B ? dayList(B, dayCfg()) : []; if (list[0]?.id === pid() && list.length >= 3) { achieve('daytop'); render(); } }, 2500);
+    setTimeout(() => { const B = board(), list = B ? dayList(B, dayCfg()) : []; if (list[0]?.id === kid() && list.length >= 3) { achieve('daytop'); render(); } }, 2500);
   }
   save(); toast(msg); U.view = 'dag'; render();
 }

@@ -7,7 +7,7 @@ import { EVENTS, PT, TIERS, addRace, byEv, dayPlan, finDay, freshProg, goalVal, 
 import { activeEvent, poster, setPeek, themeOn } from '../theme.js';
 import { U, currentInsp, esc, eur, hex, toast, TOD_EV, WEATHER } from './core.js';
 import { makeOpps, startRace } from './tavling.js';
-import { pid } from './top.js';
+import { kid } from '../identity.js';
 import { render } from '../ui.js';
 const PAY = nyckel('event', 10000);
 
@@ -28,7 +28,7 @@ const GOAL = { items: (n, ev) => `Samla ${n} ${ev.item[1]}`, wins: n => `Vinn ${
 // ---------- topplistan ----------
 const B = { b: null, key: '' };
 function board(o) { if (o.test) return null; if (B.key !== o.key) { try { B.b?.close(); } catch (e) { } B.key = o.key; try { B.b = new EventBoard(o.key, () => { if (U.view === 'handelse') render(); }); } catch (e) { B.b = null; } publish(o); } return B.b; }
-function publish(o) { const P = prog(o); if (!o.test && B.b && P.pts > 0) B.b.publish({ id: pid(), name: myName(), team: S.team || '', pts: P.pts, items: P.items, wins: P.wins }); }
+function publish(o) { const P = prog(o); if (!o.test && B.b && P.pts > 0) B.b.publish({ id: kid(), name: myName(), team: S.team || '', pts: P.pts, items: P.items, wins: P.wins }); }
 
 // ---------- kortet på huvudmenyn ----------
 export function eventCard() {
@@ -60,7 +60,7 @@ export function handelseView() {
   h += `<section class="panel"><h2>${ev.weeks ? 'Veckans bana' : 'Dagens bana'}</h2><div class="pills"><div><span>Bana</span><b>${esc(tName(pl.track))}</b><small>${pl.week ? `vecka ${pl.week}` : 'ny bana i morgon'}</small></div><div><span>Väder</span><b>${pl.tod === 'natt' && pl.weather === 'sol' ? '✨ Stjärnklart' : lbl(WEATHER, pl.weather)}</b><small>${lbl(TOD_EV, pl.tod)}</small></div><div><span>Format</span><b>3 varv</b><small>du och 5 motståndare</small></div><div class="${first ? 'good' : ''}"><span>Dagens bonus</span><b>${first ? 'Dubbla poäng' : 'Använd'}</b><small>${first ? 'på ditt första lopp i dag' : 'ny i morgon'}</small></div></div>${how(ev)}</section>`;
   h += `<section class="panel"><div class="lv-head"><h2>Belöningar</h2><span><b>${P.pts} p</b></span></div><div class="ev-prog"><i data-w="${Math.min(100, P.pts / max * 100).toFixed(1)}"></i>${TIERS.map(([p]) => `<u data-l="${p / max * 100}"></u>`).join('')}</div>${rewards(ev, P)}</section>`;
   h += `<section class="panel"><h2>Uppdrag</h2><div class="ev-goals">${ev.goal.map(([t, n], i) => { const v = Math.min(n, goalVal(P, t)), ok = P.goals.includes(i); return `<div class="ev-goal ${ok ? 'got' : ''}"><b>${ok ? '✓ ' : ''}<span>${GOAL[t](n, ev)}</span></b><span class="eg-bar"><i data-w="${v / n * 100}"></i></span><small>${v} / ${n} · +${PT.goal} p</small></div>`; }).join('')}</div></section>`;
-  h += `<section class="panel"><div class="lv-head"><h2>Eventets topplista</h2><span>${o.test ? 'visas inte vid provkörning' : b?.connected ? `● ansluten · ${L.length} förare` : '○ ansluter…'}</span></div>${L.length ? `<table class="res"><tr><th>#</th><th>Förare</th><th>Poäng</th><th>${ev.item[2]}</th><th>Segrar</th></tr>${L.slice(0, 50).map((e, i) => `<tr class="${e.id === pid() ? 'me' : ''}"><td>${i + 1}${['🥇', '🥈', '🥉'][i] || ''}</td><td>${esc(e.name)}</td><td>${e.pts}</td><td>${e.items}</td><td>${e.wins}</td></tr>`).join('')}</table>` : '<p class="dim">Ingen har kört eventet ännu – bli först!</p>'}</section>`;
+  h += `<section class="panel"><div class="lv-head"><h2>Eventets topplista</h2><span>${o.test ? 'visas inte vid provkörning' : b?.connected ? `● ansluten · ${L.length} förare` : '○ ansluter…'}</span></div>${L.length ? `<table class="res"><tr><th>#</th><th>Förare</th><th>Poäng</th><th>${ev.item[2]}</th><th>Segrar</th></tr>${L.slice(0, 50).map((e, i) => `<tr class="${e.id === kid() ? 'me' : ''}"><td>${i + 1}${['🥇', '🥈', '🥉'][i] || ''}</td><td>${esc(e.name)}</td><td>${e.pts}</td><td>${e.items}</td><td>${e.wins}</td></tr>`).join('')}</table>` : '<p class="dim">Ingen har kört eventet ännu – bli först!</p>'}</section>`;
   return h + badges() + calendar() + `<section class="panel"><div class="row"><span class="lbl">Eventtema i menyn och på banan</span><button class="chip s ${themeOn() ? 'on' : ''}" data-act="ev-theme">${themeOn() ? 'På' : 'Av'}</button></div></section>`;
 }
 // bredder och färger sätts efter att sidan har ritats

@@ -17,6 +17,7 @@ import { SPEC_MUSIC } from './music.js';
 import { LiveCast } from './net.js';
 import { EventScene } from './event3d.js';
 import { byEv } from './events.js';
+import { Vakt, checkRemote } from './anticheat.js';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname || ''); // testhjälpen ?auto och ?speed fungerar bara på utvecklarens dator
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -183,7 +184,7 @@ export function phys(c, dt, trk) {
   c.gVert = fzFactor;
 
   // lätta bilar har en liten fördel i kurvorna (lastkänslighet), skador försämrar väghållningen
-  const mu = surf.mu * s.mu * (s.gripX || 1) * (c.gripF || 1) * (c.onSurf ? 1 : 0.72 + 0.12 * s.susp) * (s.surfK ? s.surfK[st] || 1 : 1) * Math.pow(1150 / m, 0.12) * (1 - Math.max(0, (c.dmg || 0) - 30) * 0.0025) * (c.rutG || 1), crr = c.onSurf ? surf.crr : 0.09 - 0.03 * s.susp; /* rutG: djupa hjulspår håller bilen */
+  const mu = surf.mu * s.mu * (c.gripF || 1) * (c.onSurf ? 1 : 0.72 + 0.12 * s.susp) * (s.surfK ? s.surfK[st] || 1 : 1) * Math.pow(1150 / m, 0.12) * (1 - Math.max(0, (c.dmg || 0) - 30) * 0.0025) * (c.rutG || 1), crr = c.onSurf ? surf.crr : 0.09 - 0.03 * s.susp; /* rutG: djupa hjulspår håller bilen */
   const v = Math.hypot(c.vx, c.vy), csW = !c.ai && (c.psL || 0) > 0 && c.steer * c.vy > 0 ? c.psL * POWERSLIDE.lock : 0, vS = v * (1 - csW); // motstyrning i drift: nästan fullt rattutslag även i fart
   const delta = (c.steer + (c.tsq || 0) + (c.pull || 0)) * 0.52 * (1 + POWERSLIDE.lockX * csW) * (s.steerK || 1) * (1 - Math.max(0, (c.dmg || 0) - 50) * 0.002) / (1 + vS * 0.035) * (s.steerX ? s.steerX / (1 + vS * 0.03) : 1); // greppkoden: lugnare styrning, mer ju fortare
   c.steerVis = delta;
@@ -374,10 +375,10 @@ export function phys(c, dt, trk) {
         const bs = Math.atan2(c.vy, vxa), beta = Math.abs(bs), slideW = clamp((beta - 0.06) / 0.25, 0, 1);
         const rt = c.vx * Math.tan(delta) / L + ASSIST.kb * slideW * bs * Math.sign(c.vx), ex = c.r - rt;
         if (slideW > 0 ? ex * bs < 0 : ex * Math.sign(c.r || ex) > 0) {
-          const thrO = fwd || s.stabX ? (st === 'grus' && lfb > 0.1 ? Math.min(0.65, lfb * 1.2) : 0) : Math.min(1, c.thr * 1.6 + lfb * 0.8);
+          const thrO = fwd ? (st === 'grus' && lfb > 0.1 ? Math.min(0.65, lfb * 1.2) : 0) : Math.min(1, c.thr * 1.6 + lfb * 0.8);
           const free = !c.ai && (!c.aids.tc || (c.hbT || 0) > 0); // antispinn AV: ingen sladdhjälp alls; handbromskastet (och 0,6 s efter): bilen får kasta fritt
           const kd = ASSIST.base * (1 - slideW) + (free ? ASSIST.free : 1) * (slideW * (ASSIST.slide * (1 - ASSIST.holdK * thrO) + ASSIST.center * (1 - thrO) * (1 - Math.min(1, Math.abs(c.steer) * 2))));
-          Mz -= ex * kd * (s.stabX || 1) * m * L * L * 0.36 * groundContact;
+          Mz -= ex * kd * m * L * L * 0.36 * groundContact;
         }
         // driftläget (antispinn PÅ): vid mycket stor vinkel (över cap rad, ca 66°) bromsar stabiliteten själva snurren så att bilen stannar på ca 70° i stället för att snurra
         if (c.aids.tc && !c.ai && (c.psL || 0) > 0 && bs * c.r < 0) { const P = POWERSLIDE, w = clamp((beta - P.cap) / P.capW, 0, 1); if (w > 0) Mz -= c.r * P.capK * w * m * L * L * 0.36 * groundContact; }
@@ -914,6 +915,7 @@ export class Race {
     // Fri förstapersonsvy som standard; tidigare kameraval återställs.
     // startljusen: släckta en stund när alla står i rutorna, sedan tänds alla fem samtidigt (gör dig redo) och lyser 1,5–2 s – när alla slocknar samtidigt är det start
     this.t = 0; this.state = 'grid'; this.gridT = 0; this.lightDur = 1.5 + Math.random() * 0.5; this.goAt = 2 + Math.random() + this.lightDur; this.acc = 0;
+    if (!cfg.replay && !cfg.spectate && !cfg.liveFeed && !cfg.intro) this.vakt = new Vakt(this); // anticheat (js/anticheat.js)
     this.cam = DEFAULT_CAM;
     this.camH = this.player.h; this.keys = {}; this.touch = {};
     this.startPos = [this.player.x, this.player.z]; this.formInit(cfg); this.msgT = 0; this.hudT = 0; this.paused = false; this.done = false;
@@ -1117,7 +1119,7 @@ export class Race {
       const cur = this.camCar || this.player, i = (this.cars.indexOf(cur) + d + this.cars.length) % this.cars.length; this.camCar = this.cars[i]; this.camH = this.camCar.h; this.watchCam(); return; }
     if (this.spectate) { const i = (this.cars.indexOf(this.player) + d + this.cars.length) % this.cars.length; this.player = this.cars[i]; this.camH = this.player.h; this.watchCam(); return; } const c = this.player; if (this.state !== 'run' || c.shiftT > 0) return; const g = c.gear + d; if (g >= 1 && g <= c.spec.gears.length - (c.gearLoss || 0)) { c.gear = g; c.shiftT = ((c.clutch || 0) > 0.5 ? 0.06 : c.spec.shift) * (1 + (c.gearDmg || 0) * 0.015); c.shiftEv = 1; if (c.rpm > 4000) { c.backfire = Math.max(c.backfire || 0, 0.72); c.backfireEv = Math.max(c.backfireEv || 0, 0.72); } } }
   resize() { if (this.R) this.view.resize(); }
-  resetCar(c, centre) { const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
+  resetCar(c, centre) { if (c.isPlayer) this.vakt?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
     const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
@@ -1609,6 +1611,8 @@ export class Race {
     if (this.state !== 'run' && this.state !== 'flag') return;
     if (this.feed) this.t = Math.max(0, (this.net.now() - this.goWall) / 1000); // Race just nu: sändarens klocka (följer med om sändaren pausar eller hackar)
     else if (this.net) this.t = Math.max(this.t, (this.net.now() - this.goWall) / 1000); else this.t += dt;
+    if (this.vakt && !this.vakt.on) { this.vakt.on = 1; this.vakt.start(); this.vakt.step(p, 0, 0); }
+    if (this.vakt) this.vakt.step(p, this.t, dt); // anticheat: körlinjen är beviset
     for (const c of this.cars) {
       if (c.remote) { this.netCar(c, dt); continue; }
       if (c.exit) continue; // har gått i mål och kör ut på utkörningsvägen (exitStep)
@@ -1672,7 +1676,7 @@ export class Race {
       if (c.isPlayer && this.cfg.mode === 'time' && this.state === 'run') this.ghostRec(c);
       const lapNow = Math.floor(c.prog / n);
       if (lapNow > lapBefore && lapNow >= 1) {
-        const lt = this.t - c.lastLapT; c.lastLapT = this.t; c.laps.push(lt); if (lt < c.bestLap) c.bestLap = lt;
+        const lt = this.t - c.lastLapT; c.lastLapT = this.t; c.laps.push(lt); if (lt < c.bestLap) c.bestLap = lt; if (c.isPlayer) this.vakt?.lap(lt, this.t);
         if (c.isPlayer && this.cfg.mode === 'time') this.ghostLap(lt);
         if (c.isPlayer) { c.sectors[2] = this.t - c.secT; c.secT = this.t; c.curSec = 0; }
         if (c.isPlayer && lapNow < this.cfg.laps) this.msg(`Varv ${lapNow}: ${fmtTime(lt)}`, 1.8);
@@ -1898,9 +1902,12 @@ export class Race {
     for (const a of m.c) {
       if (!Array.isArray(a)) continue;
       const c = this.cars.find(x => x.remote && x.nid === a[0]); if (!c) continue;
-      if (c.snap && N(m.t) < c.snap.t) continue;
+      if (c.snap && N(m.t) < c.snap.t) continue; const fin0 = !!(N(a[11]) & 1);
+      if (!c.acBad && !this.feed) { const why = checkRemote(c.ac ||= {}, { t: N(m.t), x: N(a[1]), z: N(a[2]), vx: N(a[4]), vy: N(a[5]), prog: N(a[8]), wall: Date.now() }, { laps: this.cfg.laps, n: this.trk.n, ds: this.trk.ds }, fin0 ? { finishT: N(a[12]), bestLap: N(a[14]) } : null);
+        if (why) { c.acBad = why; this.msg(`🛡 ANTICHEAT: ${escH(c.name)} räknas inte<br><small>${why}</small>`, 3.2, 'warn'); } }
       c.snap = { t: N(m.t), x: N(a[1]), z: N(a[2]), h: N(a[3]), vx: N(a[4]), vy: N(a[5]), r: N(a[6]), steer: N(a[7]), prog: N(a[8]), lat: N(a[9]), i: N(a[10]) }; c.seenT = Date.now();
       const b = N(a[11]); c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0;
+      if (c.acBad) c.retired = true; // fuskaren hamnar sist (K)
       if (c.finished) c.finishT = N(a[12]); c.sanction = escH(String(a[13] || '').slice(0, 16)); c.bestLap = N(a[14]) || Infinity; c.sanctionT = N(a[15]) || Infinity;
     }
   }
@@ -1940,10 +1947,10 @@ export class Race {
     this.cast.state(this.cars.map(c => { const a = this.netPack(c); a[0] = c.castId; if (this.paused) a[4] = a[5] = a[6] = 0; return a; }), lap, go);
   }
   finish(netOrder) {
-    if (this.done) return; this.done = true; let rows = this.order(); const p = this.player;
+    if (this.done) return; this.done = true; const anti = this.vakt && !this.intro ? this.vakt.result(this.trk, { clock: !LOCAL, finishT: this.player.finished && !this.player.retired ? this.player.finishT : null, laps: this.cfg.laps }) : null; let rows = this.order(); const p = this.player;
     const pRow = rows.find(r => r.isPlayer);
     if (netOrder && this.net) rows = netOrder.map(o => ({ name: o.name, isPlayer: o.id === this.net.id, flag: o.flag, t: o.time, c: { finished: o.time != null, retired: false, nid: o.id, bestLap: o.best ?? Infinity, jokerLap: o.jokerLap } }));
-    const res = { ev: this.evt?.items ? { items: this.evt.got, gold: this.evt.gold } : null, ghost: this.newGhost || null, mud: this.player.mud || 0,
+    const res = { anti, ev: this.evt?.items ? { items: this.evt.got, gold: this.evt.gold } : null, ghost: this.newGhost || null, mud: this.player.mud || 0,
       order: rows.map((r, i) => { const c = r.c, prev = i > 0 ? rows[i - 1].c : null;
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, est: !c.retired && isFinite(r.t) ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),

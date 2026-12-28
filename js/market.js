@@ -8,7 +8,7 @@ import { defaultTune } from './engine.js';
 // Gränser för bilinställningarna (samma som reglagen i garaget, lite marginal) – en bil från nätet kan aldrig få orimliga värden
 const TUNE_LIM = { lambda: [0.75, 1.3], ign: [-15, 20], finalScale: [0.85, 1.2], bias: [0.5, 0.75], awdSplit: [25, 65], spring: [1, 10], damper: [1, 10], camber: [-5, 1],
   toeF: [-1, 1], toeR: [-1, 1], rideF: [5, 30], rideR: [5, 30], rake: [-5, 10], gearSpread: [0.8, 1.2], brakeF: [0.6, 1.3], rim: [20, 60], width: [5, 60], press: [1, 3] };
-const PERKS = ['stage3', 'cool300', 'grip10', 'hp3000', 'cool250', 'grip2'];
+const PERKS = ['stage3', 'cool300', 'hp3000', 'cool250'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const fin = v => Number.isFinite(+v) && v !== null && v !== '' && typeof v !== 'boolean';
 export const isModel = id => typeof id === 'string' && CARS.some(c => c.id === id);

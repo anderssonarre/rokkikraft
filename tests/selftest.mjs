@@ -280,6 +280,17 @@ console.log('Utkörning, drivlina, straff och sladd');
   st.S.money -= u.levels[0].price; car.upg[u.id] = 1; st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner'); st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner vid nästa sparning');
   for (const x of D.UPG) for (const l of x.levels) if (!Number.isFinite(l.price)) bad('pris saknas på ' + x.id);
   st.lockKeys(); st.nyckel('ny', 1e6)(1000) === 0 ? good() : bad('nycklar delas ut efter start'); console.log('  ✓ sigill och lås på pengar, XP, bilar och delar'); }
+// Anticheat (js/anticheat.js): äkta körning godkänns, dubbelt grepp stoppas och förfalskade tider avvisas
+{ const A = await import('../js/anticheat.js'), R = await import('../js/race.js'), E = await import('../js/engine.js'), X = await import('../js/xphys.js'), D = await import('../js/data.js'), TE = await import('../js/terrain.js'), TK = await import('../js/track.js');
+  const full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, mx = Object.fromEntries(D.UPG.map(u => [u.id, u.levels.length])), k = TE.ensureTerrain(TK.getTrack('heinola'));
+  const run = (hack, T = 75) => { const c = R.makeCar({ name: 't', spec: E.buildSpec('starlet_super', { build: full, upg: mx }, { ...E.defaultTune(), tyre: 'ccplus' }), skill: 1 }, k, 0, false, 1, 1); c.diff = 1; if (hack) hack(c); R.aiSetup(c, k); c.ai.jokerLap = 99; X.xpInit(c);
+    const v = new A.Vakt({ player: c }), race = { trk: k, cars: [c], useJoker: false, t: 0, resetCar() { } }; let lb = 0; v.step(c, 0, 0);
+    while (race.t < T && (v.laps.length < 2 || race.t < lb + 0.7)) { const lp = Math.floor(c.prog / k.n); R.aiDrive(c, race, 1 / 240); R.phys(c, 1 / 240, k); R.trackStep(c, k, race.t, false); race.t += 1 / 240; v.step(c, race.t, 1 / 240); const ln = Math.floor(c.prog / k.n); if (ln > lp && ln >= 1) { v.lap(race.t - lb, race.t); lb = race.t; } } return [v, A.checkPhysics(k, v.P)]; };
+  const [v, why] = run(null); !why ? good() : bad('anticheat: äkta körning underkänns: ' + why); run(c => { c.spec.mu *= 2; })[1] ? good() : bad('anticheat: dubbelt grepp upptäcks inte');
+  const L = v.laps[1], P = v.part(L.a, L.b), tr = A.pack(P); Math.max(...A.unpack(tr).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1]))) < 0.08 ? good() : bad('anticheat: körlinjen packas fel');
+  !A.checkEntry(k, { t: L.t, tr }) ? good() : bad('anticheat: äkta varv avvisas: ' + A.checkEntry(k, { t: L.t, tr }));
+  for (const [n, e] of [['sänkt tid', { t: L.t - 3, tr }], ['ingen körlinje', { t: L.t }], ['halvt varv', { t: L.t / 2, tr: A.pack(P.slice(0, P.length >> 1)) }], ['skräp', { t: L.t, tr: 'AAAA' }]]) A.checkEntry(k, e) ? good() : bad('anticheat: förfalskat varv godkänns: ' + n);
+  console.log('  ✓ anticheat'); }
 // Menyknapparna: varje åtgärd får bara finnas i en modul (ui.js slår ihop alla – en dubblett skriver tyst över den andra), och varje knapp ska ha en åtgärd
 { const fs = await import('fs'), dir = new URL('../js/ui/', import.meta.url), own = {}, used = new Set();
   for (const f of [...fs.readdirSync(dir).map(x => 'ui/' + x), 'ui.js', 'net.js', 'race.js', 'loading.js']) { const s = fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'); for (const m of s.matchAll(/data-act="([\w-]+)"/g)) used.add(m[1]);

@@ -81,7 +81,6 @@ export function buildSpec(carId, cs, tune) {
   // specialkod: Stage 3 (dubbel effekt) och 300 kW kylare – sitter på just den bilen
   if (cs?.perks?.stage3) s.tqS *= 2;
   if (cs?.perks?.cool300) s.cool = Math.max(s.cool, 300);
-  if (cs?.perks?.grip10) { s.gripX = 10; s.stabX = 10; s.steerX = 0.75; } // specialkod: 10× grepp och extra stabilitet
   // tyngre/lättare motor flyttar vikt fram/bak (motorn sitter fram): mer grepp på framaxeln men mer understyrning
   if (eng && eng.w != null) { const dw = eng.w - (engById(c.defaultEng)?.w ?? 140); s.front = Math.min(0.72, Math.max(0.45, (s.front * (s.mass - dw) + dw * 0.95) / s.mass)); }
   if (eng?.long) s.front = Math.min(0.72, s.front + 0.015); // lång motor (rak sexa/femma): tyngdpunkten hamnar längre fram
@@ -92,9 +91,8 @@ export function buildSpec(carId, cs, tune) {
     s.gears = [rest[0], rest[1], half, ...rest.slice(2)]; s.gearLabels = ['1', '2', '5', ...rest.slice(2).map((_, i) => String(i < 2 ? i + 3 : i + 4))];
   }
   applySetup(s, tune);
-  // specialkod-bil: exakt 3000 hk, 250 kW kylare, dubbelt grepp
+  // specialkod-bil: exakt 3000 hk, 250 kW kylare
   if (cs?.perks?.cool250) s.cool = Math.max(s.cool, 250);
-  if (cs?.perks?.grip2) s.gripX = Math.max(s.gripX || 1, 2);
   // trimpotential: motorn kan inte trimmas över sitt tak (drivlineregistrets "Trim max")
   // Trimtaket (registrets trimMax) är borttaget 13.12.2026: alla motorer man kan köpa går att trimma fritt
   // dolda/kända fel på begagnade bilar (se FAULTS i data.js) – påverkar bilen tills de lagas

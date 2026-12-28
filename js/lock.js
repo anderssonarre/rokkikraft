@@ -21,7 +21,7 @@ export function sha256(str) {
 }
 export const KEY = 'rokkikraft-v2', SIG = 'rokkikraft-sig', BAK = 'rokkikraft-bak';
 // stora eller ofarliga delar (spöken, resultatblad, inställningar) ingår inte i sigillet
-const FREE = new Set(['ghosts', 'daySheets', 'notices', 'settings', 'aids']);
+const FREE = new Set(['ghosts', 'daySheets', 'notices', 'settings', 'aids', 'laps']);
 export const core = s => { const o = {}; for (const k of Object.keys(s)) if (!FREE.has(k)) o[k] = s[k]; return JSON.stringify(o); };
 const P = [0x52, 0x6b, 0x4b, 0x9d, 0x31, 0xe7, 0x5a, 0x14].map((v, i) => (v ^ (i * 37)).toString(36)).join('-');
 export const seal = txt => sha256(P + sha256(txt.length + '|' + txt + '|' + P));

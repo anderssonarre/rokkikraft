@@ -4,6 +4,7 @@
 // startsignal, AI-bilar och slutresultat; varje spelare simulerar sin egen bil och skickar dess läge ~12 ggr/s.
 // Flera mäklare används parallellt: allt skickas till alla anslutna och dubbletter filtreras bort.
 
+import { openMsg, signMsg, kid } from './identity.js';
 export const PROTO = 1;
 const DEFAULT_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -49,7 +50,9 @@ function packet(type, ...parts) {
 
 class Mqtt {
   // watch = rummets länkar: en tyst länk (inga meddelanden på 9 s, inte ens våra egna) räknas som död och kopplas upp på nytt
-  constructor(url, topic, onMsg, onState, watch = false) {
+  constructor(url, topic, onMsg, onState, watch = false, signed = false) {
+    this.signed = !!signed; // signerade tavlor: bara meddelanden med rätt signatur släpps in (js/identity.js)
+    if (signed) { this.good = signed.good; this.peers = signed.peers; this.peers.push(this); this.bad = new Set(); this.healT = new Map(); }
     this.url = url; this.topic = topic; this.onMsg = onMsg; this.onState = onState; this.open = false; this.dead = false; this.buf = new Uint8Array(0); this.retry = 0; this.rx = Date.now();
     this.connect();
     // nätet tillbaka (t.ex. mobilen bytte från wifi till 4G): försök direkt i stället för att vänta på nästa backoff
@@ -85,8 +88,14 @@ class Mqtt {
       this.ws.send(packet(0x82, new Uint8Array([0, 1]), str(this.topic), new Uint8Array([0])));
       clearInterval(this.ping); const ws = this.ws; this.ping = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); }, 20000);
     } else if (type === 9) { this.open = true; this.retry = 0; this.onState(); } // SUBACK
-    else if (type === 3) { if (body.length > MAX_MSG) return; const tl = (body[0] << 8) | body[1]; try { this.onMsg(scrub(JSON.parse(dec.decode(body.subarray(2 + tl))))); } catch (e) { } } // tvättas innan spelet ser det
+    else if (type === 3) { if (body.length > MAX_MSG) return; const tl = (body[0] << 8) | body[1];
+      if (this.signed) { const top = dec.decode(body.subarray(2, 2 + tl)), raw = body.slice(2 + tl); let m = null; try { m = JSON.parse(dec.decode(raw)); } catch (e) { }
+        openMsg(top, m).then(o => { if (!o) { this.bad.add(top); this.heal(top); return; } this.good.set(top, raw); for (const l of this.peers) if (l.bad.has(top)) l.heal(top); const tr = typeof o.tr === 'string' && o.tr.length <= 60000 && /^[A-Za-z0-9+/=]*$/.test(o.tr) ? o.tr : null; delete o.tr; const c = scrub(o); if (tr) c.tr = tr; this.onMsg(c); }).catch(() => { }); return; }
+      try { this.onMsg(scrub(JSON.parse(dec.decode(body.subarray(2 + tl))))); } catch (e) { } } // tvättas innan spelet ser det
   }
+  // Mäklarna är öppna: någon kan skriva skräp över en annan förares resultat. Alla som har det signerade originalet lägger tillbaka det.
+  heal(top) { const raw = this.good.get(top), h = this.healT.get(top) || { n: 0, t: 0 }; if (!raw || h.t > Date.now() || h.n >= 12) return; h.n++; const w = 400 + Math.random() * 1600; h.t = Date.now() + w + 4000; this.healT.set(top, h);
+    setTimeout(() => { if (this.dead) return; this.bad.delete(top); this.send(packet(0x31, str(top), this.good.get(top))); }, w); }
   send(bytes) { if (this.open && this.ws.readyState === 1 && this.ws.bufferedAmount < 60000) this.ws.send(bytes); }
   close() { this.dead = true; clearInterval(this.ping); clearInterval(this.wd); try { window.removeEventListener('online', this.onl); window.removeEventListener('offline', this.offl); } catch (e) { } clearTimeout(this.rt); try { this.ws.close(); } catch (e) { } }
 }
@@ -221,13 +230,20 @@ export class Room {
   }
 }
 
+const board = () => ({ good: new Map(), peers: [] }); // delas av tavlans länkar (en per mäklare)
+// signera och skicka (retained) till alla mäklare; försöker igen tills någon är uppkopplad
+function sendSigned(links, topic, e) {
+  signMsg(topic, e).then(m => { if (!m) return; const bytes = packet(0x31, str(topic), enc.encode(JSON.stringify(m))), go = () => { let n = 0; for (const l of links) if (l.open) { l.send(bytes); n++; } return n; };
+    if (!go()) { let n = 0; const iv = setInterval(() => { if (go() || ++n > 20) clearInterval(iv); }, 500); } }).catch(() => { });
+}
+
 // ---------- global topplista ----------
-// Varje spelare lägger sin statistik som ett "retained" meddelande på rokkikraft/lb1/<spelar-id> hos mäklarna.
-// Den som öppnar topplistan prenumererar på rokkikraft/lb1/+ och får allas senaste värden direkt.
+// Varje spelare lägger sin statistik som ett "retained" meddelande på rokkikraft/lb2/<spelar-id> hos mäklarna.
+// Den som öppnar topplistan prenumererar på rokkikraft/lb2/+ och får allas senaste värden direkt.
 export class Board {
   constructor(onUpdate) {
-    this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.topic = 'rokkikraft/lb1/+';
-    this.links = brokers().map(u => new Mqtt(u, this.topic, m => this.recv(m), () => this.onUpdate()));
+    this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.topic = 'rokkikraft/lb2/+';
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, this.topic, m => this.recv(m), () => this.onUpdate(), false, B));
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
@@ -241,41 +257,55 @@ export class Board {
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
-    const bytes = packet(0x31, str('rokkikraft/lb1/' + e.id), enc.encode(JSON.stringify(e))); // 0x31 = PUBLISH med retain
-    this.list.set(e.id, e);
-    const go = () => { let sent = 0; for (const l of this.links) if (l.open) { l.send(bytes); sent++; } return sent; };
-    if (!go()) { let n = 0; const iv = setInterval(() => { if (go() || ++n > 20) clearInterval(iv); }, 500); }
+    if (!e.id || e.id !== kid()) return; this.list.set(e.id, e); sendSigned(this.links, 'rokkikraft/lb2/' + e.id, e);
   }
   close() { this.links.forEach(l => l.close()); }
 }
 
-// ---------- dagens utmaning: topplista per dag (retained) på rokkikraft/day1/<datum>/<id> ----------
-export class DayBoard {
-  constructor(day, onUpdate) {
-    this.day = String(day).replace(/[^0-9-]/g, ''); this.list = new Map(); this.onUpdate = onUpdate || (() => { });
-    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/day1/${this.day}/+`, m => this.recv(m), () => this.onUpdate()));
+// ---------- banrekord: ett varv per förare och bana, med körlinjen som bevis (retained) på rokkikraft/lap2/<bana>/<id> ----------
+// check(e) räknar om varvet ur körlinjen (js/anticheat.js) hos varje spelare – en tid som inte håller visas aldrig.
+export class LapBoard {
+  constructor(track, onUpdate, check) {
+    this.track = String(track).replace(/[^a-z0-9-]/g, ''); this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.check = check; this.t0 = 0;
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, `rokkikraft/lap2/${this.track}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }, false, B));
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
-    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.day !== this.day || !(+m.time > 5 && +m.time < 3600)) return;
+    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.track !== this.track) return; const t = +m.t, old = this.list.get(m.id);
+    if ((old && old.t <= t) || (!old && this.list.size >= 500) || !this.check({ t, tr: m.tr, s: m.s ? 1 : 0 })) return;
+    this.list.set(m.id, { id: m.id, name: clean(m.name, 24), t, car: clean(m.car || '', 30) }); clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
+  }
+  publish(e) { if (!e.id || e.id !== kid()) return; e = { ...e, track: this.track }; this.recv(e); sendSigned(this.links, `rokkikraft/lap2/${this.track}/${e.id}`, e); }
+  sorted() { return [...this.list.values()].sort((a, b) => a.t - b.t); }
+  close() { this.links.forEach(l => l.close()); }
+}
+
+// ---------- dagens utmaning: topplista per dag (retained) på rokkikraft/day2/<datum>/<id> ----------
+export class DayBoard {
+  constructor(day, onUpdate, check) { this.check = check;
+    this.day = String(day).replace(/[^0-9-]/g, ''); this.list = new Map(); this.onUpdate = onUpdate || (() => { });
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, `rokkikraft/day2/${this.day}/+`, m => this.recv(m), () => this.onUpdate(), false, B));
+  }
+  get connected() { return this.links.filter(l => l.open).length; }
+  recv(m) {
+    if (!m || !okId(m.id) || typeof m.name !== 'string' || m.day !== this.day || !(+m.time > 5 && +m.time < 3600) || (this.check && !this.check({ t: +m.time, tr: m.tr }))) return; // check: körlinjen måste hålla (js/anticheat.js)
     const old = this.list.get(m.id); if (old && old.time <= +m.time) return; if (!old && this.list.size >= MAX_LIST) return;
     this.list.set(m.id, { id: m.id, name: clean(m.name, 24), time: +m.time, best: num(m.best, 0, 3600), tries: Math.round(num(m.tries, 1, 1e5)), car: clean(m.car, 30) });
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
-    e = { ...e, day: this.day }; const bytes = packet(0x31, str(`rokkikraft/day1/${this.day}/${e.id}`), enc.encode(JSON.stringify(e)));
-    this.recv(e); const go = () => { let n = 0; for (const l of this.links) if (l.open) { l.send(bytes); n++; } return n; };
-    if (!go()) { let n = 0; const iv = setInterval(() => { if (go() || ++n > 20) clearInterval(iv); }, 500); }
+    e = { ...e, day: this.day }; if (!e.id || e.id !== kid()) return;
+    this.recv(e); sendSigned(this.links, `rokkikraft/day2/${this.day}/${e.id}`, e);
   }
   sorted() { return [...this.list.values()].sort((a, b) => a.time - b.time); }
   close() { this.links.forEach(l => l.close()); }
 }
 
-// ---------- event: poängtopplista per event (retained) på rokkikraft/evt1/<event-år>/<id> ----------
+// ---------- event: poängtopplista per event (retained) på rokkikraft/evt2/<event-år>/<id> ----------
 export class EventBoard {
   constructor(key, onUpdate) {
     this.key = String(key).replace(/[^0-9a-z-]/g, '').slice(0, 24); this.list = new Map(); this.onUpdate = onUpdate || (() => { });
-    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/evt1/${this.key}/+`, m => this.recv(m), () => this.onUpdate()));
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, `rokkikraft/evt2/${this.key}/+`, m => this.recv(m), () => this.onUpdate(), false, B));
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
@@ -285,21 +315,20 @@ export class EventBoard {
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
-    e = { ...e, key: this.key }; const bytes = packet(0x31, str(`rokkikraft/evt1/${this.key}/${e.id}`), enc.encode(JSON.stringify(e)));
-    this.recv(e); const go = () => { let n = 0; for (const l of this.links) if (l.open) { l.send(bytes); n++; } return n; };
-    if (!go()) { let n = 0; const iv = setInterval(() => { if (go() || ++n > 20) clearInterval(iv); }, 500); }
+    e = { ...e, key: this.key }; if (!e.id || e.id !== kid()) return;
+    this.recv(e); sendSigned(this.links, `rokkikraft/evt2/${this.key}/${e.id}`, e);
   }
   sorted() { return [...this.list.values()].sort((a, b) => b.pts - a.pts || b.items - a.items); }
   close() { this.links.forEach(l => l.close()); }
 }
 
-// ---------- säsongen: poäng per klass för veckans säsong (retained) på rokkikraft/sea1/<säsong>/<id> ----------
+// ---------- säsongen: poäng per klass för veckans säsong (retained) på rokkikraft/sea2/<säsong>/<id> ----------
 // pts = { klass: poäng }, n = { klass: körda tävlingar }. Högst 14 tävlingar (Super kör både lördag och söndag varje dag) och 30 poäng per tävling räknas.
 const SEASON_CLS = ['vetari', 'kardaani', 'super', 'junior', 'lady', 'senior', 'supersenior'];
 export class SeasonBoard {
   constructor(season, onUpdate) {
     this.season = String(season).replace(/[^0-9a-zA-Z-]/g, '').slice(0, 20); this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
-    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/sea1/${this.season}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, `rokkikraft/sea2/${this.season}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }, false, B));
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
@@ -311,16 +340,15 @@ export class SeasonBoard {
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
-    e = { ...e, season: this.season }; const bytes = packet(0x31, str(`rokkikraft/sea1/${this.season}/${e.id}`), enc.encode(JSON.stringify(e)));
-    this.recv(e); const go = () => { let k = 0; for (const l of this.links) if (l.open) { l.send(bytes); k++; } return k; };
-    if (!go()) { let k = 0; const iv = setInterval(() => { if (go() || ++k > 20) clearInterval(iv); }, 500); }
+    e = { ...e, season: this.season }; if (!e.id || e.id !== kid()) return;
+    this.recv(e); sendSigned(this.links, `rokkikraft/sea2/${this.season}/${e.id}`, e);
   }
   // ställning i en klass: flest poäng först, vid lika poäng färre körda deltävlingar, sedan den som nådde dit först
   standings(cls) { return [...this.list.values()].filter(e => e.pts[cls] != null && e.n[cls] > 0).sort((a, b) => b.pts[cls] - a.pts[cls] || a.n[cls] - b.n[cls] || a.t - b.t); }
   close() { this.links.forEach(l => l.close()); }
 }
 
-// ---------- säsongsdagens Data: varje förares tävlingsdag (retained) på rokkikraft/ses1/<tävling>/<id>-<klass> ----------
+// ---------- säsongsdagens Data: varje förares tävlingsdag (retained) på rokkikraft/ses2/<tävling>/<id>-<klass> ----------
 // En post = förarens slutplacering, totaltid (sista loppet), bil, team och hela eräkaavion (heat, startordning, resultat och straff).
 // Efter att lördags- eller söndagstävlingen stängt jämförs alla poster i klassen: placering först, sedan snabbaste totaltid.
 const SES_CLS = new Set(SEASON_CLS), FINL = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'out']), ROUNDS = new Set(['alku', 'kerailu', 'lastcall', 'semi', 'final']);
@@ -336,7 +364,7 @@ function sheetClean(sh) {
 export class SessionBoard {
   constructor(key, onUpdate) {
     this.key = String(key).replace(/[^0-9a-z-]/gi, '').slice(0, 30); this.list = new Map(); this.onUpdate = onUpdate || (() => { }); this.t0 = 0;
-    this.links = brokers().map(u => new Mqtt(u, `rokkikraft/ses1/${this.key}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }));
+    const B = board(); this.links = brokers().map(u => new Mqtt(u, `rokkikraft/ses2/${this.key}/+`, m => this.recv(m), () => { if (!this.t0) this.t0 = Date.now(); this.onUpdate(); }, false, B));
   }
   get connected() { return this.links.filter(l => l.open).length; }
   recv(m) {
@@ -348,9 +376,8 @@ export class SessionBoard {
     clearTimeout(this.ut); this.ut = setTimeout(() => this.onUpdate(), 150);
   }
   publish(e) {
-    e = { ...e, key: this.key }; const bytes = packet(0x31, str(`rokkikraft/ses1/${this.key}/${e.id}-${e.cls}`), enc.encode(JSON.stringify(e)));
-    this.recv(scrub(JSON.parse(JSON.stringify(e)))); const go = () => { let k = 0; for (const l of this.links) if (l.open) { l.send(bytes); k++; } return k; };
-    if (!go()) { let k = 0; const iv = setInterval(() => { if (go() || ++k > 20) clearInterval(iv); }, 500); }
+    e = { ...e, key: this.key }; if (!e.id || e.id !== kid()) return;
+    this.recv(scrub(JSON.parse(JSON.stringify(e)))); sendSigned(this.links, `rokkikraft/ses2/${this.key}/${e.id}-${e.cls}`, e);
   }
   // dagens ordning i en klass: bästa placering först, vid samma placering snabbaste totaltid (utan tid sist)
   ranked(cls) { return [...this.list.values()].filter(e => e.cls === cls).sort((a, b) => a.pos - b.pos || (a.time ?? 1e9) - (b.time ?? 1e9) || a.t - b.t); }

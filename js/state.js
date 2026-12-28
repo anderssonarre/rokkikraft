@@ -101,6 +101,8 @@ function starters(st) {
   if (!st.active || !st.cars?.[st.active]) { if (!Object.keys(st.cars || {}).length) { const [id, car] = starterCar(); st.cars = { [id]: car }; } st.active = Object.keys(st.cars).find(k => !st.cars[k].mkAd) || Object.keys(st.cars)[0]; }
   // Karstula körs sedan 16.12.2026 åt motsatt håll (norrut från mål): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.karstulaRev) { if (st.records) delete st.records.karstula; for (const k of Object.keys(st.ghosts || {})) if (k.includes('karstula')) delete st.ghosts[k]; st.karstulaRev = 1; }
+  // 28.12.2026: koderna för dubbelt och 10× grepp är borttagna – även från bilar som redan hade dem
+  for (const c of Object.values(st.cars)) if (c.perks && (c.perks.grip2 || c.perks.grip10)) { delete c.perks.grip2; delete c.perks.grip10; if (!Object.keys(c.perks).length) delete c.perks; }
   for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; }
   return st;
 }

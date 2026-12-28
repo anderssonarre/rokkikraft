@@ -9,7 +9,7 @@ import { fmtTime } from '../race.js';
 import { trophyPlaces } from '../net.js';
 import { seasonCal, seasonNow, seasonYear, roundClosed, SESS, dayDate, DAYS } from '../season.js';
 import { dayEntry, sesBoard } from './sasong.js';
-import { pid } from './top.js';
+import { kid } from '../identity.js';
 import { render } from '../ui.js';
 
 const COL = { super: '#ffe599', lady: '#f58fb1', junior: '#ecff57', vetari: '#a4c2f4', kardaani: '#b4a7d6', senior: '#b6d7a8', supersenior: '#e6b8af' };
@@ -49,7 +49,7 @@ export function dataView() {
   let entries = [], title = '', banner = '', note = '', classes = [], closed = true, rd = null;
   if (D.key) {
     const [sid] = D.key.split(/-(?=r\d)/), round = D.key.slice(sid.length + 1); rd = seasonCal(sid).find(r => r.id === round);
-    const b = sesBoard(D.key); for (const k of Object.keys(S.daySheets || {})) if (k.startsWith(D.key + ':') && b && !b.list.has(pid() + ':' + S.daySheets[k].cls)) b.recv(JSON.parse(JSON.stringify(S.daySheets[k])));
+    const b = sesBoard(D.key); for (const k of Object.keys(S.daySheets || {})) if (k.startsWith(D.key + ':') && b && !b.list.has(kid() + ':' + S.daySheets[k].cls)) b.recv({ ...JSON.parse(JSON.stringify(S.daySheets[k])), id: kid() });
     entries = b ? [...b.list.values()] : Object.keys(S.daySheets || {}).filter(k => k.startsWith(D.key + ':')).map(k => S.daySheets[k]);
     classes = rd ? rd.classes.filter(c => entries.some(e => e.cls === c)) : [...new Set(entries.map(e => e.cls))]; closed = rd ? roundClosed(rd, seasonNow(), sid) : true;
     title = rd ? `${tname(rd.track)} ${SESS[rd.kind].name.toLowerCase()} ${dayDate(sid, rd.day)}` : 'Data';
@@ -70,7 +70,7 @@ export function dataView() {
   else {
     h += `<div class="sh-sec"><div class="sh-title" style="--cc:${COL[cls]}">${esc(CLASSES[cls])} – dagens resultat${D.key && !closed ? ' (preliminärt – pokalerna delas ut när tävlingen stängt)' : ''}</div>
       <table class="sh-res"><tr><th>Pokal</th><th>Förare</th><th>Team</th><th>Bil</th><th>Nr</th><th>Final</th><th>Plats</th><th>Totaltid</th><th>Poäng</th></tr>
-      ${L.map((e, i) => `<tr class="${e.id === pid() ? 'me' : ''}"><td>${D.key ? `${pl[i]} ${medal(pl[i])}` : '–'}</td><td>${esc(e.name)}</td><td>${esc(e.team || '–')}</td><td>${esc(e.car || '–')}</td><td><b>${esc(e.num)}</b></td><td>${e.final === 'out' ? 'Last Call' : e.final + '-finaali'}</td><td>${e.pos}${e.of ? ' / ' + e.of : ''}</td><td>${e.time != null ? fmtTime(e.time) : 'K'}</td><td>${e.pts}</td></tr>`).join('')}</table></div>`;
+      ${L.map((e, i) => `<tr class="${e.id === kid() ? 'me' : ''}"><td>${D.key ? `${pl[i]} ${medal(pl[i])}` : '–'}</td><td>${esc(e.name)}</td><td>${esc(e.team || '–')}</td><td>${esc(e.car || '–')}</td><td><b>${esc(e.num)}</b></td><td>${e.final === 'out' ? 'Last Call' : e.final + '-finaali'}</td><td>${e.pos}${e.of ? ' / ' + e.of : ''}</td><td>${e.time != null ? fmtTime(e.time) : 'K'}</td><td>${e.pts}</td></tr>`).join('')}</table></div>`;
     for (const e of L) h += `<div class="sh-driver"><div class="sh-dh" style="--cc:${COL[cls]}"><b>${esc(e.name)}</b>${e.team ? ` · ${esc(e.team)}` : ''}${e.car ? ` · ${esc(e.car)}` : ''} · #${esc(e.num)} — sija ${e.pos}${e.final !== 'out' ? ` (${e.final}-finaali)` : ''}${e.time != null ? ` · ${fmtTime(e.time)}` : ''}</div>${sheetHtml(e)}</div>`;
     h += `<div class="sh-legend"><span><i class="dnf"></i>bröt / ej i mål</span><span><i class="pen"></i>straff (röd siffra)</span><span><i class="fast"></i>snabbaste varvet i heatet</span><span><i class="me"></i>förarens egen bil</span><span>K = keskeytys · Li = tjuvstart · EL = ej ajanut lisälenkki · KK = keila kaatui · A1–B9 = varningskoder</span></div>`;
   }
