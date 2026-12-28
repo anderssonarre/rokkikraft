@@ -4,9 +4,9 @@ const T = () => window.THREE;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
-// Solens höjd över horisonten (sinus): Finland ligger på 60–65° N – sommarsolen når ~50° mitt på dagen, men loppen pågår
-// hela dagen och solen står oftast lågt; vintern (isbanor) har solen bara 5–15° upp.
-export const SUN_Y = { sommar: 0.36, vinter: 0.19, morgon: 0.14, kvall: 0.15, skymning: 0.03, natt: 0.42 };
+// Solens höjd över horisonten (sinus): Finland ligger på 60–65° N – sommarsolen når ~50° mitt på dagen, men i
+// spelet är en solig dag sen eftermiddag med solen ca 16° upp (golden hour); vintern (isbanor) har solen bara 5–15° upp.
+export const SUN_Y = { sommar: 0.27, vinter: 0.19, morgon: 0.14, kvall: 0.15, skymning: 0.03, natt: 0.42 };
 
 // Vindens uniformer delas av alla material (gräset och träden återanvänds mellan loppen); vyn som kör uppdaterar dem
 export const WIND_U = { uWT: { value: 0 }, uWind: { value: null } };
@@ -28,7 +28,7 @@ export function windify(mat, U, height = 9, k = 1) {
         #endif
         float sw = sin(uWT * 1.7 + ph) * 0.6 + sin(uWT * 3.1 + ph * 1.7) * 0.25 + 0.55;
         transformed += wl * (uWind.z * ${k.toFixed(2)} * hh * sw); }`); };
-  mat.needsUpdate = true; return mat;
+  const wk = 'vind' + height + '_' + k; mat.customProgramCacheKey = () => wk; mat.needsUpdate = true; return mat; // egen nyckel: annars delar material med olika höjd samma shader
 }
 
 // ---------- bländning: solskiva, gloria, slöja över hela bilden och linsreflexer ----------

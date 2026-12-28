@@ -868,7 +868,7 @@ export class Race {
     this.exit = !cfg.replay && !cfg.intro && cfg.mode !== 'time' ? trk.exit : null; this.exitN = 0; // utkörning efter mål (exit.js)
     trk.wetK = { regn: [0.78, 0.9], sno: [0.75, 0.82], dimma: [0.97, 0.98] }[cfg.weather] || null;
     const QL = qualityLevel(cfg.settings?.quality), q = QL.level >= 1 ? 1 : 0; this.q = q; this.QL = QL;
-    this.view = new View3(this.cv, trk, { level: QL.level, auto: QL.auto, blur: cfg.settings?.blur ?? (QL.level >= 1 ? 1 : 0), res: cfg.settings?.res || 'auto', weather: cfg.weather || 'sol', tod: cfg.tod || 'dag' }); this.R = this.view.ok ? this.view : null;
+    this.view = new View3(this.cv, trk, { level: QL.level, auto: QL.auto, blur: cfg.settings?.blur ?? (QL.level >= 1 ? 1 : 0), film: cfg.settings?.film, res: cfg.settings?.res || 'auto', weather: cfg.weather || 'sol', tod: cfg.tod || 'dag' }); this.R = this.view.ok ? this.view : null;
     if (this.R) this.view.setCockpit([cockpitMesh(), steerWheelMesh(), pendantMesh(), cockpitMesh({ driverView: true })], cfg.player.paint);
     this.env = trk.winter
       ? { zenith: [0.46, 0.62, 0.82], fog: [0.82, 0.88, 0.94], fd: 0.000014, light: [0.42, 0.78, 0.32] }
@@ -2011,12 +2011,14 @@ export class Race {
       const cap = this.view?.pMax || 255, ch = Math.cos(c.h), sh = Math.sin(c.h);
       const wvx = c.vx * ch - c.vy * sh, wvz = c.vx * sh + c.vy * ch, near = Math.hypot(c.x - this.player.x, c.z - this.player.z) < 220;
       if (!airborne) {
-        const rate = st === 'asfalt' ? (slide > 3 ? slide * 2 : 0) : (v > 2.2 ? v * 0.65 : 0) + slide * 3.8;
+        // underlaget avgör: damm på torrt grus, snörök på is, vattenstänk när det är vått och gummirök när däcken sladdar på torr asfalt
+        const spray = this.wet && st !== 'is', smoke = st === 'asfalt' && !spray, col = spray ? (st === 'asfalt' ? [0.74, 0.77, 0.81] : [0.56, 0.50, 0.44]) : smoke ? [0.80, 0.80, 0.81] : surf.dust, kf = Math.min(1, v / 30);
+        const rate = smoke ? (slide > 3 ? slide * 2.4 : 0) : (v > 2.2 ? v * (0.5 + 0.6 * kf) : 0) + slide * (spray ? 2.2 : 3.8);
         c.pe = (c.pe || 0) + rate * dt * (this.q ? 1 : 0.5) * (this.view?.level >= 2 ? 1.5 : 1);
         while (c.pe > 1 && pl.length < cap) {
-          c.pe -= 1; const side = Math.random() < 0.5 ? 1 : -1;
-          const bx = c.x - ch * 1.45 - sh * 0.75 * side + (Math.random() - 0.5) * 0.6, bz = c.z - sh * 1.45 + ch * 0.75 * side + (Math.random() - 0.5) * 0.6;
-          pl.push({ x: bx, y: (c.y || 0) + 0.22, z: bz, vx: wvx * 0.3 + (Math.random() - 0.5) * 1.8, vy: 0.7 + Math.random() * 1.3, vz: wvz * 0.3 + (Math.random() - 0.5) * 1.8, life: 0, max: 0.9 + Math.random() * 1.1, s: 0.45 + Math.random() * 0.40, d: surf.dust });
+          c.pe -= 1; const side = (c.pS = -(c.pS || 1)), fr = c.spec.drv === 'fwd' && slide > 3 && Math.random() < 0.4, off = fr ? 1.2 : -1.5; // turvis vänster och höger däck
+          const bx = c.x + ch * off - sh * 0.75 * side + (Math.random() - 0.5) * 0.35, bz = c.z + sh * off + ch * 0.75 * side + (Math.random() - 0.5) * 0.35, up = spray ? 1.6 + 2.2 * kf : 0.5 + 0.9 * kf;
+          pl.push({ x: bx, y: (c.y || 0) + 0.16, z: bz, vx: wvx * 0.32 + (Math.random() - 0.5) * 1.6, vy: up + Math.random() * up, vz: wvz * 0.32 + (Math.random() - 0.5) * 1.6, life: 0, max: spray ? 0.45 + Math.random() * 0.4 : 0.9 + Math.random() * (0.9 + 0.9 * kf), s: 0.26 + Math.random() * 0.26 + 0.14 * kf, d: col });
         }
         // Dammoln vid landning efter krön/hopp
         if ((c.landImpact || 0) > 0.16 && st !== 'asfalt' && near) {
@@ -2038,7 +2040,7 @@ export class Race {
           }
         }
         // däckspår bakom bakhjulen
-        if (near && this.view?.mark && v > 1) { const mk = c.mk || (c.mk = []), skid = slide > 3, rgb = st === 'asfalt' ? (skid ? [0.1, 0.1, 0.1] : null) : st === 'is' ? [0.78, 0.84, 0.92] : skid ? [0.36, 0.29, 0.21] : [0.48, 0.4, 0.31];
+        if (near && this.view?.mark && v > 1) { const mk = c.mk || (c.mk = []), skid = slide > 3, rgb = st === 'asfalt' ? (skid || c.lock ? [0.1, 0.1, 0.1] : null) : st === 'is' ? [0.50, 0.58, 0.68] : skid ? [0.13, 0.10, 0.07] : [0.20, 0.16, 0.11];
           for (let k = 0; k < 2; k++) { const sd = k ? 1 : -1, wx = c.x - ch * 1.35 - sh * 0.74 * sd, wz = c.z - sh * 1.35 + ch * 0.74 * sd, prev = mk[k];
             if (!prev) { mk[k] = [wx, wz]; continue; } const d = Math.hypot(wx - prev[0], wz - prev[1]); if (d < 0.6) continue;
             if (rgb && d < 3) this.view.mark(prev[0], prev[1], wx, wz, skid ? 0.34 : 0.28, rgb); mk[k] = [wx, wz]; } }
@@ -2147,6 +2149,10 @@ export class Race {
       const d3 = 12.5 + ext * 1.6; eye = [p.x - ch * d3, 0, p.z - sh * d3]; eye[1] = Math.max(pY + 6.8 + ext * 0.6, this.trk.heightAt(eye[0], eye[2]) + 3);
       at = [p.x + ch * 6, pY + 0.6, p.z + sh * 6];
     }
+
+    // fartkänsla: synfältet vidgas lite i hög fart (mest bakom bilen, minst i förarvyn) och jaktkameran darrar svagt på ojämnt underlag
+    { const kF = clamp((pV - 10) / 38, 0, 1), chase = this.cam === 2 || this.cam === 3; this.vFov = (this.vFov || 0) + ((chase ? 0.15 : this.cam === 1 ? 0.09 : 0.055) * kF * kF * (3 - 2 * kF) - (this.vFov || 0)) * Math.min(1, dt * 2.2); fov += this.vFov;
+      if (chase && !this.paused) { const q = grvVib * 0.011 * kF + shk * 0.05; eye[1] += (Math.sin(this.t * 41) * 0.6 + Math.sin(this.t * 67 + 1.3) * 0.4) * q; const sx = Math.sin(this.t * 53) * q * 0.7; eye[0] -= sh * sx; eye[2] += ch * sx; } }
 
     const O = this.orbit, orbK = O && !this.photo ? ((O.k = O.on ? Math.min(1, O.k + dt / 0.18) : Math.max(0, O.k - dt / 0.3)), O.k * O.k * (3 - 2 * O.k)) : 0;
     if (this.ruts) this.view.updateRuts();

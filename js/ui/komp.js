@@ -71,6 +71,7 @@ export function settings() {
   ${appPanel()}
   <section class="panel"><h2>Grafik</h2><div class="row">${(() => { const cur = st.quality === 'lag' ? 'low' : st.quality === 'hog' ? 'high' : (st.quality || 'auto'); return [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(q => `<button class="chip s ${cur === q[0] ? 'on' : ''}" data-act="quality" data-arg="${q[0]}">${q[1]}</button>`).join(''); })()}</div><p class="dim">Auto väljer nivå efter datorn och sänker upplösningen under körning om bildfrekvensen faller under ~50 FPS. Low: inga skuggor, färre träd. Medium: skuggor, gräs, miljöreflexer. High: mjuka skuggor, PBR-terräng, mer gräs och damm. Ultra: 4K-skuggor, tätaste skogen och vegetationen.</p>
     <div class="row"><span class="lbl">Suddig omgivning</span>${[[0, 'Av'], [1, 'Lätt'], [2, 'Stark']].map(([v, n]) => `<button class="chip s ${(st.blur ?? (st.quality === 'low' || st.quality === 'lag' ? 0 : 1)) === v ? 'on' : ''}" data-act="blur" data-arg="${v}">${n}</button>`).join('')}</div>
+    <div class="row"><span class="lbl">Filmisk glöd</span>${[[0, 'Av'], [1, 'På']].map(([v, n]) => `<button class="chip s ${(st.film ?? (st.quality === 'low' || st.quality === 'lag' ? 0 : 1)) === v ? 'on' : ''}" data-act="film" data-arg="${v}">${n}</button>`).join('')}</div>
     <p class="dim">Banan och det närmaste runt bilen hålls skarpt medan skogen och kullarna runt banan blir mjukt suddiga, som i ett kameraobjektiv. Kostar lite prestanda – stäng av om det hackar på mobilen.</p></section>
   <section class="panel"><h2>Upplösning</h2><div class="row">${[['auto', 'Auto (skärmens)'], ['1440', '1440p'], ['1080', '1080p'], ['720', '720p'], ['540', '540p']].map(q => `<button class="chip s ${(st.res || 'auto') === q[0] ? 'on' : ''}" data-act="res" data-arg="${q[0]}">${q[1]}</button>`).join('')}</div><p class="dim">Hur många bildrader 3D-vyn renderas med. Lägre ger högre bildfrekvens, högre ger skarpare bild. HUD:en påverkas inte.</p></section>
   <section class="panel"><h2>Pekskärmskontroller</h2><div class="row">${[['auto', 'Auto'], ['on', 'På'], ['off', 'Av']].map(q => `<button class="chip s ${st.touch === q[0] ? 'on' : ''}" data-act="touch" data-arg="${q[0]}">${q[1]}</button>`).join('')}</div></section>
@@ -149,6 +150,7 @@ export const ACT_KOMP = {
   mechdmg(a) { S.settings.mechDmg = a === "1"; save(); },
   quality(a) { S.settings.quality = a; save(); },
   blur(a) { S.settings.blur = +a; save(); },
+  film(a) { S.settings.film = +a; save(); },
  res(a) { S.settings.res = a; save(); },
  touch(a) { S.settings.touch = a; save(); },
   lang(a) { if (a !== getLang()) { save(); setLang(a); } return false; },

@@ -6,10 +6,10 @@ const T = () => window.THREE;
 // pr = max pixeltäthet, smap = skuggkartans storlek (0 = inga skuggor), cell = terrängrutnät (m), trees = antal träd,
 // grass = gräs-tuvor, parts = max partiklar, marks = däckspårsbitar, std = PBR på terrängen, aniso = texturfiltrering
 export const PRESETS = [
-  { name: 'Low', pr: 1.0, smap: 0, cell: 9, trees: 520, grass: 0, parts: 160, marks: 300, std: 0, aniso: 2, env: 0, shadowR: 60, lodNear: 0 },
-  { name: 'Medium', pr: 1.25, smap: 1024, cell: 7, trees: 1100, grass: 2600, parts: 300, marks: 900, std: 0, aniso: 4, env: 1, shadowR: 54, lodNear: 180 },
-  { name: 'High', pr: 1.75, smap: 2048, cell: 6, trees: 1800, grass: 7000, parts: 520, marks: 1600, std: 1, aniso: 8, env: 1, shadowR: 64, lodNear: 260 },
-  { name: 'Ultra', pr: 2.0, smap: 4096, cell: 4.5, trees: 2800, grass: 14000, parts: 800, marks: 2600, std: 1, aniso: 16, env: 1, shadowR: 82, lodNear: 380 },
+  { name: 'Low', pr: 1.0, smap: 0, cell: 9, trees: 520, grass: 0, parts: 180, marks: 700, std: 0, aniso: 2, env: 0, shadowR: 60, lodNear: 0 },
+  { name: 'Medium', pr: 1.25, smap: 1024, cell: 7, trees: 1100, grass: 4000, parts: 340, marks: 2400, std: 0, aniso: 4, env: 1, shadowR: 38, lodNear: 130 },
+  { name: 'High', pr: 1.75, smap: 2048, cell: 6, trees: 1800, grass: 9000, parts: 620, marks: 5000, std: 1, aniso: 8, env: 1, shadowR: 46, lodNear: 180 },
+  { name: 'Ultra', pr: 2.0, smap: 4096, cell: 4.5, trees: 2800, grass: 17000, parts: 900, marks: 9000, std: 1, aniso: 16, env: 1, shadowR: 60, lodNear: 270 },
 ];
 // Inställningens värde → nivå 0–3. 'auto' väljer efter enheten och kommer ihåg vad som funkade senast.
 export function qualityLevel(setting) {
@@ -837,17 +837,17 @@ export function makeSkyDome(zenith, horizon, sunDir, winter) {
         vec2 dirHor = normalize(d.xz + vec2(1e-4, 0.0));
         float azim = max(dot(dirHor, sunHor), 0.0);
 
-        vec3 sunWarm = mix(vec3(1.0, 0.86, 0.62), vec3(1.0, 0.90, 0.78), uWinter);
+        vec3 sunWarm = mix(vec3(1.0, 0.76, 0.44), vec3(1.0, 0.84, 0.64), uWinter);
         // Varm horisontglöd i solriktningen (Mie-framåtspridning vid låg luftmassa)
-        float horScatter = exp(-h * 5.5) * pow(azim, 2.0) * 0.26 * sunVis;
+        float horScatter = exp(-h * 5.0) * pow(azim, 2.0) * 0.20 * sunVis;
         sky += sunWarm * horScatter;
 
         // 2. Solskiva + flerskiktad Mie-solgloria
-        float mieWide = pow(sDot, 5.0) * 0.16;
-        float mieMid  = pow(sDot, 28.0) * 0.34;
+        float mieWide = pow(sDot, 5.0) * 0.12;
+        float mieMid  = pow(sDot, 28.0) * 0.24;
         float mieCore = pow(sDot, 180.0) * 0.85;
         float sunDisc = smoothstep(0.99925, 0.99978, sDot) * 2.4;
-        vec3 sunCol = mix(vec3(1.0, 0.93, 0.76), vec3(1.0, 0.96, 0.88), uWinter);
+        vec3 sunCol = mix(vec3(1.0, 0.86, 0.60), vec3(1.0, 0.92, 0.80), uWinter);
         sky += sunCol * (mieWide + mieMid + mieCore) * sunVis;
 
         // 3. Mjuka procedurmoln belysta av solen (kumulus + höga slöjmoln)
@@ -892,9 +892,9 @@ export function makeSkyDome(zenith, horizon, sunDir, winter) {
         sky += sunCol * sunDisc * sunVis * (1.0 - cloudAlpha * 0.85);
 
         // 4. Horisontdis (sömlös övergång till scenens dimfärg uHor)
-        float haze = exp(-abs(d.y) * 14.0);
+        float haze = exp(-abs(d.y) * 9.5);
         vec3 hazeCol = uHor + sunWarm * (0.08 * pow(azim, 2.0) * sunVis);
-        sky = mix(sky, hazeCol, haze * 0.78);
+        sky = mix(sky, hazeCol, haze * 0.88);
 
         // Under horisonten: dämpas mjukt ner mot markton så ingen skarp skarv uppstår
         if (d.y < 0.0) {
@@ -902,6 +902,7 @@ export function makeSkyDome(zenith, horizon, sunDir, winter) {
           sky = mix(hazeCol, uHor * 0.62, bT);
         }
 
+        vec3 ov = max(sky - 0.80, 0.0); sky = min(sky, vec3(0.80)) + vec3(0.20, 0.175, 0.13) * (1.0 - exp(-ov / 0.22)); // mjuk övre gräns: himlen runt solen behåller färg
         gl_FragColor = vec4(sky, 1.0);
       }
     `,
@@ -918,10 +919,10 @@ let _grassMat = null;
 export function grassMaterial(winter) { const THREE = T(); if (_grassMat && _grassMat.userData.w === winter) return _grassMat;
   // färg (heltäckande, så att genomskinliga kanter aldrig blir svarta vid mipmapping) + separat alfakarta med stråna
   const c = cv(128, 128), g = c.getContext('2d'), a = cv(128, 128), ga = a.getContext('2d'), r = mulberry(8);
-  const grd = g.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, winter ? '#f2f5fa' : '#9cc04e'); grd.addColorStop(0.55, winter ? '#e2e8ef' : '#6f9a38'); grd.addColorStop(1, winter ? '#cfd8e2' : '#3f6326'); g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const grd = g.createLinearGradient(0, 0, 0, 128); grd.addColorStop(0, winter ? '#f2f5fa' : '#a5a567'); grd.addColorStop(0.55, winter ? '#e2e8ef' : '#75824a'); grd.addColorStop(1, winter ? '#cfd8e2' : '#46532f'); g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
   ga.fillStyle = '#000'; ga.fillRect(0, 0, 128, 128);
   for (let k = 0; k < 46; k++) { const x = 10 + r() * 108, h = 50 + r() * 74, bend = (r() - 0.5) * 30, lw = 1.5 + r() * 2.5;
-    g.strokeStyle = winter ? `rgba(255,255,255,${0.2 + r() * 0.3})` : `rgba(${(110 + r() * 80) | 0},${(140 + r() * 60) | 0},${(40 + r() * 30) | 0},0.6)`; g.lineWidth = lw; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h); g.stroke();
+    g.strokeStyle = winter ? `rgba(255,255,255,${0.2 + r() * 0.3})` : `rgba(${(118 + r() * 82) | 0},${(126 + r() * 48) | 0},${(66 + r() * 40) | 0},0.6)`; g.lineWidth = lw; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h); g.stroke();
     ga.strokeStyle = '#fff'; ga.lineWidth = lw; ga.beginPath(); ga.moveTo(x, 128); ga.quadraticCurveTo(x + bend * 0.3, 128 - h * 0.6, x + bend, 128 - h); ga.stroke(); }
   const t = new THREE.CanvasTexture(c), ta = new THREE.CanvasTexture(a); t.anisotropy = ta.anisotropy = 4;
   _grassMat = new THREE.MeshLambertMaterial({ color: winter ? 0xf0f0f0 : 0xc4cdb8, map: t, alphaMap: ta, alphaTest: 0.4, side: THREE.DoubleSide }); _grassMat.userData.w = winter; return _grassMat; }
@@ -1006,7 +1007,7 @@ export class TrackMarks {
     gx.putImageData(im, 0, 0);
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: winter ? 0.50 : 0.44, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, map: tex, transparent: true, opacity: winter ? 0.42 : 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
     this.mesh = new THREE.InstancedMesh(g, m, max); this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
     this.d = new THREE.Object3D(); this.c = new THREE.Color(); scene.add(this.mesh);
     for (let i = 0; i < max; i++) this.mesh.setColorAt(i, this.c.setRGB(1, 1, 1));
@@ -1016,6 +1017,7 @@ export class TrackMarks {
     if (!this.max) return; const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.05 || L > 3) return; const d = this.d, i = this.k;
     d.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); d.rotation.set(0, -Math.atan2(z1 - z0, x1 - x0), 0); d.scale.set(L + 0.06, 1, w); d.updateMatrix();
     this.mesh.setMatrixAt(i, d.matrix); this.mesh.setColorAt(i, this.c.setRGB(rgb[0], rgb[1], rgb[2])); this.k = (i + 1) % this.max; this.n = Math.min(this.max, this.n + 1); this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true; if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    const M = this.mesh.instanceMatrix, C = this.mesh.instanceColor; if (M.updateRanges.length > 40) { M.clearUpdateRanges(); C?.clearUpdateRanges(); } else { M.addUpdateRange(i * 16, 16); C?.addUpdateRange(i * 3, 3); } // bara det nya spåret laddas upp
+    M.needsUpdate = true; if (C) C.needsUpdate = true;
   }
 }

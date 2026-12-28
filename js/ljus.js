@@ -36,7 +36,7 @@ export function leafLight(mat, crown = null) {
     if (crown) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCrown;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n  vCrown = mix( ${num(crown.dark)}, 1.08, smoothstep( 0.0, 1.0, 0.62 * clamp( length( position.xz ) / ${num(crown.r)}, 0.0, 1.0 ) + 0.5 * clamp( position.y / ${num(crown.h)}, 0.0, 1.0 ) ) );`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCrown;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= vCrown;'); } };
-  mat.customProgramCacheKey = () => 'rk-leaf' + (crown ? [crown.dark, crown.r, crown.h].map(num).join('_') : ''); mat.needsUpdate = true; return mat;
+  const wk = Object.prototype.hasOwnProperty.call(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey() : ''; mat.customProgramCacheKey = () => wk + 'rk-leaf' + (crown ? [crown.dark, crown.r, crown.h].map(num).join('_') : ''); mat.needsUpdate = true; return mat;
 }
 
 // ---------- bilens markskugga ----------

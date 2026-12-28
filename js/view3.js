@@ -7,6 +7,9 @@ import { hash, mulberry } from './gl.js';
 import { buildGloves, buildForearm, poseArms, trimDriverArms, ELBOW_GLB, ELBOW_SIMPLE } from './gloves.js';
 import * as GFX from './gfx.js';
 import { applyVehicleModel, freeTextures, applyLook, lookMaterial, ownLook, poseModelWheels, driverScene, driverStandScene, rimScene, cabinScene, crowdScene, treesScene, makeDriver, DRIVER_HEAD, pitPropScenes } from '../graphics/assets/ModelLoader.js';
+import { groundLook, roadLook, edgeLook, tone } from './miljo.js';
+import { buildVerge } from './vaxt.js';
+import { Film, gradeTonemap } from './film.js';
 import { patchShaders, leafLight, carContactTexture, SunBlob, treeSpots, studioEnvironment } from './ljus.js';
 import { PRESETS, roadTextures, terrainTextures, makeEnvironment, grassMaterial, grassGeometry, dustTexture, TrackMarks } from './gfx.js';
 
@@ -243,6 +246,7 @@ export class View3 {
     R.outputColorSpace = THREE.LinearSRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping;
     R.shadowMap.enabled = P.smap > 0; R.shadowMap.type = THREE.PCFShadowMap; R.autoClear = false; this.aniso = Math.min(P.aniso, R.capabilities.getMaxAnisotropy());
     this.res = opt.res || 'auto';
+    this.film = new Film({ blur: this.blurLvl, bloom: opt.film ?? (this.level >= 1 ? 1 : 0), samples: this.level >= 3 ? 4 : 0, road: () => this.roadDist });
     const S = this.scene = new THREE.Scene(), w = this.winter;
     const wx = this.weather = opt.weather || 'sol', grey = wx === 'mulet' || wx === 'regn' || wx === 'dimma' || wx === 'sno', wet = wx === 'regn';
     // Väderpaletter: varm nordisk eftermiddagssol med långa skuggor, dramatiskt mulen himmel, regn med våt vägreflektion m.m.
@@ -267,11 +271,12 @@ export class View3 {
       hemiSky: 0xdce6f2, hemiGnd: 0x96a4b4, hemiI: 0.80,
       gnd: 0x9eaab8, exp: 1.10, sRad: 4.0, wind: [2.4, 1.3], dustTint: [0.94, 0.96, 1.0],
     } : {
-      hor: w ? 0xdde7f3 : 0xc8daea, zen: w ? 0x4c7bb6 : 0x1e56a8,
-      fogN: w ? 105 : 115, fogF: w ? 880 : 1150, sun: w ? [0.74, 0.34, 0.54] : [0.72, 0.42, 0.55],
-      sunCol: w ? 0xfff0d4 : 0xffe2b2, sunI: w ? 1.04 : 1.24,
-      hemiSky: w ? 0xd8e8ff : 0xbad7ff, hemiGnd: w ? 0x92a0b2 : 0x64543c, hemiI: w ? 0.62 : 0.56,
-      gnd: w ? 0x98a4b2 : 0x423d28, exp: 1.15, sRad: this.level >= 2 ? 1.8 : 2.5, wind: [1.5, 0.8], dustTint: [1.10, 1.01, 0.90],
+      // solig dag = låg eftermiddagssol (golden hour): varm sol mot svagt, kallt himmelsljus ger tydliga skuggor
+      hor: w ? 0xeadccb : 0xe8d2ae, zen: w ? 0x5a80b2 : 0x4274b4,
+      fogN: w ? 105 : 115, fogF: w ? 900 : 1120, sun: w ? [0.74, 0.34, 0.54] : [0.72, 0.42, 0.55],
+      sunCol: w ? 0xffdfae : 0xffcb8c, sunI: w ? 1.16 : 1.46,
+      hemiSky: w ? 0xb4cbf0 : 0xa8bcdc, hemiGnd: w ? 0x808ea4 : 0x514a42, hemiI: w ? 0.58 : 0.56,
+      gnd: w ? 0x98a4b2 : 0x40392a, exp: 1.24, sRad: this.level >= 2 ? 2.2 : 2.6, wind: [1.5, 0.8], dustTint: [1.06, 0.98, 0.87],
     };
     // Tid på dygnet: flyttar solen och färgar om ljuset (morgon = låg kall sol + dis, kväll = låg gyllene sol, skymning = blå timme)
     const tod = this.tod = opt.tod || 'dag';
@@ -303,7 +308,8 @@ export class View3 {
     this.windBase = wp.wind.slice(); this.wind = wp.wind.slice(); this.windU = WIND_U; WIND_U.uWind.value = new THREE.Vector3(wp.wind[0], wp.wind[1], 0);
     this.windAmp = wx === 'regn' ? 0.075 : wx === 'sno' ? 0.06 : wx === 'mulet' ? 0.05 : wx === 'dimma' ? 0.015 : 0.035;
     const horizon = new THREE.Color(wp.hor), zenith = new THREE.Color(wp.zen);
-    S.fog = new THREE.Fog(horizon, wp.fogN, wp.fogF); // atmosfäriskt dis ger djup
+    S.fog = new THREE.FogExp2(horizon, 1.85 / wp.fogF); // exponentiellt avståndsdis i horisontens färg: ger djup utan synlig gräns
+    gradeTonemap(true);
     { const d = new THREE.Vector3(...wp.sun).normalize(), c = horizon.clone().lerp(new THREE.Color(wp.sunCol), 0.7); // diset lyser upp mot solen
       patchShaders(wx === 'sol' && this.level > 0 ? { dir: [d.x, d.y, d.z], col: [c.r * 1.12, c.g * 1.08, c.b], k: tod === 'dag' ? 0.5 : 0.7 } : null); }
     this.cam = new THREE.PerspectiveCamera(60, 1, 0.08, 4000);
@@ -319,7 +325,7 @@ export class View3 {
     this.sky = sky; S.add(sky);
     if (P.env || wet) {
       const env = makeEnvironment(R, zenith, horizon, grey ? new THREE.Vector3(0.25, 0.88, 0.35).normalize() : sunDir, new THREE.Color(wp.gnd));
-      if (env) S.environment = env;
+      if (env) { S.environment = env; S.environmentIntensity = wx === 'sol' ? 0.78 : 1; } // himlens ströljus hålls nere i solen, så att skuggorna syns
     }
     this.hemi = new THREE.HemisphereLight(wp.hemiSky, wp.hemiGnd, wp.hemiI * LJUS);
     S.add(this.hemi);
@@ -334,7 +340,8 @@ export class View3 {
     const sc = sun.shadow.camera, sr = P.shadowR; sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 440; sun.shadow.mapSize.set(P.smap || 512, P.smap || 512); sun.shadow.radius = wp.sRad; sun.shadow.bias = -0.00045; sun.shadow.normalBias = 0.03; this.shR = sr; sc.layers.enable(1); /* lager 1: skuggan av spelarens bil i full detalj (den lätta modellen) */
     S.add(sun); S.add(sun.target);
     this.flags = [];
-    this.buildTerrain(); this.buildTrack(); this.buildForest(); this.buildProps(); this.buildDetails(); this.buildGrass(); this.buildClouds(); if (trk.exit) { this.clearExit(); this.buildExit(); } this.marks = new TrackMarks(S, P.marks, w);
+    this.roadDist = this.buildRoadDist();
+    this.buildTerrain(); this.buildTrack(); this.buildForest(); this.buildProps(); this.buildDetails(); this.buildGrass(); buildVerge(this); this.buildClouds(); if (trk.exit) { this.clearExit(); this.buildExit(); } this.marks = new TrackMarks(S, P.marks, w);
     S.traverse(o => { if (o.isInstancedMesh && !o.userData.chunk) o.frustumCulled = false; }); // utspridda instanser: rita alltid (deras geometri ligger vid origo)
     // fylliga dammoln: mjuk vinddrift, stabil rullrotation och solbelyst volymkänsla
     const pg = this.pGeo = new THREE.BufferGeometry(), N = this.pMax = P.parts;
@@ -500,6 +507,7 @@ export class View3 {
   { vec2 guv = (vGPos - uGRect.xy) * uGRect.zw; float gwm = vGW * uGMix * smoothstep(0.0, 0.07, min(min(guv.x, 1.0 - guv.x), min(guv.y, 1.0 - guv.y))); // mjuk övergång vid fotots kanter
     if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, guv).rgb, vec3(2.2));
     float det = clamp(dot(sampledDiffuseColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
+    groundLook(mat, { winter: w, wet, rd: this.roadDist });
     const m = new THREE.Mesh(g, mat); m.userData.yta = 'mark'; m.receiveShadow = true; this.scene.add(m); }
 
   // remsa längs banan mellan två sidoavstånd (funktioner av index)
@@ -510,11 +518,11 @@ export class View3 {
   // lisälenkkins kant följer huvudspårets höjd där den går in i det (inget trappsteg i mynningen)
   jokerY(x, z, y) { const t = this.trk, l = t.locateFull(x, z), u = Math.min(1, Math.max(0, (Math.abs(l.lat) - t.hwAt(l.i)) / 4)); return y + (t.yAt(l.i + l.f + t.n) + 0.012 - y) * (1 - u * u * (3 - 2 * u)); }
   onOther(i, lat, m = 0.15) { const t = this.trk, k = t.w(i), o = this._od ||= {}; t.heightAt(t.X[k] + t.NX[k] * lat, t.Z[k] + t.NZ[k] * lat, o); return o.d < -m; }
-  strip(i0, i1, la, lb, colf, dy, vScale = 0.12, fr = null, hole = null, yf = null) { const THREE = T(), trk = fr || this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6);
-    for (let s = 0; s < cnt; s++) { const i = trk.w(i0 + s), a = la(i0 + s), b = lb(i0 + s), y = trk.Y[i] + dy, c = colf(i0 + s);
-      const xa = trk.X[i] + trk.NX[i] * a, za = trk.Z[i] + trk.NZ[i] * a, xb = trk.X[i] + trk.NX[i] * b, zb = trk.Z[i] + trk.NZ[i] * b; pos.set([xa, yf ? yf(xa, za, y) : y, za, xb, yf ? yf(xb, zb, y) : y, zb], s * 6); col.set([c[0], c[1], c[2], c[0], c[1], c[2]], s * 6); uv.set([a * 0.12, s * vScale, b * 0.12, s * vScale], s * 4); nor.set([0, 1, 0, 0, 1, 0], s * 6); }
+  strip(i0, i1, la, lb, colf, dy, vScale = 0.12, fr = null, hole = null, yf = null) { const THREE = T(), trk = fr || this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), vag = new Float32Array(cnt * 4);
+    for (let s = 0; s < cnt; s++) { const i = trk.w(i0 + s), a = la(i0 + s), b = lb(i0 + s), hb = Math.max(Math.abs(a), Math.abs(b)), y = trk.Y[i] + dy, c = colf(i0 + s);
+      const xa = trk.X[i] + trk.NX[i] * a, za = trk.Z[i] + trk.NZ[i] * a, xb = trk.X[i] + trk.NX[i] * b, zb = trk.Z[i] + trk.NZ[i] * b; pos.set([xa, yf ? yf(xa, za, y) : y, za, xb, yf ? yf(xb, zb, y) : y, zb], s * 6); col.set([c[0], c[1], c[2], c[0], c[1], c[2]], s * 6); uv.set([a * 0.12, s * vScale, b * 0.12, s * vScale], s * 4); nor.set([0, 1, 0, 0, 1, 0], s * 6); vag.set([a, hb, b, hb], s * 4); }
     const flip = la(i0) > lb(i0), idx = []; for (let s = 0; s < cnt - 1; s++) { const a = s * 2; if (hole && hole(i0 + s) && hole(i0 + s + 1)) continue; if (flip) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // alltid uppåtvänd (annars blir vänster vägkant svart)
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); return g; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('vag', new THREE.BufferAttribute(vag, 2)); g.setIndex(idx); return g; }
 
   // jordkant från en vägkant ner (eller upp) till det ritade marknätet, så att ingen väg har luft under kanten.
   // E = kantpunkter { x, y, z, ox, oz } (ox/oz = riktning ut från vägen). Bredden följer höjdskillnaden: litet glapp = smal kant.
@@ -542,36 +550,29 @@ export class View3 {
     const SC = { asfalt: wet ? [0.27, 0.29, 0.33] : [0.36, 0.37, 0.40], grus: wet ? [0.51, 0.41, 0.30] : [0.66, 0.54, 0.39], is: [0.80, 0.89, 0.96] };
     const cAt = i => { let r = 0, g = 0, b = 0; for (let q = -2; q <= 2; q++) { const c = SC[trk.surfTypeAt(i + q)] || SC.grus; r += c[0]; g += c[1]; b += c[2]; } return [r / 5, g / 5, b / 5]; };
     let na = 0; for (let i = 0; i < n; i += 5) if (trk.surfTypeAt(i) === 'asfalt') na++; const kind = w ? 'is' : na * 5 > n * 0.6 ? 'asfalt' : 'grus', rt = roadTextures(kind, this.aniso);
-    for (const t of [rt.map, rt.normal, rt.rough]) if (t) t.repeat.set(3, 3); // finare grus/asfalt
-    const nSc = kind === 'grus' ? (wet ? 0.88 : 1.0) : kind === 'is' ? 0.45 : 0.68;
+    for (const t of [rt.map, rt.normal, rt.rough]) if (t) t.repeat.set(kind === 'asfalt' ? 1.5 : 2.4, kind === 'asfalt' ? 1.5 : 2.4); // finare grus/asfalt
+    const nSc = kind === 'grus' ? (wet ? 0.6 : 0.62) : kind === 'is' ? 0.45 : 0.4;
     const road = new THREE.MeshStandardMaterial({
       vertexColors: true, map: rt.map, normalMap: rt.normal, normalScale: new THREE.Vector2(nSc, nSc),
       roughnessMap: rt.rough,
-      roughness: w ? 0.38 : wet ? (kind === 'asfalt' ? 0.24 : 0.36) : 0.96,
+      roughness: w ? 0.38 : wet ? (kind === 'asfalt' ? 0.24 : 0.36) : kind === 'asfalt' ? 0.84 : 1.0, // grus matt, asfalt lite sträv med svag glans i låg sol
       metalness: wet ? (kind === 'asfalt' ? 0.14 : 0.06) : w ? 0.08 : 0.0,
-      envMapIntensity: wet ? (kind === 'asfalt' ? 1.55 : 1.1) : w ? 0.65 : 0.28,
+      envMapIntensity: wet ? (kind === 'asfalt' ? 1.55 : 1.1) : w ? 0.65 : kind === 'asfalt' ? 0.55 : 0.22,
       side: THREE.DoubleSide,
     });
+    roadLook(road, { kind, wet });
     const add = (g, mat = road) => { const m = new THREE.Mesh(g, mat); m.userData.yta = 'väg'; m.receiveShadow = true; S.add(m); return m; };
     add(this.strip(0, n, i => -trk.hwAt(i), i => trk.hwAt(i), cAt, 0.02));
     const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => (j.surface && SC[j.surface] ? SC[j.surface] : cAt(j.iOf(k))).map(v => v * 1.05), 0.012, 0.12, jf, null, (x, z, y) => this.jokerY(x, z, y)));
     // kantlinjer på asfalt, röd-vita kerbs i asfaltkurvor
-    const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, roughness: wet ? 0.42 : 0.92, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
-    this.flatMat = flat;
-    for (const sd of [-1, 1]) { add(this.strip(0, n, i => sd * (trk.hwAt(i) - 0.32), i => sd * trk.hwAt(i), i => trk.surfTypeAt(i) === 'asfalt' ? [0.93, 0.93, 0.90] : cAt(i).map(v => v * 0.82), 0.035), flat);
+    const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, normalMap: rt.normal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: wet ? 0.42 : 0.96, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
+    this.flatMat = edgeLook(flat, w);
+    for (const sd of [-1, 1]) { add(this.strip(0, n, i => sd * (trk.hwAt(i) - 0.32), i => sd * trk.hwAt(i), i => trk.surfTypeAt(i) === 'asfalt' ? [0.93, 0.93, 0.90] : cAt(i), 0.035, 0.12, null, i => trk.surfTypeAt(i) !== 'asfalt'), flat); // målad kantlinje bara på asfalt
       add(this.strip(0, n, i => sd * trk.hwAt(i), i => sd * (trk.hwAt(i) + 1.1), i => { const k = trk.K[trk.w(i)] * sd; return trk.surfTypeAt(i) === 'asfalt' && k > 0.012 ? ((i >> 1) & 1 ? [0.85, 0.10, 0.08] : [0.95, 0.95, 0.93]) : (w ? [0.90, 0.93, 0.97] : [0.50, 0.42, 0.30]); }, 0.03, 0.12, null, i => this.onOther(i, sd * (trk.hwAt(i) + 0.75))), flat); } // ingen vägren eller kerb tvärs över lisälenkkins och startfållans mynning
-    // slitage på vägytan: två hårt packade hjulspår, löst grus i mitten och dammiga kanter (genomskinligt lager ovanpå vägen)
-    { const c = document.createElement('canvas'); c.width = 128; c.height = 4; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0);
-      const dk = w ? '120,135,150' : kind === 'asfalt' ? '20,20,22' : '70,55,38', lt = w ? '245,248,255' : kind === 'asfalt' ? '150,145,135' : '205,185,150';
-      [[0, lt, 0.55], [0.1, lt, 0.12], [0.24, dk, 0.0], [0.31, dk, 0.32], [0.38, dk, 0.0], [0.5, lt, 0.14], [0.62, dk, 0.0], [0.69, dk, 0.32], [0.76, dk, 0.0], [0.9, lt, 0.12], [1, lt, 0.55]].forEach(([o, c2, a2]) => gr.addColorStop(o, `rgba(${c2},${a2})`));
-      g.fillStyle = gr; g.fillRect(0, 0, 128, 4); const tex = new THREE.CanvasTexture(c); tex.wrapT = THREE.RepeatWrapping;
-      const wear = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), cnt = n + 1, pos = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
-      for (let s2 = 0; s2 < cnt; s2++) { const i = trk.w(s2), hw = trk.hwAt(s2), y = trk.Y[i] + 0.03; pos.set([trk.X[i] - trk.NX[i] * hw, y, trk.Z[i] - trk.NZ[i] * hw, trk.X[i] + trk.NX[i] * hw, y, trk.Z[i] + trk.NZ[i] * hw], s2 * 6); uv.set([0, s2 * 0.1, 1, s2 * 0.1], s2 * 4); if (s2 < cnt - 1) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
-      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); gg.setIndex(idx); const m = new THREE.Mesh(gg, wear); m.renderOrder = 1; S.add(m); }
     // vägbank: sluttande jordkant från vägrenen ner (eller upp) till terrängnätet, så att vägen aldrig svävar i luften
     { const ttB = terrainTextures(w, this.aniso);
       const bank = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map, normalMap: ttB.normal, normalScale: new THREE.Vector2(0.85, 0.85), ...(ttB.rough ? { roughnessMap: ttB.rough } : {}), roughness: wet ? 0.72 : 0.95, metalness: 0, envMapIntensity: wet ? 0.4 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map });
-      this.bankMat = bank; const dirt = w ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29], jj = trk.joker;
+      this.bankMat = groundLook(bank, { winter: w, wet, rd: this.roadDist, bank: true }); const dirt = w ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29], jj = trk.joker;
       const slope = (i0, i1, inner, sd, base, fr = trk, hole = null) => { const cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
         for (let s2 = 0; s2 < cnt; s2++) { const i = fr.w(i0 + s2), a = inner(i0 + s2), b = a + sd * 3.2, xa = fr.X[i] + fr.NX[i] * a, za = fr.Z[i] + fr.NZ[i] * a, xb = fr.X[i] + fr.NX[i] * b, zb = fr.Z[i] + fr.NZ[i] * b, ya = fr === trk ? fr.Y[i] + base : this.jokerY(xa, za, fr.Y[i] + base) - 0.01, yb = Math.min(this.meshH(xb, zb), ya + 1.5) - 0.04;
           pos.set([xa, ya, za, xb, yb, zb], s2 * 6); col.set([...dirt, ...dirt.map(v => v * 0.92)], s2 * 6); uv.set([0, s2 * 0.25, 0.4, s2 * 0.25], s2 * 4); if (s2 < cnt - 1 && !(hole && (hole(i0 + s2) || hole(i0 + s2 + 1)))) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
@@ -589,7 +590,10 @@ export class View3 {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 1.6), new THREE.MeshBasicMaterial({ map: tex })); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(trk.TZ[i], trk.TX[i]) + Math.PI / 2; m.position.set(trk.X[i], trk.Y[i] + 0.05, trk.Z[i]); S.add(m); }
     // startfålla
     const ch = trk.startChute; if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0), wd = ch.w || 14, c = SC[w ? 'is' : (ch.surface || 'asfalt')];
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, wd), new THREE.MeshStandardMaterial({ color: new THREE.Color(c[0] * 1.05, c[1] * 1.05, c[2] * 1.05), map: noiseTex(5, 0.7, 1, true), roughness: wet ? 0.30 : 0.88, metalness: wet ? 0.1 : 0, envMapIntensity: wet ? 1.2 : 0.25 }));
+      const k2 = w ? 'is' : (ch.surface || 'asfalt'), r2 = roadTextures(k2 === 'is' || k2 === 'asfalt' ? k2 : 'grus', this.aniso), pg = new THREE.PlaneGeometry(L + 4, wd), pu = pg.attributes.uv, pv = new Float32Array(pu.count * 2); // samma material som banan
+      for (const t of [r2.map, r2.normal, r2.rough]) if (t && k2 !== kind) t.repeat.set(1.8, 1.8);
+      for (let q = 0; q < pu.count; q++) { const px = pg.attributes.position.getX(q), py = pg.attributes.position.getY(q); pu.setXY(q, py * 0.12, px * 0.12); pv.set([py, wd / 2], q * 2); } pg.setAttribute('vag', new THREE.BufferAttribute(pv, 2));
+      const m = new THREE.Mesh(pg, roadLook(new THREE.MeshStandardMaterial({ color: new THREE.Color(c[0] * 1.05, c[1] * 1.05, c[2] * 1.05), map: r2.map, normalMap: r2.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: r2.rough, roughness: wet ? 0.30 : 0.9, metalness: wet ? 0.1 : 0, envMapIntensity: wet ? 1.2 : 0.4 }), { kind: k2, wet }));
       m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(ch.z1 - ch.z0, ch.x1 - ch.x0); m.position.set((ch.x0 + ch.x1) / 2, trk.chuteY + 0.015, (ch.z0 + ch.z1) / 2); m.userData.yta = 'väg'; m.receiveShadow = true; S.add(m);
       this.apron(this.rectEdge((ch.x0 + ch.x1) / 2, (ch.z0 + ch.z1) / 2, (ch.x1 - ch.x0) / L, (ch.z1 - ch.z0) / L, L + 4, wd, trk.chuteY + 0.015).map(e => ({ ...e, hole: this.onMain(e.x, e.z) })), true); }
   }
@@ -623,6 +627,7 @@ export class View3 {
       list.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.y = t[4]; f(d, t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); if (tint) m.setColorAt(i, white.setRGB(0.82 + t[5] * 0.3, 0.86 + t[5] * 0.24, 0.8 + t[5] * 0.25)); });
       m.castShadow = !!shadow; m.receiveShadow = false; m.computeBoundingSphere?.(); this.scene.add(m); return m; };
     for (const m of nM) windify(m, this.windU, 9, 0.8); windify(bLeafM, this.windU, 7, 1.2); windify(farM, this.windU, 9, 0.6); // träden svajar i vinden
+    if (!w) for (const m of [...nM, bLeafM, farM]) tone(m, 0.66, [0.95, 0.92, 0.88], 0.8);
     this.forest = [];
     for (const c of chunks.values()) { const sh = this.P.smap > 0, ss = (d, s) => d.scale.set(s, s * 1.15, s), u = (d, s) => d.scale.set(s, s, s);
       const near = [inst(trunkG, bark, c.s, u, sh), ...nG.map((g, k) => inst(g, nM[k], c.s, ss, sh, true)), inst(bTrunk, bTrunkM, c.b, u, sh), inst(bLeaf, bLeafM, c.b, (d, s) => d.scale.set(s, s * 1.25, s), sh, true)].filter(Boolean);
@@ -649,10 +654,12 @@ export class View3 {
     const barkM = new THREE.MeshLambertMaterial({ map: barkT, color: w ? 0xd8d4ce : 0xffffff }), leafM = new THREE.MeshLambertMaterial({ map: leafT, alphaTest: 0.5, side: THREE.DoubleSide });
     windify(leafM, this.windU, 12, 1.1); windify(barkM, this.windU, 16, 0.35);
     const leafMW = w ? leafM.clone() : null; if (leafMW) { leafMW.color = new THREE.Color(0.86, 0.9, 0.93); leafMW.emissive = new THREE.Color(0.16, 0.17, 0.18); windify(leafMW, this.windU, 12, 1.1); leafLight(leafMW, { dark: 0.72, r: 2.6, h: 12 }); } // frost på granarna
-    leafLight(leafM, { dark: 0.68, r: 2.6, h: 12 });
+    leafLight(leafM, { dark: 0.62, r: 2.6, h: 12 }); if (!w) tone(leafM, 0.6, [0.95, 0.9, 0.84], 0.9); // naturliga gröna toner, varje träd lite olika
+
     const leafD = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafT, alphaTest: 0.5 }); // bladens skuggor följer bladens form
     const fT = lin(w ? farW.tex : far.tex), fS = w ? farW.size : far.size, FL = this.farLight || [1, 1, 1], impM = new THREE.MeshBasicMaterial({ map: fT, alphaTest: 0.45, side: THREE.DoubleSide, color: new THREE.Color(dim * FL[0], dim * FL[1], dim * FL[2]) });
     impM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aVar;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.x = (vMapUv.x + aVar) / 6.0;'); };
+    if (!w) tone(impM, 0.62, [0.95, 0.91, 0.86], 0.9);
     if (!this._impG) { const g = new THREE.BufferGeometry(), P = [-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5], U = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1];
       g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); this._impG = g; }
     const d = new THREE.Object3D(), col = new THREE.Color(), sh = this.P.smap > 0, nearOK = !!this.P.lodNear;
@@ -674,9 +681,9 @@ export class View3 {
   }
   // gräs-tuvor längs banan (inte på vägen), i rutor för culling
   buildGrass() { const THREE = T(), trk = this.trk, N = this.P.grass; if (!N) return; const GMg = this.winter ? null : groundMasks(trk); const rnd = mulberry(hash(trk.id + 'grass')), o = {}, n = trk.n, gm0 = grassMaterial(this.winter), mat = gm0.userData.windy ? gm0 : leafLight(windify(gm0, WIND_U, 1.0, 0.7)), geo = grassGeometry(), d = new THREE.Object3D(), CH = 120, chunks = new Map(), col = new THREE.Color();
-    for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, lat = sd * (trk.hwAt(i) + trk.verge * 0.3 + Math.pow(rnd(), 1.6) * 34), x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); if (o.d < 1.2 || trk.bulge?.(i) && Math.abs(lat) < 12) continue; if (GMg && GMg.covAt(x, z) > 0.5 && !GMg.at(GMg.veg, x, z)) continue; // skanning: inga grästuvor på sand och asfalt
+    for (let k = 0, tries = 0; k < N && tries < N * 4; tries++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, lat = sd * (trk.hwAt(i) + trk.verge * 0.3 + Math.pow(rnd(), 2.1) * 30), x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); if (o.d < 1.2 || trk.bulge?.(i) && Math.abs(lat) < 12) continue; if (GMg && GMg.covAt(x, z) > 0.5 && !GMg.at(GMg.veg, x, z)) continue; // skanning: inga grästuvor på sand och asfalt
       const kk = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(kk)) chunks.set(kk, { l: [], cx: (Math.floor(x / CH) + 0.5) * CH, cz: (Math.floor(z / CH) + 0.5) * CH }); chunks.get(kk).l.push([x, this.meshH(x, z) - 0.04, z, 0.6 + rnd() * 0.9, rnd() * 6.28, rnd()]); k++; }
-    for (const c of chunks.values()) { const m = new THREE.InstancedMesh(geo, mat, c.l.length); c.l.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.set(0, t[4], 0); d.scale.set(t[3], t[3] * (0.8 + t[5] * 0.6), t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, col.setRGB(0.8 + t[5] * 0.35, 0.85 + t[5] * 0.25, 0.75 + t[5] * 0.2)); });
+    for (const c of chunks.values()) { const m = new THREE.InstancedMesh(geo, mat, c.l.length); c.l.forEach((t, i) => { d.position.set(t[0], t[1], t[2]); d.rotation.set(0, t[4], 0); d.scale.set(t[3], t[3] * (0.8 + t[5] * 0.6), t[3]); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, this.winter ? col.setRGB(0.9 + t[5] * 0.1, 0.92 + t[5] * 0.1, 0.95 + t[5] * 0.1) : col.setRGB(0.78 + t[5] * 0.42, 0.84 + t[5] * 0.22, 0.80 - t[5] * 0.12)); });
       m.geometry = geo.clone(); m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(c.cx, c.l[0][1], c.cz), CH * 0.75 + 30); m.receiveShadow = true; m.userData.chunk = 1; this.scene.add(m); (this.grass ||= []).push({ m, cx: c.cx, cz: c.cz }); } }
   // däckspår (anropas från loppet)
   // Bestående hjulspår (js/ruts.js): genomskinligt lager på vägen vars textur är spårdjupet – mörka fåror på grus, ljusa repor på is
@@ -699,7 +706,7 @@ export class View3 {
     const D = R.D, P = this.rutPix, L = this.rutLUT, a = R.r0 * R.nL, b = (R.r1 + 1) * R.nL;
     for (let k = a; k < b; k++) P[k * 2] = P[k * 2 + 1] = L[(D[k] * 1024) | 0]; R.clearDirty(); this.rutTex.needsUpdate = true;
   }
-  mark(x0, z0, x1, z1, w, rgb) { if (this.marks) this.marks.add(x0, z0, x1, z1, this.hAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.03, w, rgb); }
+  mark(x0, z0, x1, z1, w, rgb) { const FL = this.farLight; if (FL) rgb = [rgb[0] * FL[0], rgb[1] * FL[1], rgb[2] * FL[2]]; /* mörkare i skymning och på natten */ if (this.marks) this.marks.add(x0, z0, x1, z1, this.hAt((x0 + x1) / 2, (z0 + z1) / 2) + 0.03, w, rgb); }
   buildProps() { const THREE = T(), trk = this.trk, S = this.scene, n = trk.n, w = this.winter, rnd = mulberry(hash(trk.id + 'props')), std = !!this.P.std;
     const lam = c => new THREE.MeshLambertMaterial({ color: c });
     const pbr = (c, rough = 0.78, met = 0.05, extra = {}) => std
@@ -725,7 +732,7 @@ export class View3 {
     { const mats = SPONSORS.map((s, k) => { const tx = bannerTex(s, ['#ffd400', '#e0352b', '#1f5fb8', '#f4f1e8', '#1b1f1d'][k % 5], ['#111', '#fff', '#fff', '#111', '#ffd400'][k % 5]); return std ? new THREE.MeshStandardMaterial({ map: tx, roughness: 0.68, metalness: 0.06, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide }); });
       const postM = pbr(0x555a60, 0.52, 0.55); let last = -99, k = 0;
       for (let i = 0; i < n; i += 4) { if (Math.abs(trk.K[i]) > 0.006 || i - last < 14 || trk.bulge(i)) continue; last = i; const sd = k % 2 ? 1 : -1, p = edge(i, sd, trk.verge + 1.5);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.15), mats[k % mats.length]); m.position.set(p[0], p[1] + 0.75, p[2]); m.rotation.y = p[3]; m.receiveShadow = true; S.add(m); for (const o of [-3.3, 3.3]) box(p[0] + Math.cos(p[3]) * o, p[1] - 0.2, p[2] - Math.sin(p[3]) * o, 0.08, 1.6, 0.08, postM); k++; } }
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.15), mats[k % mats.length]); m.position.set(p[0], p[1] + 0.75, p[2]); m.rotation.y = p[3] + ((Math.sin(p[3]) * trk.NX[i] + Math.cos(p[3]) * trk.NZ[i]) * sd > 0 ? Math.PI : 0); /* texten vänd mot banan */ m.receiveShadow = true; S.add(m); for (const o of [-3.3, 3.3]) box(p[0] + Math.cos(p[3]) * o, p[1] - 0.2, p[2] - Math.sin(p[3]) * o, 0.08, 1.6, 0.08, postM); k++; } }
     // däckstaplar i ytterkurvor (matt gummi på High/Ultra)
     { const list = []; for (let i = 0; i < n; i += 2) { const k = trk.K[i]; if (Math.abs(k) < 0.018) continue; const sd = k > 0 ? -1 : 1; if (trk.bulge(i) * sd > 0) continue; list.push(edge(i, sd, trk.verge - 0.3)); }
       const g = new THREE.TorusGeometry(0.25, 0.1, 8, 16).rotateX(Math.PI / 2).scale(1, 1.2, 1), m1 = new THREE.InstancedMesh(g, pbr(0xffffff, 0.90, 0.04), list.length * 3), d = new THREE.Object3D(), col = new THREE.Color();
@@ -768,15 +775,10 @@ export class View3 {
     // kantstolpar (vita med svart band och reflex) längs båda sidorna
     { const posts = [], bands = []; for (let i = 0; i < n; i += 10) { if (trk.bulge(i)) continue; for (const sd of [1, -1]) { const p = at(i, sd, V - 0.2); if (p[4] < 0) continue; posts.push({ x: p[0], y: p[1], z: p[2], ry: p[3] }); bands.push({ x: p[0], y: p[1] + 0.72, z: p[2], ry: p[3] }); } }
       inst(new THREE.BoxGeometry(0.1, 0.9, 0.1).translate(0, 0.45, 0), new THREE.MeshLambertMaterial({ color: 0xf2f2ee }), posts); inst(new THREE.BoxGeometry(0.11, 0.12, 0.11), new THREE.MeshLambertMaterial({ color: 0x111111, emissive: 0x220000 }), bands); }
-    // stenar och tuvor/buskar på och bakom vallarna
-    { const rocks = [], tufts = []; for (let k = 0; k < (q ? 520 : 240); k++) { const i = Math.floor(rnd() * n), sd = rnd() < 0.5 ? 1 : -1, p = at(i, sd, V + 0.5 + rnd() * 14); if (p[4] < V - 0.5) continue;
-        if (k % 3 === 0) rocks.push({ x: p[0], y: p[1] - 0.05, z: p[2], ry: rnd() * 6, rx: rnd(), s: 0.25 + rnd() * 0.5, sy: 0.18 + rnd() * 0.3, c: w ? 0x9aa0a8 : [0x7d7a72, 0x8e8a80, 0x6a675f][k % 3 ? 1 : 0] });
-        else tufts.push({ x: p[0], y: p[1] - 0.05, z: p[2], ry: rnd() * 6, s: 0.4 + rnd() * 0.7, sy: 0.3 + rnd() * 0.6, c: w ? 0xe8edf2 : [0x4f6b2a, 0x5d7a30, 0x6f7f3a, 0x3f5a24][k % 4] }); }
-      inst(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), rocks, true);
-      inst(new THREE.ConeGeometry(0.7, 1, 6).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), tufts); }
     // publikplatser i ytterkurvorna: avspärrningsband på stolpar + åskådare
     { const spots = []; for (let i = 0; i < n; i += 6) { const k = trk.K[i]; if (Math.abs(k) < 0.02 || trk.bulge(i)) continue; if (spots.length && i - spots[spots.length - 1][0] < 60) continue; spots.push([i, k > 0 ? -1 : 1]); }
       { const f0 = trk.w((trk.finishIdx || 0) + 10); if (!trk.bulge(f0) && !spots.some(sp => Math.abs(sp[0] - f0) < 30)) spots.unshift([f0, trk.outSign || 1]); } // publik vid start och mål
+      this.crowdSpots = spots.slice(0, q ? 10 : 6); // js/vaxt.js håller publikplatserna fria från buskar
       const posts = [], tape = [], bodies = [], heads = [], shirts = [0xd92b20, 0x1f5fb8, 0xf4f1e8, 0xffd400, 0x1e8a4a, 0x222222, 0xff7a1a, 0x6a3d9a, 0x8a8f96];
       for (const [i0, sd] of spots.slice(0, q ? 10 : 6)) { let prev = null;
         for (let i = i0 - 14; i <= i0 + 14; i += 2) { const p = at(i, sd, V + 5.2); if (p[4] < V + 2) { prev = null; continue; } posts.push({ x: p[0], y: p[1], z: p[2] });
@@ -1704,7 +1706,7 @@ export class View3 {
     }
     // LOD: nära rutor visar detaljerade träd, avlägsna en enkel kon; gräs bara nära kameran
     if (this.forest) { const nr = this.P.lodNear; for (const c of this.forest) { const d = Math.hypot(c.cx - cam.position.x, c.cz - cam.position.z), st = !nr || d < nr ? 0 : 1; if (st !== c.st) { c.st = st; for (const m of c.near) m.visible = st === 0; for (const m of c.far) m.visible = st === 1; } } }
-    if (this.grass) for (const g of this.grass) g.m.visible = Math.hypot(g.cx - cam.position.x, g.cz - cam.position.z) < 150 + this.level * 40;
+    if (this.grass) for (const g of this.grass) g.m.visible = Math.hypot(g.cx - cam.position.x, g.cz - cam.position.z) < (g.r || 150 + this.level * 40);
     // Auto: dynamisk upplösning för stabil bildfrekvens
     if (this.autoQ) { const dtm = nowMs - (this.fT || nowMs); this.fT = nowMs; if (dtm > 0 && dtm < 500) { this.fAvg = (this.fAvg || 16.7) * 0.95 + dtm * 0.05; this.fN = (this.fN || 0) + 1;
         if (this.fN > 90 && this.fN % 30 === 0) { const prev = this.dyn; if (this.fAvg > 19.5) this.dyn = Math.max(0.55, this.dyn - 0.08); else if (this.fAvg < 17.4 && this.dyn < 1) this.dyn = Math.min(1, this.dyn + 0.05); /* 17,4 ms ≈ full fart på en 60 Hz-skärm */ if (prev !== this.dyn) this.resize(); } } }
@@ -1752,7 +1754,7 @@ export class View3 {
       const drift = q.life * (0.42 + u * 0.68), lift = Math.min(1.6, q.life * 0.26);
       pa.position.setXYZ(N, q.x + wx0 * drift, q.y + lift, q.z + wz0 * drift);
       const fadeIn = Math.min(1, u * 6.5), fadeOut = Math.pow(Math.max(0, 1 - u), 1.3);
-      pa.col.setXYZW(N, d[0], d[1], d[2], 0.64 * fadeIn * fadeOut);
+      pa.col.setXYZW(N, d[0], d[1], d[2], 0.46 * fadeIn * fadeOut);
       pa.sz.setX(N, q.s * 2.75 * (0.80 + u * 1.45));
       pa.rot.setX(N, (q.max * 19.3 + q.s * 7.1) + q.life * 0.65);
       N++;
@@ -1788,10 +1790,11 @@ export class View3 {
     if (this.cockWs) { const fw = cam.getWorldDirection(this._fw || (this._fw = new THREE.Vector3())), c = fw.dot(this.sunDir), t = Math.min(1, Math.max(0, (c - 0.2) / 0.75));
       this.cockWs.material.color.setScalar(this.weather === 'sol' ? 0.4 + 0.6 * t * t * (3 - 2 * t) : 0.55); }
     if (this.glare) { const gk = this.glare.update(cam, this.sunDir, dt, inCock && this.wsfx ? this.wsfx.dirt : 0, inCock); R.toneMappingExposure = this.exp0 * (1 - 0.2 * gk); } // ögat/kameran bländas: bilden mörknar lite
-    if (this.blurLvl > 0 && this.blurOn !== false) this.renderBlur(R, cam); else { R.clear(); R.render(this.scene, cam); }
+    if (this.film.on) try { this.film.render(R, this.scene, cam); } catch (e) { console.warn('Efterbehandlingen stängs av:', e); this.film.off = 1; R.setRenderTarget(null); } if (!this.film.on) { R.clear(); R.render(this.scene, cam); }
     if (o.gauges) this.poseCockpit(null, o.gauges); // visarna i mätarna
     if (o.cockpit && this.cockParts) { this.poseCockpit(o.cockpit); R.clearDepth(); R.render(this.cock, cam); }
     if (this.glare) this.glare.render(R);
+    this.film.vignette(R);
   }
   // Solens skuggkarta: området läggs framför kameran (där skuggorna syns) och flyttas i hela skuggpixlar, så att kanterna inte flimrar
   aimSun(f, cam) {
@@ -1801,6 +1804,7 @@ export class View3 {
     V.p.addScaledVector(V.r, Math.round(a / tx) * tx - a).addScaledVector(V.u, Math.round(b / tx) * tx - b);
     this.sun.target.position.copy(V.p); this.sun.position.copy(V.p).addScaledVector(D, 190);
   }
+  // ---------- avstånd till närmaste väg (karta): styr jordkanten i marken (js/miljo.js) och den suddiga omgivningen (js/film.js) ----------
   // ---------- suddig omgivning: banan och det närmaste är skarpt, skogen/kullarna runt banan mjukt suddiga ----------
   // Scenen ritas till en bild med djup; ett efterpass räknar ut varje pixels plats i världen och hur långt den ligger
   // från vägkanten (avståndskarta över banan). Ju längre från vägen och kameran, desto suddigare (skivoskärpa med 16 prov).
@@ -1817,42 +1821,7 @@ export class View3 {
     const tex = new THREE.DataTexture(px, N, N, THREE.RedFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     return { tex, box: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
   }
-  renderBlur(R, cam) {
-    const THREE = T(), sz = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(1, sz.x), h = Math.max(1, sz.y);
-    if (!this.bl) {
-      try {
-        const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat });
-        rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.UnsignedIntType;
-        rt.texture.colorSpace = R.outputColorSpace; rt.isXRRenderTarget = true; // three.js tonmappar annars bara det som ritas direkt till skärmen; bilden här ska vara färdig (efterpasset kopierar färgerna rakt av)
-        const rd = this.buildRoadDist();
-        const mat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
-          uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, tR: { value: rd.tex }, box: { value: rd.box }, px: { value: new THREE.Vector2(1 / w, 1 / h) },
-            pInv: { value: new THREE.Matrix4() }, vInv: { value: new THREE.Matrix4() }, maxR: { value: 3.5 }, near: { value: 14 }, far: { value: 60 } },
-          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-          fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D tC, tD, tR; uniform vec4 box; uniform vec2 px; uniform mat4 pInv, vInv; uniform float maxR, near, far;
-            vec3 viewPos(vec2 uv){ float d = texture2D(tD, uv).x; vec4 v = pInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
-            float blurAmt(vec2 uv){ float d = texture2D(tD, uv).x; if (d >= 0.99999) return 1.0; vec3 v = viewPos(uv); vec3 wp = (vInv * vec4(v, 1.0)).xyz;
-              vec2 q = (wp.xz - box.xy) * box.zw; float road = (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) ? 1.0 : smoothstep(0.08, 0.75, texture2D(tR, q).r);
-              return road * smoothstep(near, far, length(v)); }
-            vec3 fxaa(vec2 uv){ vec3 c = texture2D(tC, uv).rgb; vec3 L = vec3(0.299, 0.587, 0.114);
-              float lM = dot(c, L), lN = dot(texture2D(tC, uv + vec2(0.0, px.y)).rgb, L), lS = dot(texture2D(tC, uv - vec2(0.0, px.y)).rgb, L), lE = dot(texture2D(tC, uv + vec2(px.x, 0.0)).rgb, L), lW = dot(texture2D(tC, uv - vec2(px.x, 0.0)).rgb, L);
-              float mn = min(lM, min(min(lN, lS), min(lE, lW))), mx = max(lM, max(max(lN, lS), max(lE, lW))); if (mx - mn < max(0.06, mx * 0.12)) return c;
-              vec2 dir = vec2(-((lN + lS) - (lE + lW)), (lN + lS) - (lE + lW)) * 0.0 + vec2(-(lN - lS), lE - lW); dir = normalize(dir + 1e-6) * px * 0.9;
-              return 0.5 * c + 0.25 * texture2D(tC, uv + dir).rgb + 0.25 * texture2D(tC, uv - dir).rgb; }
-            void main(){ float b = blurAmt(vUv) * maxR; if (b < 0.6) { gl_FragColor = vec4(fxaa(vUv), 1.0); return; }
-              vec3 acc = texture2D(tC, vUv).rgb; float ws = 1.0; float dC = texture2D(tD, vUv).x;
-              for (int i = 1; i < 16; i++) { float fi = float(i), r = sqrt(fi / 15.0) * b, a = fi * 2.39996; vec2 o = vec2(cos(a), sin(a)) * r * px; vec2 uv2 = vUv + o;
-                float wq = texture2D(tD, uv2).x < dC - 0.0005 ? 0.25 : 1.0; acc += texture2D(tC, uv2).rgb * wq; ws += wq; }
-              gl_FragColor = vec4(acc / ws, 1.0); }` });
-        const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); q.frustumCulled = false; const qs = new THREE.Scene(); qs.add(q);
-        this.bl = { rt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
-      } catch (e) { console.warn('Suddig omgivning stängs av:', e); this.blurOn = false; R.clear(); R.render(this.scene, cam); return; }
-    }
-    const B = this.bl; if (B.rt.width !== w || B.rt.height !== h) { B.rt.setSize(w, h); B.mat.uniforms.px.value.set(1 / w, 1 / h); }
-    const U = B.mat.uniforms; U.maxR.value = (this.blurLvl >= 2 ? 6.5 : 3.6) * Math.max(0.6, h / 900); U.pInv.value.copy(cam.projectionMatrixInverse); U.vInv.value.copy(cam.matrixWorld);
-    R.setRenderTarget(B.rt); R.clear(); R.render(this.scene, cam); R.setRenderTarget(null); R.render(B.qs, B.qc);
-  }
-  dispose() { try { if (this.bl) { this.bl.rt.dispose(); this.bl.mat.dispose(); } for (const s of [this.scene, this.cock]) if (s) { s.traverse(o => { if (o.geometry) o.geometry.dispose(); }); freeTextures(s); }
+  dispose() { try { this.film?.dispose(); for (const s of [this.scene, this.cock]) if (s) { s.traverse(o => { if (o.geometry) o.geometry.dispose(); }); freeTextures(s); }
       this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.width = this.r.domElement.height = 1; } catch (e) { } } // grafikminnet släpps direkt, inte först när webbläsaren städar
 }
 
@@ -1865,7 +1834,7 @@ export class Showroom {
     this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.outputColorSpace = THREE.LinearSRGBColorSpace;
     const S = this.scene = new THREE.Scene(); S.fog = new THREE.Fog(0x0b0f14, 9, 22);
     this.cam = new THREE.PerspectiveCamera(32, 2, 0.1, 60);
-    patchShaders(null); const env = studioEnvironment(this.r); if (env) { S.environment = env; S.environmentIntensity = 1.8; }
+    patchShaders(null); gradeTonemap(false); const env = studioEnvironment(this.r); if (env) { S.environment = env; S.environmentIntensity = 1.8; }
     S.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1410, 0.46 * LJUS));
     const key = new THREE.SpotLight(0xffffff, 0.8 * LJUS, 0, 0.6, 0.45, 0); key.position.set(4, 7, 4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.normalBias = 0.02; S.add(key);
     const rim = new THREE.DirectionalLight(0x6fc8ff, 0.55 * LJUS); rim.position.set(-5, 3, -4); S.add(rim);
@@ -1916,7 +1885,7 @@ export class Showroom {
   mount(el, mode = 'garage') {
     if (!this.ok || !el) return; el.appendChild(this.canvas); this.host = el; this.mode = mode; const menu = mode === 'menu';
     this.stage.visible = !menu; this.ground.visible = menu; this.drv.visible = menu; this.fill.visible = menu; this.scene.fog.far = menu ? 60 : 22; if (menu) this.loadDriver();
-    if (!this.running) { this.running = true; patchShaders(null); this.t0 = performance.now(); requestAnimationFrame(this.loop); }
+    if (!this.running) { this.running = true; patchShaders(null); gradeTonemap(false); this.t0 = performance.now(); requestAnimationFrame(this.loop); }
   }
   loop(now) {
     if (this.dead || !this.canvas.isConnected) { this.running = false; return; }
