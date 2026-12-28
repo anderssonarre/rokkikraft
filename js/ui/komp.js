@@ -4,7 +4,8 @@ import { CODES, MARKS, KOMP, CLASSES, DRV_ORDER, clsReq } from '../data.js';
 import { S, save, reset } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
-import { U, ddPanel, tabBar, toast, fixDrvCls } from './core.js';
+import { U, ddPanel, tabBar, toast, fixDrvCls, spec } from './core.js';
+import { MIX, mixOf, motorProfil, provLjud } from '../ljud.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
 import { LANGS, getLang, setLang } from '../i18n.js';
@@ -63,7 +64,9 @@ export function settings() {
     <p class="dim">Klasserna följer Sääntökirja: Junior Rock 15–18 år · Vetari, Kardaani och Super Rock 18+ år · Lady Rock för kvinnor 18+ år · Senior och Super Senior Rock 50+ år. Rokkiralli körs från 15 år.</p>
     <div class="chips">${DRV_ORDER.map(c => { const why = clsReq(c, st.age, st.sex); return why ? `<span class="chip s locked" title="${why}">🔒 ${CLASSES[c]}</span>` : `<span class="chip s on">✓ ${CLASSES[c]}</span>`; }).join('')}</div>
     ${st.age == null && !st.sex ? '<p class="dim">Inte angivet – alla klasser är öppna tills du fyller i ålder och kön.</p>' : ''}</section>
-  <section class="panel"><h2>Ljud</h2><label class="sl"><span>Motorljud <b>${st.vol} %</b></span><input type="range" min="0" max="100" step="5" value="${st.vol}" data-in="vol"></label><label class="sl"><span>Musik i menyer och åskådarläge <b>${st.music ?? 40} %</b></span><input type="range" min="0" max="100" step="5" value="${st.music ?? 40}" data-in="music"></label></section>
+  <section class="panel"><h2>Ljud</h2><label class="sl"><span>Allt ljud i loppet <b>${st.vol} %</b></span><input type="range" min="0" max="100" step="5" value="${st.vol}" data-in="vol"></label><label class="sl"><span>Musik i menyer och åskådarläge <b>${st.music ?? 40} %</b></span><input type="range" min="0" max="100" step="5" value="${st.music ?? 40}" data-in="music"></label>
+    ${MIX.map(([k, n, d]) => { const v = Math.round(mixOf(st)[k]); return `<label class="sl"><span>${n} <b>${v} %</b></span><input type="range" min="0" max="150" step="5" value="${v}" data-in="mix-${k}"></label>`; }).join('')}
+    <div class="row"><button class="btn small" data-act="ljudprov">🔊 Provlyssna din bil</button><button class="btn small ghost" data-act="mix-std">Återställ standard</button><span class="dim">Motorprofil: <b>${motorProfil(spec()).namn}</b></span></div></section>
   <section class="panel"><h2>Kameravy</h2><div class="row">${[DEFAULT_CAM, 0, 1, 2, 3].map(i => `<button class="chip s ${(st.camera ?? DEFAULT_CAM) === i ? 'on' : ''}" data-act="camera" data-arg="${i}">${CAM_NAMES[i]}</button>`).join('')}</div><p class="dim">Förstaperson placerar dig bakom ratten inne i bilen. Instrumentbräda, ratt och störtbur syns medan du ser banan genom vindrutan. Byt även med C eller kameraknappen under körning. Ditt val sparas.</p></section>
   <section class="panel"><h2>Race just nu</h2><div class="row"><span class="lbl">Sänd mina lopp live</span>${[[true, 'På'], [false, 'Av']].map(([v, n]) => `<button class="chip s ${(st.liveCast !== false) === v ? 'on' : ''}" data-act="livecast" data-arg="${v ? 1 : 0}">${n}</button>`).join('')}</div><p class="dim">När du kör syns loppet under Spela → Race just nu, och andra kan titta i realtid. Bara ditt förarnamn, teamet och bilarna skickas.</p></section>
   <section class="panel"><h2>Introduktion</h2><p class="dim">Det guidade övningsvarvet för nya förare: gas, broms, styrning, handbroms, kamerorna, jokern och vad som händer utanför vägen.</p><div class="row"><button class="btn small" data-act="intro-run">🪪 Kör introduktionen igen</button></div></section>
@@ -151,6 +154,8 @@ export const ACT_KOMP = {
   quality(a) { S.settings.quality = a; save(); },
   blur(a) { S.settings.blur = +a; save(); },
   film(a) { S.settings.film = +a; save(); },
+  ljudprov() { provLjud(spec(), S.settings); return false; },
+  'mix-std'() { delete S.settings.mix; save(); },
  res(a) { S.settings.res = a; save(); },
  touch(a) { S.settings.touch = a; save(); },
   lang(a) { if (a !== getLang()) { save(); setLang(a); } return false; },

@@ -7,6 +7,7 @@ import { cleanCode, clean } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
 import { U, app, currentInsp, esc, eur, fixDrvCls, paintOf, toast, topLevel } from './ui/core.js';
+import { MIX } from './ljud.js';
 import { ACT_GARAGE, carShop, dack, drawCurve, garage, glbUpload, liveryOf, setup, skick, trim } from './ui/garage.js';
 import { ACT_MARKET, initMarket } from './ui/marketplace.js';
 import { karriar } from './ui/karriar.js';
@@ -86,6 +87,7 @@ export const INP = {
     cs.nick = n; save(); if (n) toast(`Bilen heter nu ${n}.`); },
   lambda(v) { activeCar().tune.lambda = +v; save(); }, ign(v) { activeCar().tune.ign = +v; save(); }, finalScale(v) { activeCar().tune.finalScale = +v; save(); }, bias(v) { activeCar().tune.bias = +v; save(); },
   vol(v) { S.settings.vol = +v; save(); },
+  ...Object.fromEntries(MIX.map(([k]) => ['mix-' + k, v => { (S.settings.mix ||= {})[k] = +v; save(); }])),
   music(v) { S.settings.music = +v; save(); MUSIC.setVol(+v / 100); },
   age(v) { const n = Math.round(+v); S.settings.age = String(v).trim() === '' || !Number.isFinite(n) ? null : Math.max(15, Math.min(99, n)); fixDrvCls(); save(); },
 };

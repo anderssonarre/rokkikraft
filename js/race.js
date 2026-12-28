@@ -11,7 +11,7 @@ import { View3 } from './view3.js';
 import { ensureTerrain } from './terrain.js';
 import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
-import { soundKey, soundProfile, engineWave, RallyAudioFX } from './enginesound.js';
+import { LoppLjud } from './ljud.js';
 import { CODES, MARKS } from './data.js';
 import { startExit, startForm, stepExit, EXIT } from './exit.js';
 import { SPEC_MUSIC } from './music.js';
@@ -947,7 +947,7 @@ export class Race {
   evTick(dt, eye, at) { const E = this.evt, p = this.player, got = E.tick(this.paused ? 0 : dt, p, Math.floor(Math.max(0, p.prog || 0) / this.trk.n), eye, at);
     if (got.n || got.gold) { this.evHud(); this.evPling(got.gold); if (got.gold) this.msg(`⭐ <span>${E.ev.gold}</span>! +50 p`, 1.8, 'go'); const el = this.$('hEv'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     if (p.finished && !this.evFin && !this.replay) { this.evFin = 1; E.show(this.order().findIndex(r => r.isPlayer) === 0 ? 9 : 4); } }
-  evPling(gold) { const ac = this.ac, v = (this.cfg.settings?.vol ?? 50) / 100; if (!ac || !v) return; try { (gold ? [784, 988, 1175, 1568] : [988, 1319]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.3); }); } catch (e) { } }
+  evPling(gold) { const ac = this.ac, v = (this.cfg.settings?.vol ?? 50) / 100; if (!ac || !v) return; try { (gold ? [784, 988, 1175, 1568] : [988, 1319]).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(this.ljud ? 0.12 : 0.22 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28); o.connect(g).connect(this.ljud?.bus.krock || ac.destination); o.start(t); o.stop(t + 0.3); }); } catch (e) { } }
   watched() { if (this.replay) return this.camCar || this.player; return this.spectate ? this.player : this.camCar && (this.player.finished || this.player.retired) ? this.camCar : null; }
   // Tittar man på någon annan: kör en yttre kamera (kupévyn ser ut som om man själv kör) och visa vem man följer
   watchCam() { const w = this.watched(); if (w && (this.spectate || w !== this.player) && (this.cam === 0 || this.cam === 1 || this.cam === DEFAULT_CAM)) this.setCam(2, false); this.watchBar(); }
@@ -1116,7 +1116,7 @@ export class Race {
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       this.msg('📸 Bilden sparad!', 1.6); this.cfg.onPhoto?.(); }, 'image/png'); } catch (e) { this.msg('Kunde inte spara bilden', 2, 'warn'); }
   }
-  togglePause() { if (this.done) return; this.paused = !this.paused; this.$('hPauseBox').hidden = !this.paused; this.last = performance.now(); if (this.gain) this.gain.gain.value = 0; if (this.fxGain) this.fxGain.gain.value = this.paused ? 0 : (this.vol || 0); if (this.paused) this.ctl?.stopRumble?.(); }
+  togglePause() { if (this.done) return; this.paused = !this.paused; this.$('hPauseBox').hidden = !this.paused; this.last = performance.now(); this.ljud?.volym(this.paused ? 0 : (this.vol || 0) * 1.5, 0.04); if (this.paused) this.ctl?.stopRumble?.(); }
   shift(d) { if (this.replay) { const i = (this.cars.indexOf(this.camCar || this.player) + d + this.cars.length) % this.cars.length; this.camCar = this.cars[i]; this.camH = this.camCar.h; this.watchCam(); return; }
     if (!this.spectate && (this.player.finished || this.player.retired) && this.cars.length > 1) { // i mål/utgått: E/Q byter vilken bil kameran följer
       const cur = this.camCar || this.player, i = (this.cars.indexOf(cur) + d + this.cars.length) % this.cars.length; this.camCar = this.cars[i]; this.camH = this.camCar.h; this.watchCam(); return; }
@@ -1288,25 +1288,10 @@ export class Race {
     this.$('hGtxt').textContent = fmt(Math.hypot(gx, gy), 1) + ' G';
   }
 
+  // allt ljud i loppet: motorprofiler, däck, smällar, vind och 3D-motståndare genom en mixer (js/ljud.js)
   audioInit() { try { const vol = (this.cfg.settings?.vol ?? 50) / 100; if (!vol) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ac = this.ac = new AC(), lp = ac.createBiquadFilter(), g = ac.createGain();
-      // Spelarens motorljud: egen vågform för just den här motortypen (R3/R4/R5/R6/V6/V8) – se enginesound.js
-      const sk = this.sndKey = soundKey(this.player.spec), SP = this.snd = soundProfile(sk);
-      const wave = engineWave(ac, sk), o1 = ac.createOscillator(), o2 = ac.createOscillator(); o1.setPeriodicWave(wave); o2.setPeriodicWave(wave); o2.detune.value = SP.det;
-      const sh = ac.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * SP.drive); } sh.curve = cv; // lite mättnad = morr
-      const g1 = ac.createGain(), g2 = ac.createGain(); g1.gain.value = 0.6; g2.gain.value = 0.45; o1.connect(g1); o2.connect(g2); g1.connect(sh); g2.connect(sh); sh.connect(lp);
-      const lo = ac.createBiquadFilter(); lo.type = 'peaking'; lo.frequency.value = SP.bassF; lo.gain.value = SP.bassG; lo.Q.value = 0.8; // tryck i basen
-      lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 1.4; g.gain.value = 0; lp.connect(lo); lo.connect(g); g.connect(ac.destination); o1.start(); o2.start();
-      this.o1 = o1; this.o2 = o2; this.gain = g; this.lp = lp; this.vol = vol;
-      // närmaste motståndaren hörs med sin egen motortyp (vågformen byts när en annan bil kommer närmast)
-      this.voices = this.makeVoices(ac, vol); // de närmaste motståndarnas motorer + grus, i stereo
-      // RallyAudioFX: grussmatter, däckljud per underlag, växellåds-vinande, växlingsklonk, avgassmällar, landning & kollisioner
-      const fxGain = ac.createGain(); fxGain.gain.value = vol; fxGain.connect(ac.destination);
-      this.fxGain = fxGain;
-      this.fx = new RallyAudioFX(ac, fxGain, { gain: 1, profileKey: sk });
-      // skrammel från skadad motor
-      const o3 = ac.createOscillator(), rg = ac.createGain(); o3.type = 'square'; rg.gain.value = 0; o3.connect(rg); rg.connect(lp); o3.start();
-      this.o3 = o3; this.rg = rg; } catch (e) { } }
+      const ac = this.ac = new AC(); this.vol = vol; this.ljud = new LoppLjud(ac, this.player.spec, this.cfg.settings); this.fx = this.ljud.fx; this.ljud.volym(vol * 1.5, 0.3);
+      if (ac.state === 'suspended') ac.resume?.().catch?.(() => { }); } catch (e) { console.warn('Ljudet kunde inte startas:', e); } }
   // ---- spökbil i tidskörning: bästa varvet spelas in och körs bredvid dig som en halvgenomskinlig bil ----
   ghostRec(c) { const R = this.gRec ||= []; const k = Math.floor((this.t - c.lastLapT) / 0.05); while (R.length / 3 <= k) R.push(+c.x.toFixed(2), +c.z.toFixed(2), +c.h.toFixed(3)); }
   ghostLap(lt) {
@@ -1324,40 +1309,8 @@ export class Race {
     const x = F[o] + (F[q] - F[o]) * a, z = F[o + 1] + (F[q + 1] - F[o + 1]) * a, h = F[o + 2] + dh * a;
     this.gObj.visible = true; this.view.poseCar(this.gObj, x, this.trk.heightAt(x, z), z, h, 0, 0, 0, this.t * 20, false, Math.hypot(x - p.x, z - p.z) > 2.2);
   }
-  // ---- andra bilars ljud: 3 röster som följer de närmaste bilarna (egen motortyp, avstånd, stereo, doppler, grus) ----
-  makeVoices(ac, vol) {
-    const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    return [0, 1, 2].map(() => {
-      const o1 = ac.createOscillator(), o2 = ac.createOscillator(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), eg = ac.createGain(), pan = ac.createStereoPanner ? ac.createStereoPanner() : null, out = ac.createGain();
-      const cv = new Float32Array(512); for (let i = 0; i < 512; i++) cv[i] = Math.tanh((i / 255.5 - 1) * 2.2); sh.curve = cv;
-      o2.detune.value = 9; o1.connect(sh); o2.connect(sh); sh.connect(lp); lp.type = 'lowpass'; lp.Q.value = 1.1; lp.connect(eg); eg.gain.value = 0;
-      const ns = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain(); ns.buffer = nb; ns.loop = true; ns.playbackRate.value = 0.8 + Math.random() * 0.4;
-      bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.7; ng.gain.value = 0; ns.connect(bp); bp.connect(ng);
-      if (pan) { eg.connect(pan); ng.connect(pan); pan.connect(out); } else { eg.connect(out); ng.connect(out); } out.gain.value = vol; out.connect(ac.destination);
-      o1.start(); o2.start(); ns.start(); return { o1, o2, lp, eg, ng, bp, pan, key: '', car: null };
-    });
-  }
-  updateVoices(me, t) {
-    const lst = this.camCar && (me.finished || me.retired) ? this.camCar : me, ch = Math.cos(lst.h), sh = Math.sin(lst.h);
-    const near = this.cars.filter(o => o !== lst && !o.retired).map(o => ({ o, d: Math.hypot(o.x - lst.x, o.z - lst.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
-    this.voices.forEach((V, k) => {
-      const n = near[k]; if (!n || n.d > 160) { V.eg.gain.setTargetAtTime(0, t, 0.15); V.ng.gain.setTargetAtTime(0, t, 0.15); return; }
-      const o = n.o, d = n.d, key = soundKey(o.spec); if (V.key !== key) { V.key = key; const w = engineWave(this.ac, key); V.o1.setPeriodicWave(w); V.o2.setPeriodicWave(w); }
-      // doppler: närmar sig = högre ton
-      const dx = (o.x - lst.x) / (d || 1), dz = (o.z - lst.z) / (d || 1), ow = [o.vx * Math.cos(o.h) - o.vy * Math.sin(o.h), o.vx * Math.sin(o.h) + o.vy * Math.cos(o.h)], lw = [lst.vx * ch - lst.vy * sh, lst.vx * sh + lst.vy * ch];
-      const closing = -((ow[0] - lw[0]) * dx + (ow[1] - lw[1]) * dz), dop = clamp(343 / (343 - clamp(closing, -60, 60)), 0.85, 1.18), fc = Math.max(6, (o.rpm || 900) / 120) * dop;
-      V.o1.frequency.setTargetAtTime(fc, t, 0.04); V.o2.frequency.setTargetAtTime(fc, t, 0.04); V.lp.frequency.setTargetAtTime(300 + (o.rpm || 900) * 0.18 + (o.thr || 0) * 600 - Math.min(250, d * 3), t, 0.08);
-      const att = 1 / (1 + d * 0.09), v = Math.hypot(o.vx, o.vy), slide = Math.min(1.5, Math.abs(o.vy) * 0.16);
-      V.eg.gain.setTargetAtTime(0.085 * (0.35 + 0.65 * (o.thr || 0)) * att * (o.exhaustLoose ? 1.3 : 1), t, 0.08);
-      V.ng.gain.setTargetAtTime((o.onSurf === false ? 0.05 : 0.025) * Math.min(1, v / 25) * (0.5 + slide) * att, t, 0.1); V.bp.frequency.setTargetAtTime(1600 + v * 30, t, 0.2);
-      if (V.pan) { const side = -sh * dx + ch * dz; V.pan.pan.setTargetAtTime(clamp(side * 0.85, -0.85, 0.85), t, 0.08); } // höger = +
-    });
-  }
   // Smällar mellan andra bilar hörs också (svagare ju längre bort)
   farImpact(A, B, hit) { if (!this.fx?.ok || A.isPlayer || B.isPlayer) return; const me = this.player, d = Math.hypot((A.x + B.x) / 2 - me.x, (A.z + B.z) / 2 - me.z); if (d > 70) return; this.fx.impact(clamp(hit / 12, 0.1, 1) / (1 + d * 0.08)); }
-  pop(k) { const ac = this.ac; if (!ac) return; if (this.fx?.ok) { this.fx.backfire(k, !!this.player?.exhaustLoose); return; }
-    const n = ac.createBuffer(1, ac.sampleRate * 0.05 | 0, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.18));
-    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = n; bp.type = 'bandpass'; bp.frequency.value = 500 + Math.random() * 900; bp.Q.value = 0.9; g.gain.value = this.vol * 0.35 * k; s.connect(bp); bp.connect(g); g.connect(ac.destination); s.start(); }
   audio(dt = 1 / 60) {
     const c = this.player;
     const st = this.trk.surfTypeOf ? this.trk.surfTypeOf(c) : this.trk.surface;
@@ -1375,27 +1328,17 @@ export class Race {
         if (low > 0.04 || high > 0.04) this.ctl.rumble(low, high, 65);
       }
     }
-    if (!this.gain) { c.landAudio = 0; c.shiftEv = 0; c.backfireEv = 0; return; }
-    const f = c.rpm / 60 * c.spec.cyl / 2, t = this.ac.currentTime, fc = c.rpm / 120; // fc = ett helt motorvarv-par (720°)
-    this.o1.frequency.setTargetAtTime(fc, t, 0.025); this.o2.frequency.setTargetAtTime(fc, t, 0.025); const SP = this.snd; this.lp.frequency.setTargetAtTime(SP.lp + c.rpm * SP.lpRpm + c.thr * SP.lpThr, t, 0.05);
-    this.gain.gain.setTargetAtTime(this.vol * SP.gain * (0.05 + 0.11 * c.thr) * (c.exhaustLoose ? 1.25 : 1), t, 0.05);
-    if (this.voices) this.updateVoices(c, t);
-    if (this.fx?.ok) {
-      this.fx.update({
-        speed: v, vx: c.vx, vy: c.vy, rpm: c.rpm, redline: c.spec.redline,
-        throttle: c.thr, gear: c.rev ? 0 : c.gear, surface: st, onSurf: c.onSurf,
-        slide, slipAngle, wheelSpin: c.slip || 0, lock: !!c.lock,
-        airY: c.airY || 0, exhaustLoose: !!c.exhaustLoose,
-        backfire: c.backfire || 0, autoBackfire: true, paused: this.paused,
-      }, dt);
+    if (this.ljud && this.ac.state !== 'closed') {
+      const lst = this.watched() || c, ch = Math.cos(lst.h), sh = Math.sin(lst.h), W = o => { const a = Math.cos(o.h), b = Math.sin(o.h); return [o.vx * a - o.vy * b, o.vx * b + o.vy * a]; }, lw = W(lst), K = this.kamW || { eye: [lst.x, 1.2, lst.z], at: [lst.x + ch, 1.2, lst.z + sh], inne: 0 };
+      const fx = K.at[0] - K.eye[0], fz = K.at[2] - K.eye[2], fl = Math.hypot(fx, fz) || 1, same = lst === c, u = lst, stu = same ? st : this.trk.surfTypeOf ? this.trk.surfTypeOf(u) : this.trk.surface, vu = Math.hypot(u.vx, u.vy), slu = same ? slide : Math.min(1.5, Math.abs(u.vy) * 0.16 + (u.slip || 0) * 0.75);
+      const bst = u.X?.bst != null ? u.X.bst : (u.spec.boost || 0) * clamp(((u.rpm || 900) - 2200) / 2500, 0, 1) * (u.thr || 0); this.scr = Math.max(0, (this.scr || 0) - dt * 4); if (u.valt && vu > 1.5 && Math.cos(u.vf) < 0.4 && !u.valt.air) this.scr = Math.max(this.scr, clamp(vu / 14, 0.15, 1)); if (this.scr > 0.02) this.ljud.skrap(this.scr);
+      this.ljud.update({ paus: this.paused || this.hold, kam: { x: K.eye[0], y: K.eye[1], z: K.eye[2], fx: fx / fl, fz: fz / fl, inne: K.inne, vx: lw[0], vz: lw[1] },
+        bil: { x: u.x, z: u.z, h: u.h, rpm: u.rpm || 900, thr: u.thr || 0, redline: u.spec.redline, idle: u.spec.idle, bst, gear: u.rev ? 0 : u.gear, loose: !!u.exhaustLoose, dmg: u.dmg || 0, v: vu, st: stu, bottna: this.bottna || 0,
+          fx: { speed: vu, vx: u.vx, vy: u.vy, rpm: u.rpm, redline: u.spec.redline, throttle: u.thr, gear: u.rev ? 0 : u.gear, surface: stu, onSurf: u.onSurf, slide: slu, slipAngle: same ? slipAngle : slu * 0.4, wheelSpin: u.slip || 0, lock: !!u.lock, airY: u.vh ? Math.max(u.airY || 0, u.valt?.air > 0.05 ? 0.2 : 0) : u.airY || 0, exhaustLoose: !!u.exhaustLoose, backfire: u.backfire || 0, autoBackfire: true } },
+        andra: this.cars.filter(o => o !== lst && !(o.retired && !o.valt)).map(o => { const w = W(o); return { id: this.cars.indexOf(o), spec: o.spec, x: o.x, y: o.y || 0, z: o.z, vx: w[0], vz: w[1], rpm: o.rpm || 900, thr: o.thr || 0, gear: o.rev ? 0 : o.gear, v: Math.hypot(o.vx, o.vy), slide: Math.abs(o.vy) * 0.16 + (o.slip || 0) * 0.5, onSurf: o.onSurf, loose: !!o.exhaustLoose, dmg: o.dmg || 0 }; }) }, dt);
       if ((c.landAudio || 0) > 0.15) this.fx.landing(c.landAudio, st === 'grus');
-    } else if (c.thr < 0.08 && c.rpm > 3200 && Math.random() < SP.pops) {
-      this.pop(0.5 + Math.random() * 0.5);
     }
-    if (this.o3 && this.rg) {
-      const dm = Math.max(0, (c.dmg || 0) - 35) / 65; this.o3.frequency.setTargetAtTime(f * 0.5 + Math.random() * 30, t, 0.02); this.rg.gain.setTargetAtTime(this.vol * 0.05 * dm, t, 0.05);
-    }
-    c.landAudio = 0; c.shiftEv = 0; c.backfireEv = 0;
+    this.bottna = 0; c.landAudio = 0; c.shiftEv = 0; c.backfireEv = 0;
   }
   // Kör kontrollhändelser (tangenter / handkontroll / ratt) en gång per bildruta
   controlEvents() {
@@ -1595,7 +1538,7 @@ export class Race {
   // Extrem fysik: händelser som föraren ska märka (bottning, vattenplaning, varm koppling, turbo- och fjädringsskador)
   xpEvents(c) {
     const X = c.X; if (!X) return;
-    if (c.bottomEv) { const e = c.bottomEv; c.bottomEv = 0; this.shake = Math.max(this.shake || 0, Math.min(1, e / 3.5)); if (e > 1.6 && this.t - (this.botT || -9) > 2) { this.botT = this.t; this.msg('BOTTNADE!<br><small>Fjädringen slog i botten</small>', 1.1, 'warn'); } }
+    if (c.bottomEv) { const e = c.bottomEv; c.bottomEv = 0; this.bottna = Math.max(this.bottna || 0, e); this.shake = Math.max(this.shake || 0, Math.min(1, e / 3.5)); if (e > 1.6 && this.t - (this.botT || -9) > 2) { this.botT = this.t; this.msg('BOTTNADE!<br><small>Fjädringen slog i botten</small>', 1.1, 'warn'); } }
     const dmax = Math.max(...X.dmg); if (dmax > 0.3 && !X.dmgMsg) { X.dmgMsg = 1; this.msg('FJÄDRINGEN SKADAD<br><small>Ett hjul fjädrar fel – bilen blir orolig på gupp</small>', 2.6, 'warn'); }
     if (X.aqF > 0.4 && this.t - (this.aqT || -9) > 4) { this.aqT = this.t; this.msg('VATTENPLANING!<br><small>Framhjulen flyter – släpp gasen</small>', 1.4, 'warn'); }
     if (X.clT > 255 && !X.clMsg) { X.clMsg = 1; this.msg('KOPPLINGEN SLIRAR<br><small>För varm – den tar inte hela kraften</small>', 2.4, 'warn'); } else if (X.clT < 200) X.clMsg = 0;
@@ -1756,6 +1699,7 @@ export class Race {
       const vyA = A.vy, vyB = B.vy, hit = collide(A, B);
       if (hit > 4 && this.state === 'run' && !this.intro) { A.hitT = B.hitT = 0.9; /* hård smäll: bilen får snurra fritt en stund */ if (!A.remote) valtHit(A, A.vy - vyA); if (!B.remote) valtHit(B, B.vy - vyB); }
       if (rm) [rm.x, rm.z, rm.h, rm.vx, rm.vy, rm.r] = sv; // den andres bil flyttas bara av sin egen dator
+      if (hit > 0.12 && (A === this.player || B === this.player)) this.scr = Math.max(this.scr || 0, clamp(0.12 + hit * 0.10 + Math.hypot(A.vx - B.vx, A.vy - B.vy) * 0.03, 0, 0.8));
       if (hit > 1.0 && this.view?.emitSparks) {
         const mx = (A.x + B.x) * 0.5, mz = (A.z + B.z) * 0.5, my = Math.max(A.y || 0, B.y || 0) + 0.55;
         const chA = Math.cos(A.h), shA = Math.sin(A.h), mvx = (A.vx * chA - A.vy * shA) * 0.5, mvz = (A.vx * shA + A.vy * chA) * 0.5;
@@ -1824,12 +1768,7 @@ export class Race {
     if (this.ctl?.rumble && !this.paused) {
       this.ctl.rumble(clamp(0.35 + hit * 0.09, 0.35, 1), clamp(0.25 + hit * 0.07, 0.25, 0.9), Math.round(clamp(90 + hit * 22, 90, 320)));
     }
-    if (this.fx?.ok) { this.fx.impact(clamp(hit / 12, 0.12, 1)); return; }
-    const ac = this.ac; if (!ac || !this.vol || (this.lastCrash && ac.currentTime - this.lastCrash < 0.12)) return; this.lastCrash = ac.currentTime;
-    const len = 0.35, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) { const t = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 3) * (t < 0.02 ? t / 0.02 : 1); }
-    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 300 + Math.random() * 500; f.Q.value = 0.8;
-    g.gain.value = Math.min(1, this.vol * (0.25 + hit * 0.09)); src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+    this.ljud?.small(hit); // styrkan följer den verkliga krockfarten, tonhöjden slumpas per träff
   }
   damage(d, impact, engine) {
     const p = this.player; d *= engine ? (p.spec.engTough || 1) : p.spec.dmg; /* engTough: robusta motorer tål överhettning och knack bättre */ p.dmg = Math.min(100, p.dmg + d);
@@ -2000,7 +1939,7 @@ export class Race {
     if (this.kForm) { window.removeEventListener('keydown', this.kForm); this.host?.removeEventListener('pointerdown', this.kForm); }
     cancelAnimationFrame(this.raf); window.removeEventListener('keydown', this.kd); if (this.kPh) window.removeEventListener('keydown', this.kPh); window.removeEventListener('keyup', this.ku); window.removeEventListener('resize', this.rs);
     try { const V = this.view; if (this.QL?.auto && V?.fN > 300) { if (V.dyn < 0.72 && this.QL.level > 0) { rememberAuto(this.QL.level - 1); setAutoCap(this.QL.level - 1); } else if (V.dyn >= 1 && V.fAvg < 17.4 && this.QL.level < autoCap()) rememberAuto(this.QL.level + 1); else rememberAuto(this.QL.level); } } catch (e) { } // Auto lär sig enhetens nivå
-    try { this.fx?.stop(); } catch (e) { } try { this.ctl?.stopRumble?.(); } catch (e) { }
+    try { this.ljud?.stop(); } catch (e) { } try { this.ctl?.stopRumble?.(); } catch (e) { }
     try { if (this.ac) this.ac.close(); } catch (e) { } this.dead = true; if (this.net && this.net.race === this) this.net.race = null; if (this.view) this.view.dispose();
   }
 
@@ -2220,6 +2159,7 @@ export class Race {
       eye[1] = Math.max(eye[1], this.trk.heightAt(eye[0], eye[2]) + 0.25); at = [tx, ty, tz]; up = [0, 1, 0]; fov = P.fov; cockpit = null;
     }
     if (this.evt) this.evTick(dt, eye, at);
+    this.kamW = { eye: [...eye], at: [...at], inne: !inside || this.photo || this.fly || orbK >= 0.5 ? 0 : this.cam === 1 ? 0.35 : 1 }; // lyssnaren sitter i kameran
     this.view.frame({ eye, at, up, fov, dt, t: this.t, focus: [p.x, pY, p.z], particles: this.pl, dust: this.trk.surf.dust, cockpit, ws: this.state === 'run' || this.state === 'flag' || this.state === 'form' ? this.wsState(p) : null, gauges: { rpm: p.rpm || 0, max: (p.spec?.redline || 7000) + 500, kmh: Math.hypot(p.vx, p.vy) * 3.6, temp: p.temp || 80 } });
   }
 

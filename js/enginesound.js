@@ -189,7 +189,7 @@ export class RallyAudioFX {
     this._sources = [];
 
     const prof = soundProfile(opts.profileKey || 'r4');
-    this._whineScale = num(opts.whineScale, prof.whine ?? 1.0);
+    this._whineScale = num(opts.whineScale, (prof.whine ?? 1.0) * (opts.straight ? 0.85 : 0.14)); // rakskuren rallylåda viner, en vanlig låda hörs knappt
     this._popRate = num(opts.popRate, prof.pops ?? 0.05);
 
     if (!ac || typeof ac.createGain !== 'function') return;
@@ -199,6 +199,7 @@ export class RallyAudioFX {
       const bus = this.bus = ac.createGain();
       bus.gain.value = clamp(num(opts.gain, 1), 0, 2);
       bus.connect(out);
+      this.sfx = ac.createGain(); this.sfx.connect(opts.sfx || bus); this.eng = ac.createGain(); this.eng.connect(opts.eng || bus); // smällar/effekter och motorns avgassmällar går till egna bussar (js/ljud.js)
 
       // Förallokerade bruskällor (inga tunga allokeringar under heatet)
       const noiseBuf = makeNoiseBuffer(ac, 2.4);
@@ -276,10 +277,21 @@ export class RallyAudioFX {
         const g = ac.createGain(); g.gain.value = 0;
         o1.connect(g1); g1.connect(bp);
         o2.connect(g2); g2.connect(bp);
-        bp.connect(g); g.connect(bus);
+        bp.connect(g); g.connect(this.eng);
         o1.start(); o2.start();
         this._sources.push(o1, o2);
         this._whineO1 = o1; this._whineO2 = o2; this._whineF = bp; this._whineG = g;
+      }
+
+      // 6) Gräs – mjukt, dämpat brus när bilen är utanför vägen
+      {
+        const src = startLoop(0.66, 0.95), lp = ac.createBiquadFilter(), g = ac.createGain();
+        lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.6; g.gain.value = 0; src.connect(lp); lp.connect(g); g.connect(bus); this._grasF = lp; this._grasG = g;
+      }
+      // 7) Plåtskrap – bil mot bil, eller kaross mot marken
+      {
+        const src = startLoop(1.3, 0.2), bp = ac.createBiquadFilter(), b2 = ac.createBiquadFilter(), g = ac.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 2.6; b2.type = 'peaking'; b2.frequency.value = 3100; b2.Q.value = 3; b2.gain.value = 9; g.gain.value = 0; src.connect(bp); bp.connect(b2); b2.connect(g); g.connect(this.sfx); this._skrF = bp; this._skrP = b2; this._skrG = g; this._skr = 0; this._skrT = 0;
       }
 
       this.ok = true;
@@ -315,7 +327,7 @@ export class RallyAudioFX {
       this._asphG.gain.setTargetAtTime(0, t, 0.04);
       this._asphRollG.gain.setTargetAtTime(0, t, 0.04);
       this._iceG.gain.setTargetAtTime(0, t, 0.04);
-      this._whineG.gain.setTargetAtTime(0, t, 0.04);
+      this._whineG.gain.setTargetAtTime(0, t, 0.04); this._grasG.gain.setTargetAtTime(0, t, 0.04); this._skrG.gain.setTargetAtTime(0, t, 0.04);
       return;
     }
 
@@ -345,12 +357,12 @@ export class RallyAudioFX {
     const roll = clamp(speed / 30, 0, 1.25);
     const isAsph = surf === 'asfalt' && onSurf;
     const isIce = surf === 'is';
-    const isGravel = !isAsph && !isIce; // inkluderar avkörning på grusvall vid asfaltbana
+    const isGras = !onSurf && !isIce, isGravel = !isAsph && !isIce, grk = isGras ? 0.35 : 1; // utanför vägen: mest gräs, lite grus
     const offBoost = onSurf ? 1 : 1.45;
 
     // --- 1. Grussmatter i hjulhusen & mot plåtgolvet ---
     const sprayLevel = isGravel && speed > 1.2
-      ? grounded * clamp((roll * 0.42 + slide * 0.58 + wheelSpin * 0.35) * offBoost, 0, 1.35)
+      ? grounded * clamp((roll * 0.42 + slide * 0.58 + wheelSpin * 0.35) * offBoost, 0, 1.35) * grk
       : (isIce && speed > 3 ? grounded * roll * 0.12 : 0);
     this._grvSprayF.frequency.setTargetAtTime(1450 + clamp(speed * 26, 0, 1050) + slide * 420, t, 0.05);
     this._grvSprayG.gain.setTargetAtTime(sprayLevel * 0.125, t, 0.05);
@@ -358,7 +370,7 @@ export class RallyAudioFX {
     // Slumpade korta stenknäppar mot skärmar/plåtgolv (proportionellt mot fart & sladdvinkel på grus)
     if (isGravel && grounded > 0.3 && speed > 1.6 && stepDt > 0) {
       const stoneDrive = (roll * 0.55 + clamp(slipAngle * 1.5, 0, 1.2) * 0.85 + slide * 0.55 + wheelSpin * 0.85) * offBoost;
-      const rate = clamp(stoneDrive * 24, 0, 34);
+      const rate = clamp(stoneDrive * 24, 0, 34) * grk;
       this._stoneAcc += rate * stepDt;
       let fired = 0;
       while (this._stoneAcc >= 1 && fired < 2) {
@@ -375,7 +387,7 @@ export class RallyAudioFX {
     // --- 2. Däckljud per underlag ---
     // Grus: dovt malande grusljud vid rullning, sladd och hjulspinn
     const grvGain = isGravel && speed > 0.6
-      ? grounded * (0.045 * roll + 0.165 * Math.min(1.2, slide) * clamp(speed / 12, 0.25, 1.15) + 0.07 * wheelSpin) * offBoost
+      ? grounded * (0.045 * roll + 0.165 * Math.min(1.2, slide) * clamp(speed / 12, 0.25, 1.15) + 0.07 * wheelSpin) * offBoost * (isGras ? 0.6 : 1)
       : 0;
     this._grvGrindF.frequency.setTargetAtTime(175 + clamp(speed * 6.5, 0, 210) + slide * 115, t, 0.06);
     this._grvGrindG.gain.setTargetAtTime(clamp(grvGain, 0, 0.34), t, 0.05);
@@ -394,6 +406,13 @@ export class RallyAudioFX {
     const asphRoll = isAsph && speed > 1 ? grounded * clamp(speed / 35, 0, 1) * 0.055 : 0;
     this._asphRollF.frequency.setTargetAtTime(150 + clamp(speed * 5, 0, 220), t, 0.08);
     this._asphRollG.gain.setTargetAtTime(asphRoll, t, 0.06);
+
+    // Gräs: mjukt och dämpat, mest i sladd
+    this._grasF.frequency.setTargetAtTime(300 + clamp(speed * 8, 0, 260) + slide * 120, t, 0.07);
+    this._grasG.gain.setTargetAtTime(isGras && speed > 0.8 ? grounded * clamp(0.10 * roll + 0.20 * Math.min(1.2, slide) * clamp(speed / 10, 0.2, 1), 0, 0.32) : 0, t, 0.06);
+    // Plåtskrap klingar av av sig självt; tonhöjden vandrar så att det aldrig låter likadant
+    this._skr *= Math.exp(-stepDt / 0.12); if (this._skr < 0.003) this._skr = 0; if (this._skr > 0 && t - this._skrT > 0.07) { this._skrT = t; this._skrF.frequency.setTargetAtTime(900 + Math.random() * 1700, t, 0.04); this._skrP.frequency.setTargetAtTime(2200 + Math.random() * 2600, t, 0.04); }
+    this._skrG.gain.setTargetAtTime(clamp(this._skr, 0, 1) * 0.30 * (0.75 + Math.random() * 0.25), t, 0.03);
 
     // Is: krispigt dubb-/isskrap som stiger i skärpa vid sladd och låsning
     const iceGain = isIce && speed > 0.6
@@ -458,7 +477,7 @@ export class RallyAudioFX {
         const rate = (2.5 + this._popRate * 65) * (0.35 + rpmK * 0.95) * (loose ? 1.4 : 1);
         this._popAcc += rate * stepDt;
         if (this._popAcc >= 1) {
-          this._popAcc = 0;
+          this._popAcc = -Math.random() * 0.9; // ojämna mellanrum
           if (Math.random() < 0.72) {
             this.backfire(clamp(0.32 + rpmK * 0.55 + Math.random() * 0.25, 0.3, 1.0), loose);
           }
@@ -468,6 +487,14 @@ export class RallyAudioFX {
       }
     }
     this._prevThr = thr;
+  }
+
+  /** Håller igång plåtskrapet (0..1). */
+  scrape(k) { if (this.ok && !this.stopped) this._skr = Math.max(this._skr, clamp(num(k, 0), 0, 1)); }
+  /** Dumpventil: kort "pschh" när turbotrycket släpps (strength 0..1.2). */
+  dump(k = 0.6) {
+    if (!this.ok || this.stopped || this.ac.state !== 'running') return; const ac = this.ac, t = ac.currentTime;
+    try { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), d = 0.16 + 0.16 * Math.random(); n.buffer = this._crashBuf; n.loop = true; n.playbackRate.value = 1.1 + Math.random() * 0.3; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(3600 + Math.random() * 900, t); f.frequency.exponentialRampToValueAtTime(1300, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.085 * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0006, t + d); n.connect(f); f.connect(g); g.connect(this.eng); n.start(t); n.stop(t + d + 0.02); n.onended = () => { try { n.disconnect(); f.disconnect(); g.disconnect(); } catch {} }; } catch {}
   }
 
   /** Kort mekaniskt växlingsklonk (dir: +1 uppväxling, -1 nedväxling). */
@@ -489,7 +516,7 @@ export class RallyAudioFX {
       g1.gain.setValueAtTime(0.001, t);
       g1.gain.linearRampToValueAtTime(0.20, t + 0.004);
       g1.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
-      o1.connect(g1); g1.connect(this.bus);
+      o1.connect(g1); g1.connect(this.sfx);
       o1.start(t); o1.stop(t + 0.068);
       o1.onended = () => { try { o1.disconnect(); g1.disconnect(); } catch {} };
 
@@ -498,7 +525,7 @@ export class RallyAudioFX {
       click.playbackRate.value = dir >= 0 ? 1.15 : 0.92;
       cBp.type = 'bandpass'; cBp.frequency.value = dir >= 0 ? 1480 : 1120; cBp.Q.value = 2.4;
       cG.gain.value = 0.22;
-      click.connect(cBp); cBp.connect(cG); cG.connect(this.bus);
+      click.connect(cBp); cBp.connect(cG); cG.connect(this.sfx);
       click.start(t);
       click.onended = () => { try { click.disconnect(); cBp.disconnect(); cG.disconnect(); } catch {} };
 
@@ -511,7 +538,7 @@ export class RallyAudioFX {
       g2.gain.setValueAtTime(0.001, t2);
       g2.gain.linearRampToValueAtTime(0.17, t2 + 0.005);
       g2.gain.exponentialRampToValueAtTime(0.0008, t2 + 0.072);
-      o2.connect(g2); g2.connect(this.bus);
+      o2.connect(g2); g2.connect(this.sfx);
       o2.start(t2); o2.stop(t2 + 0.08);
       o2.onended = () => { try { o2.disconnect(); g2.disconnect(); } catch {} };
     } catch {}
@@ -537,7 +564,7 @@ export class RallyAudioFX {
         sg.gain.setValueAtTime(0.001, at);
         sg.gain.linearRampToValueAtTime(Math.min(0.45, 0.24 * amp), at + 0.003);
         sg.gain.exponentialRampToValueAtTime(0.0008, at + (hi ? 0.055 : 0.082));
-        sub.connect(sg); sg.connect(this.bus);
+        sub.connect(sg); sg.connect(this.eng);
         sub.start(at); sub.stop(at + 0.09);
         sub.onended = () => { try { sub.disconnect(); sg.disconnect(); } catch {} };
 
@@ -551,7 +578,7 @@ export class RallyAudioFX {
         bp.Q.value = 1.05;
         const g = ac.createGain();
         g.gain.value = Math.min(0.65, 0.38 * amp);
-        src.connect(bp); bp.connect(g); g.connect(this.bus);
+        src.connect(bp); bp.connect(g); g.connect(this.eng);
         src.start(at);
         src.onended = () => { try { src.disconnect(); bp.disconnect(); g.disconnect(); } catch {} };
       } catch {}
@@ -582,7 +609,7 @@ export class RallyAudioFX {
       g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(0.32 * s, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 0.15);
-      o.connect(g); g.connect(this.bus);
+      o.connect(g); g.connect(this.sfx);
       o.start(t); o.stop(t + 0.16);
       o.onended = () => { try { o.disconnect(); g.disconnect(); } catch {} };
 
@@ -592,7 +619,7 @@ export class RallyAudioFX {
       lp.type = 'lowpass'; lp.frequency.value = 320 + s * 220;
       ng.gain.setValueAtTime(0.24 * s, t);
       ng.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      src.connect(lp); lp.connect(ng); ng.connect(this.bus);
+      src.connect(lp); lp.connect(ng); ng.connect(this.sfx);
       src.start(t); src.stop(t + 0.15);
       src.onended = () => { try { src.disconnect(); lp.disconnect(); ng.disconnect(); } catch {} };
 
@@ -607,7 +634,7 @@ export class RallyAudioFX {
    * Kollisionsbrak / plåtsmäll.
    * @param {number} [strength=0.5] - normaliserad smällstyrka 0..1 (t.ex. Math.min(1, hit / 12))
    */
-  impact(strength = 0.5) {
+  impact(strength = 0.5, v = strength * 12) {
     if (!this.ok || this.stopped) return;
     const ac = this.ac;
     if (ac.state !== 'running') return;
@@ -617,43 +644,43 @@ export class RallyAudioFX {
     this._lastImpactT = t;
     this._lastImpactS = s;
 
-    const amp = Math.min(1.25, s);
+    const amp = Math.min(1.25, s), pt = Math.pow(2, (Math.random() - 0.5) * 0.9), len = 0.8 + Math.random() * 0.5; // slumpad tonhöjd (± ett halvt steg i oktaven) och längd per träff
     try {
       // 1) Kaross-/chassismäll (djup kraftig stöt)
       const sub = ac.createOscillator(), sg = ac.createGain();
-      const subDur = 0.13 + 0.11 * amp;
+      const subDur = (0.13 + 0.11 * amp) * len;
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(125 + Math.random() * 25, t);
+      sub.frequency.setValueAtTime((112 + Math.random() * 40) * Math.sqrt(pt), t);
       sub.frequency.exponentialRampToValueAtTime(30, t + subDur);
       sg.gain.setValueAtTime(0.001, t);
       sg.gain.linearRampToValueAtTime(0.42 * amp, t + 0.004);
       sg.gain.exponentialRampToValueAtTime(0.0008, t + subDur + 0.02);
-      sub.connect(sg); sg.connect(this.bus);
+      sub.connect(sg); sg.connect(this.sfx);
       sub.start(t); sub.stop(t + subDur + 0.03);
       sub.onended = () => { try { sub.disconnect(); sg.disconnect(); } catch {} };
 
       // 2) Skrynklad plåt / brak (brett bandpass-brus med rå avklingning)
       const cr = ac.createBufferSource(), cBp = ac.createBiquadFilter(), cG = ac.createGain();
       cr.buffer = this._crashBuf;
-      cr.playbackRate.value = 0.85 + Math.random() * 0.32;
-      cBp.type = 'bandpass'; cBp.frequency.value = 340 + Math.random() * 440; cBp.Q.value = 0.85;
+      cr.playbackRate.value = (0.95 + Math.random() * 0.2) * pt;
+      cBp.type = 'bandpass'; cBp.frequency.value = (380 + Math.random() * 420) * pt * (1 + Math.min(1, v / 18) * 0.5); cBp.Q.value = 0.85;
       cG.gain.value = 0.52 * amp;
-      cr.connect(cBp); cBp.connect(cG); cG.connect(this.bus);
+      cr.connect(cBp); cBp.connect(cG); cG.connect(this.sfx);
       cr.start(t);
       cr.onended = () => { try { cr.disconnect(); cBp.disconnect(); cG.disconnect(); } catch {} };
 
       // 3) Metalliskt plåtklang (två korta dämpade deltoner = äkta folkrace-plåt)
-      const ringDur = 0.10 + 0.12 * amp;
+      const ringDur = (0.10 + 0.12 * amp) * len;
       for (let k = 0; k < 2; k++) {
         const ro = ac.createOscillator(), rg = ac.createGain();
-        const rf = (k === 0 ? 540 : 1090) + Math.random() * (k === 0 ? 320 : 560);
+        const rf = ((k === 0 ? 480 : 980) + Math.random() * (k === 0 ? 380 : 760)) * pt;
         ro.type = k === 0 ? 'triangle' : 'square';
         ro.frequency.setValueAtTime(rf, t);
         ro.frequency.exponentialRampToValueAtTime(rf * 0.88, t + ringDur);
         rg.gain.setValueAtTime(0.001, t);
         rg.gain.linearRampToValueAtTime((k === 0 ? 0.11 : 0.065) * amp, t + 0.003);
         rg.gain.exponentialRampToValueAtTime(0.0008, t + ringDur);
-        ro.connect(rg); rg.connect(this.bus);
+        ro.connect(rg); rg.connect(this.sfx);
         ro.start(t); ro.stop(t + ringDur + 0.015);
         ro.onended = () => { try { ro.disconnect(); rg.disconnect(); } catch {} };
       }
@@ -666,10 +693,12 @@ export class RallyAudioFX {
         deb.playbackRate.value = 1.65 + Math.random() * 0.4;
         dBp.type = 'bandpass'; dBp.frequency.value = 2600 + Math.random() * 1400; dBp.Q.value = 1.9;
         dG.gain.value = 0.18 * (amp - 0.35);
-        deb.connect(dBp); dBp.connect(dG); dG.connect(this.bus);
+        deb.connect(dBp); dBp.connect(dG); dG.connect(this.sfx);
         deb.start(t + dt2);
         deb.onended = () => { try { deb.disconnect(); dBp.disconnect(); dG.disconnect(); } catch {} };
       }
+      // 5) Glas och plast som kraschar vid riktigt hårda träffar
+      if (v > 8) for (let k = 0, n = 2 + (Math.random() * 4 | 0); k < n; k++) { const at = t + 0.03 + Math.random() * 0.28, o = ac.createOscillator(), g = ac.createGain(), f = 2600 + Math.random() * 4200, d = 0.03 + Math.random() * 0.07; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.035 * Math.min(1, v / 16), at + 0.002); g.gain.exponentialRampToValueAtTime(0.0004, at + d); o.connect(g); g.connect(this.sfx); o.start(at); o.stop(at + d + 0.01); o.onended = () => { try { o.disconnect(); g.disconnect(); } catch {} }; }
     } catch {}
   }
 
@@ -707,7 +736,7 @@ export class RallyAudioFX {
       try { s.disconnect(); } catch {}
     }
     this._sources.length = 0;
-    try { this.bus?.disconnect(); } catch {}
+    for (const b of [this.bus, this.sfx, this.eng]) try { b?.disconnect(); } catch {}
     this.ok = false;
   }
 }
