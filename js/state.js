@@ -1,7 +1,7 @@
 // Sparning i webbläsaren (localStorage). Allt är inkapslat i try/catch så spelet fungerar även utan lagring.
 import { defaultTune } from './engine.js';
-import { CARS, PAINTS } from './data.js';
-const KEY = 'rokkikraft-v2';
+import { CARS, PAINTS, UPG, BUILD } from './data.js';
+import { KEY, SIG, BAK, core, seal, sealed } from './lock.js';
 // 21.12.2026: alla bilar med 3D-modeller från Sketchfab togs bort; kvar finns bara Arvids egna (Tripo). Ägare får listpriset tillbaka.
 const REMOVED_21_12 = [
   ['mazda626', 850, 'Mazda 626 1989'],
@@ -62,7 +62,13 @@ function load() {
   try {
     const raw = localStorage.getItem(KEY) || localStorage.getItem('rokkikraft-v1');
     if (raw) {
-      const s = JSON.parse(raw), f = fresh();
+      let s = JSON.parse(raw); const f = fresh(), sig = localStorage.getItem(SIG);
+      if (sig || s.sealed) { // sparningen har sigill: stämmer det inte har någon ändrat den utanför spelet
+        if (sealed(s, sig)) localStorage.setItem(BAK, JSON.stringify({ raw: core(s), sig }));
+        else { let b = null; try { const B = JSON.parse(localStorage.getItem(BAK)); if (B && sealed(JSON.parse(B.raw), B.sig)) b = JSON.parse(B.raw); } catch (e) { }
+          const keep = { settings: s.settings, aids: s.aids, ghosts: s.ghosts }; s = b ? { ...b, ...keep } : { ...f, name: s.name || f.name, pid: s.pid, ...keep };
+          (s.notices ||= []).push(b ? 'Sparningen hade ändrats utanför spelet. Senaste giltiga sparning är återställd.' : 'Sparningen hade ändrats utanför spelet, så pengar och bilar har börjat om från början.'); } }
+      s.sealed = 1;
       if (s.cars) {
         for (const k of Object.keys(s.cars)) {
           if (s.cars[k].build && s.cars[k].build.switch && !s.cars[k].build.net) s.cars[k].build.net = 1;
@@ -98,9 +104,31 @@ function starters(st) {
   for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; }
   return st;
 }
-export const S = load();
-export function save() { if (window.__rkImported) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
-export function reset() { const f = fresh(); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, f); save(); }
+export const S = load(); S.sealed = 1;
+
+// ---------- låset: pengar, XP, bilar och delar kan bara öka genom spelets egna händelser ----------
+// S.money och S.xp går att läsa och minska som vanligt, men en ökning kräver en nyckel. Varje nyckel hämtas en gång när spelet
+// laddas; därefter delas inga fler ut, så att det inte går att skriva S.money = … eller S.xp = … i webbläsarens konsol.
+const kassa = { money: Number.isFinite(+S.money) ? +S.money : 0, xp: +S.xp || 0 }, taken = new Set(); let locked = false, spent = 0;
+for (const k of ['money', 'xp']) { delete S[k]; Object.defineProperty(S, k, { enumerable: true, configurable: false, get: () => kassa[k], set: v => { v = +v; if (!(v <= kassa[k]) || v < -1e7) return; if (k === 'money') spent += kassa.money - v; kassa[k] = v; } }); }
+export function nyckel(name, max, gap = 0, k = 'money') { const id = k + ':' + name; if (locked || taken.has(id)) return () => 0; taken.add(id); let last = -1e9;
+  return n => { n = Math.round(+n * 100) / 100; const now = performance.now(); if (!(n > 0) || now - last < gap) return 0; last = now; n = Math.min(n, max); kassa[k] += n; return n; }; }
+export const lockKeys = () => { locked = true; };
+// bilarna: godkända delar per bil. En ny bil eller en del som inte köpts (pengarna har inte minskat med priset) tas bort när spelet sparar
+const bilar = new Map(), snap = c => ({ upg: { ...(c.upg || {}) }, build: { ...(c.build || {}) }, perks: JSON.stringify(c.perks || {}) }), regCar = id => { if (S.cars[id]) bilar.set(id, snap(S.cars[id])); };
+for (const id of Object.keys(S.cars)) regCar(id);
+export function bilnyckel(name) { const id = 'bil:' + name; if (locked || taken.has(id)) return () => { }; taken.add(id); return regCar; }
+function checkCars() {
+  let left = spent + 0.5; spent = 0;
+  for (const [id, c] of Object.entries(S.cars || {})) { const o = bilar.get(id); if (!o) { delete S.cars[id]; if (S.active === id) S.active = Object.keys(S.cars)[0] || null; continue; }
+    for (const u of UPG) { if (u.id === 'awd') continue; const a = o.upg[u.id] || 0, b = c.upg?.[u.id] || 0; if (b <= a) continue; let cost = 0; for (let l = a; l < b; l++) cost += u.levels[l]?.price ?? 1e12; if (cost <= left) left -= cost; else if (a) c.upg[u.id] = a; else delete c.upg[u.id]; }
+    for (const b of BUILD) if (c.build?.[b.id] && !o.build[b.id]) { if ((b.price || 0) <= left) left -= b.price || 0; else delete c.build[b.id]; }
+    if (JSON.stringify(c.perks || {}) !== o.perks) { const p = JSON.parse(o.perks); if (Object.keys(p).length) c.perks = p; else delete c.perks; }
+    bilar.set(id, snap(c)); }
+  for (const id of bilar.keys()) if (!S.cars[id]) bilar.delete(id);
+}
+export function save() { if (window.__rkImported) return; try { checkCars(); localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(SIG, seal(core(S))); } catch (e) { } }
+export function reset() { const f = fresh(); for (const k of Object.keys(S)) if (k !== 'money' && k !== 'xp') delete S[k]; const { money, ...r } = f; Object.assign(S, r, { sealed: 1 }); kassa.money = money; kassa.xp = 0; for (const id of Object.keys(S.cars)) regCar(id); save(); }
 export const activeCar = () => S.cars[S.active];
 // Karosskador (skada % + bucklor) som följer bilen mellan loppen och syns i garaget och på huvudmenyn
 // tills spelaren riktar plåtarna i garaget (eller lagar bilen i depån under en tävlingsdag).

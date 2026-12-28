@@ -1,9 +1,10 @@
 // Prestationer: små mål som ger pengar och syns i en egen vy. Sparas i S.ach = { id: tidsstämpel }.
 // Vissa låses upp av händelser (achieve('id')), andra räknas fram ur sparad statistik (checkAch()).
 import { TRACKS, baseTrack } from '../data.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel } from '../state.js';
 import { LESSONS } from '../motorskola.js';
 import { U, eur, stats } from './core.js';
+const PAY = nyckel('prestation', 2000);
 
 const SK_GOAL = 5;
 const skOk = () => LESSONS.reduce((a, l) => a + (S.skola?.[l.id]?.ok || 0), 0);
@@ -35,7 +36,7 @@ export const hasAch = id => !!S.ach?.[id];
 // Lås upp en prestation (en gång): belöning + toast. Renderar inte själv.
 export function achieve(id) {
   const a = byId[id]; if (!a || hasAch(id)) return false;
-  (S.ach ||= {})[id] = Date.now(); S.money += a[4]; save();
+  (S.ach ||= {})[id] = Date.now(); PAY(a[4]); save();
   (U.achQ ||= []).push(`${a[1]} <b>${a[2]}</b> · +${eur(a[4])}`); return true;
 }
 // Gå igenom alla prestationer som har ett mätbart mål

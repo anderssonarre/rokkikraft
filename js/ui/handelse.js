@@ -1,7 +1,7 @@
 // Eventsidan: pågående event (bana, uppdrag, belöningar, topplista), eventkalendern och kortet på huvudmenyn.
 // Data och datum: js/events.js · tema: js/theme.js · 3D: js/event3d.js. Framsteg sparas i S.evt[key], lacker i S.evPaint, titlar i S.evTitles.
 import { TRACKS, PAINTS } from '../data.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel } from '../state.js';
 import { EventBoard } from '../net.js';
 import { EVENTS, PT, TIERS, addRace, byEv, dayPlan, finDay, freshProg, goalVal, iso, occAt, upcoming } from '../events.js';
 import { activeEvent, poster, setPeek, themeOn } from '../theme.js';
@@ -9,6 +9,7 @@ import { U, currentInsp, esc, eur, hex, toast, TOD_EV, WEATHER } from './core.js
 import { makeOpps, startRace } from './tavling.js';
 import { pid } from './top.js';
 import { render } from '../ui.js';
+const PAY = nyckel('event', 10000);
 
 const DAY = 864e5, MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const tName = id => (TRACKS.find(t => t.id === id)?.name || id).split(/\s[–-]\s/)[0], lbl = (L, id) => (L.find(x => x[0] === id) || L[0])[1];
@@ -67,7 +68,7 @@ export function evAfter() { for (const e of document.querySelectorAll('[data-w]'
 
 function done(o, r, solo, day) {
   if (r) { const P = prog(o), res = { items: r.ev?.items || 0, gold: r.ev?.gold || 0, pos: r.pos, finished: !!(r.finished && !r.flag), solo, dmg: r.dmg || 0 }, out = addRace(o, P, res, day);
-    for (const i of out.tiers) { const [, k, m] = TIERS[i]; if (o.test) continue; if (m) S.money += m; if (k === 'paint') (S.evPaint ||= {})[o.ev.paint] = 1; if (k === 'title') (S.evTitles ||= []).push({ id: o.ev.id, key: o.key, t: Date.now() }); }
+    for (const i of out.tiers) { const [, k, m] = TIERS[i]; if (o.test) continue; if (m) PAY(m); if (k === 'paint') (S.evPaint ||= {})[o.ev.paint] = 1; if (k === 'title') (S.evTitles ||= []).push({ id: o.ev.id, key: o.key, t: Date.now() }); }
     U.evRes = { key: o.key, r: res, out }; save(); publish(o); toast(out.tiers.length ? `🎁 Ny belöning i ${o.ev.name}!` : `${o.ev.ico} +${out.pts} eventpoäng`); }
   U.view = 'handelse'; window.scrollTo(0, 0); render();
 }

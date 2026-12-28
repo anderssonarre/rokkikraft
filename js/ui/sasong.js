@@ -4,7 +4,7 @@
 // Säsongen börjar måndag 00:00 och slutar söndag 23:59 (finsk tid). När den är slut betalas prispengarna ut
 // (Super: 10 000 / 5 000 / 1 000 €, övriga klasser 10 % av det) och topp 10 får en pokal.
 import { TRACKS, SURF, CLASSES, CAREER } from '../data.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel } from '../state.js';
 import { SeasonBoard, SessionBoard, trophyPlaces } from '../net.js';
 import { U, esc, eur, toast, currentInsp, topLevel, WEATHER, tabBar, carNick, clsBlock } from './core.js';
 import { carById } from '../engine.js';
@@ -13,6 +13,7 @@ import { pid } from './top.js';
 import { render } from '../ui.js';
 
 import { DAYS, PRIZES, prizeFor, seasonNow, seasonYear, seasonCal, roundName, roundOpen, roundClosed, fmtLeft, SESS, clsRounds, sesKey, dayDate } from '../season.js';
+const PAY = nyckel('säsong', 20000, 3000);
 export { PRIZES, prizeFor, seasonNow, seasonYear, seasonCal, roundName };
 const short = id => (TRACKS.find(t => t.id === id)?.name || id).split(/\s[–-]\s/)[0];
 
@@ -92,7 +93,7 @@ export function payout(s, standings) {
     const prize = prizeFor(cls, pos); money += prize;
     if (pos <= 10) (S.trophies ||= []).push({ kind: 'season', season: s.id, year, cls, pos, of: L.length, pts: s.pts[cls], prize, t: Date.now() });
     msg.push(`${CLASSES[cls] || cls}: plats ${pos} av ${L.length}${prize ? `, ${eur(prize)}` : ''}${pos <= 10 ? ' 🏆' : ''}`); }
-  S.money += money; S.seasonLast = { id: s.id, year, msg, money }; save();
+  PAY(money); S.seasonLast = { id: s.id, year, msg, money }; save();
   toast(`🏁 Säsongen ${year} är slut! ${msg.length ? msg.join(' · ') : 'Ingen placering med poäng.'}`);
   return { money, msg };
 }

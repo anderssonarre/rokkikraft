@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { TYRES, TRACKS, SURF, baseTrack, iceTrack } from '../data.js';
 import { curve, carById, fuelById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
-import { S, save, activeCar } from '../state.js';
+import { S, save, activeCar, nyckel } from '../state.js';
 import { getTrack } from '../track.js';
 import { Room, Presence, makeCode, cleanCode, clean } from '../net.js';
 import { newChamp, simHeat, setResult, advance, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, A_TABLE, NORMAL_PRIZE } from '../champ.js';
@@ -13,6 +13,7 @@ import { pid } from './top.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
 import { trackMapCanvas, trackMapLegend } from './trackmap.js';
+const PAY = nyckel('online', 1000, 5000);
 
 // ---------- online (rumskod) ----------
 // Värden äger rummet: tävlingsinställningar, AI-förare och mästerskapet. Heat med människor körs live (alla heat i en
@@ -205,7 +206,7 @@ export function online() {
   const cfg = room.cfg, H = room.isHost, cs = room.champ, trk = TRACKS.find(t => t.id === cfg.track) || TRACKS[0];
   // Prispengar online: när heatet/mästerskapet är klart får varje riktig spelare sitt pris (vinnaren mest) – en gång per tävling
   if (cs?.done && cs.overall) { const key = room.code + ':' + cs.overall.map(r => r.id + r.pos).join(','), me = cs.overall.find(r => r.id === room.id); S.onlinePaid = S.onlinePaid || [];
-    if (me && !S.onlinePaid.includes(key)) { S.onlinePaid.push(key); if (S.onlinePaid.length > 40) S.onlinePaid.shift(); if (me.prize > 0) { me.prize = withBonus(me.prize); S.money += me.prize; U.toast = `🏆 ${me.pos === 1 ? 'Du vann' : 'Plats ' + me.pos} – ${eur(me.prize)} insatt!`; } save(); } }
+    if (me && !S.onlinePaid.includes(key)) { S.onlinePaid.push(key); if (S.onlinePaid.length > 40) S.onlinePaid.shift(); if (me.prize > 0) { me.prize = withBonus(Math.min(+me.prize || 0, A_TABLE[0][0])); PAY(me.prize); /* värdens siffra: aldrig mer än A-finalens pris */ U.toast = `🏆 ${me.pos === 1 ? 'Du vann' : 'Plats ' + me.pos} – ${eur(me.prize)} insatt!`; } save(); } }
   seasonTick(room);
   const running = cs && !cs.all && !cs.done;
   let h = `<section class="panel">${head}

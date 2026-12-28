@@ -3,7 +3,7 @@
 // Resultaten delas på en egen topplista per dag (DayBoard i net.js).
 import { TRACKS, SURF } from '../data.js';
 import { SPEC_CARS, fmt } from '../engine.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel } from '../state.js';
 import { fmtTime } from '../race.js';
 import { DayBoard } from '../net.js';
 import { hash, mulberry } from '../gl.js';
@@ -12,6 +12,7 @@ import { startRace } from './tavling.js';
 import { pid, minLap } from './top.js';
 import { render } from '../ui.js';
 import { achieve } from './prestationer.js';
+const PAY = nyckel('dag', 1000);
 
 export const DAY_PRIZE = 150, DAY_LAPS = 2;
 export const today = () => { try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Helsinki' }); } catch (e) { return new Date().toISOString().slice(0, 10); } };
@@ -59,7 +60,7 @@ export function dayDone(r) {
   let msg = fin ? `I mål på ${fmtTime(t)}` : 'Inte i mål – försök igen!';
   if (fin) {
     const better = !me.best || t < me.best; if (better) { me.best = t; msg += me.tries > 1 ? ' – nytt personbästa i dag! 🎉' : ''; }
-    if (!me.paid) { me.paid = 1; S.money += DAY_PRIZE; msg += ` · +${eur(DAY_PRIZE)}`; }
+    if (!me.paid) { me.paid = 1; PAY(DAY_PRIZE); msg += ` · +${eur(DAY_PRIZE)}`; }
     S.dayCount = (S.dayCount || 0) + (me.tries === 1 || !me.counted ? 1 : 0); me.counted = 1;
     if (better) board()?.publish({ id: pid(), name: myName(), time: Math.round(t * 1000) / 1000, best: isFinite(r.bestLap) ? Math.round(r.bestLap * 1000) / 1000 : 0, tries: me.tries, car: 'Spec ' + dayCfg().cm });
     achieve('day1'); if ((S.dayCount || 0) >= 5) achieve('day5');

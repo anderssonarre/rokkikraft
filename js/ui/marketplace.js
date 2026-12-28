@@ -3,13 +3,14 @@
 // Nätet: MarketBoard i js/net.js. Kontrollen av bilar från nätet: js/market.js.
 import { CLASSES } from '../data.js';
 import { buildSpec, curve, carById, fmt } from '../engine.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel, bilnyckel } from '../state.js';
 import { MarketBoard } from '../net.js';
 import { adCar, sanitizeCar, doneList, isModel } from '../market.js';
 import { U, dd, ddPanel, esc, eur, hex, paintOf, toast, netName } from './core.js';
 import { pid } from './top.js';
 import { partsTable } from './garage.js';
 import { render } from '../ui.js';
+const PAY = nyckel('marknad', 1000000), BIL = bilnyckel('marknad');
 
 const MKS = { board: null, pending: null, confirm: null, draft: { car: '', price: '', text: '' }, view: new Map() };
 const mk = () => (S.mk ||= { ads: {}, sold: [], bought: [] });
@@ -48,7 +49,7 @@ function mkSync() {
 function sold(id, a, w) {
   const M = mk(), cs = S.cars[a.model], name = carName(a.model, cs);
   if (cs && cs.mkAd === id) { delete S.cars[a.model]; if (S.active === a.model) S.active = Object.keys(S.cars).find(k => !S.cars[k].mkAd) || Object.keys(S.cars)[0] || null; }
-  S.money += a.price; delete M.ads[id];
+  PAY(a.price); delete M.ads[id];
   M.sold = [{ model: a.model, name: cs?.nick || carById(a.model).name, price: a.price, buyer: w.bname, t: Date.now() }, ...(M.sold || [])].slice(0, 10);
   save(); MKS.board?.clear(id);
   toast(`💶 ${name} är såld till ${esc(w.bname)} för ${eur(a.price)} – pengarna har kommit in.`);
@@ -127,7 +128,7 @@ function resolve(p) {
   if (!w || w.buyer !== me) { toast('Någon annan hann köpa bilen före dig.'); render(); return; }
   if (gone != null && gone <= w.bt) { B.clear(p.ad.id); toast('Säljaren tog bort annonsen innan ditt köp hann fram.'); render(); return; }
   if (S.cars[p.ad.model] || S.money < p.ad.price) { toast('Köpet gick inte igenom.'); render(); return; } // kan inte hända (kontrollerat innan), men aldrig minus
-  S.money -= p.ad.price; S.cars[p.ad.model] = p.car; S.active = p.ad.model; U.preview = null;
+  S.money -= p.ad.price; S.cars[p.ad.model] = p.car; BIL(p.ad.model); S.active = p.ad.model; U.preview = null;
   const M = mk(); M.bought = [{ model: p.ad.model, name: p.car.nick || carById(p.ad.model).name, price: p.ad.price, seller: p.ad.sname, t: Date.now() }, ...(M.bought || [])].slice(0, 10);
   save(); toast(`🔑 Du köpte ${carName(p.ad.model, p.car)} av ${esc(p.ad.sname)} för ${eur(p.ad.price)}. Den står i garaget som vald bil.`); render();
 }

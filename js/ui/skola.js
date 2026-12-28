@@ -1,10 +1,11 @@
 // Motorskola (motorteknik med formelpappret) och räknebänken.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { engineAt, fmt } from '../engine.js';
-import { S, save } from '../state.js';
+import { S, save, nyckel } from '../state.js';
 import { newTask, checkTask } from '../dyno.js';
 import { LESSONS, lessonTask, ownTask, checkAnswers } from '../motorskola.js';
 import { U, esc, eur, spec, tabBar } from './core.js';
+const PAY = nyckel('skola', 5000), XP = nyckel('skola', 8, 0, 'xp');
 
 // ---------- räknebänken ----------
 // ---------- Motorskola: övning 1–4 i motorteknik ----------
@@ -112,10 +113,10 @@ export const ACT_SKOLA = {
   'sk-new'() { U.skTask = lessonTask(U.lesson); U.skMsg = ''; },
   'sk-own'() { U.skTask = myEngineTask(U.lesson); U.skMsg = ''; },
   'sk-check'() { const t = U.skTask; if (!t || t.done) return; t.vals = t.asks.map((_, i) => document.getElementById('ska' + i)?.value || ''); const ok = checkAnswers(t), K = (S.skola ||= {}), r = (K[U.lesson] ||= { ok: 0 });
-    if (ok) { r.ok++; let pay = 40; S.xp = (S.xp || 0) + 8; if (r.ok === SK_GOAL && !r.bonus) { r.bonus = 1; pay += 250; } S.money += pay; U.skMsg = `✓ Rätt! +${eur(pay)} och 8 XP${r.ok === SK_GOAL ? ' · Övningen klar – bonus!' : ''}`; }
+    if (ok) { r.ok++; let pay = 40; XP(8); if (r.ok === SK_GOAL && !r.bonus) { r.bonus = 1; pay += 250; } PAY(pay); U.skMsg = `✓ Rätt! +${eur(pay)} och 8 XP${r.ok === SK_GOAL ? ' · Övningen klar – bonus!' : ''}`; }
     else U.skMsg = 'Inte helt rätt – se rätt svar under fälten och lösningen nedan.'; save(); },
   'sk-exam'() { const tasks = []; const ids = LESSONS.map(l => l.id).sort(() => Math.random() - 0.5); [1, 2, 3, 4].forEach(i => ids.splice(ids.indexOf(i), 1)); const pool = [1, 2, 3, 4, ...ids.slice(0, 2)]; for (const id of pool) tasks.push(lessonTask(id)); U.exam = { tasks: tasks.sort(() => Math.random() - 0.5), i: 0, score: 0, t0: Date.now() }; window.scrollTo(0, 0); },
-  'sk-xcheck'() { const E = U.exam, t = E.tasks[E.i]; t.vals = t.asks.map((_, i) => document.getElementById('ska' + i)?.value || ''); if (checkAnswers(t)) { E.score++; S.money += 25; save(); } },
+  'sk-xcheck'() { const E = U.exam, t = E.tasks[E.i]; t.vals = t.asks.map((_, i) => document.getElementById('ska' + i)?.value || ''); if (checkAnswers(t)) { E.score++; PAY(25); save(); } },
   'sk-xnext'() { U.exam.i++; },
   'sk-side'(a) { keepVals(); U.side = !U.side; if (U.side && +a) U.fPage = +a; },
   'sk-sheet'(a) { keepVals(); if (U.view === 'skola' && (U.lesson || U.exam) && +a) { U.side = true; U.fPage = +a; return; } U.fPage = +a; U.fFrom = U.view === 'formel' ? U.fFrom : U.view; U.view = 'formel'; window.scrollTo(0, 0); },
@@ -123,6 +124,6 @@ export const ACT_SKOLA = {
   print() { window.print(); return false; },
   'dyno-check'() {
     const t = U.task; t.vals = [...document.querySelectorAll('[data-ans]')].map(i => i.value); const r = checkTask(t);
-    if (r.all) { const n = S.dyno[U.taskDiff - 1], pay = n < 6 ? t.reward : Math.round(t.reward * 0.25); S.money += pay; S.dyno[U.taskDiff - 1]++; save(); U.taskMsg = `✓ Rätt! +${eur(pay)}`; } else U.taskMsg = 'Inte helt rätt – rätta svaren visas vid fälten. Ta en ny uppgift.';
+    if (r.all) { const n = S.dyno[U.taskDiff - 1], pay = n < 6 ? t.reward : Math.round(t.reward * 0.25); PAY(pay); S.dyno[U.taskDiff - 1]++; save(); U.taskMsg = `✓ Rätt! +${eur(pay)}`; } else U.taskMsg = 'Inte helt rätt – rätta svaren visas vid fälten. Ta en ny uppgift.';
   },
 };

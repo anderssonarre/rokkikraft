@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS, iceTrack, baseTrack } from '../data.js';
 import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar, checkInspection } from '../engine.js';
-import { S, save, activeCar, bodyOf, setBody, scaleBody } from '../state.js';
+import { S, save, activeCar, bodyOf, setBody, scaleBody, nyckel } from '../state.js';
 import { getTrack } from '../track.js';
 import { Race, fmtTime } from '../race.js';
 import { newChamp, simHeat, setResult, advance, roundDone, myHeat, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, FIN, A_TABLE, NORMAL_PRIZE } from '../champ.js';
@@ -17,6 +17,7 @@ import { after, render } from '../ui.js';
 import { lockCheat } from '../gate.js';
 import { loadEvent } from '../theme.js';
 import { achieve, achRace } from './prestationer.js';
+const PAY = nyckel('lopp', 5000, 5000), PAY_PROTEST = nyckel('protest', 50), PAY_LOTT = nyckel('lott', 850), XP = nyckel('lopp', 1000, 500, 'xp');
 
 // ---------- tävlingsdag ----------
 export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug: 2, avgas: 1, kam: 1, dack: 2, vikt: 2, vaxel: 1 }, { insug: 2, avgas: 2, kam: 2, dack: 2, vikt: 3, vaxel: 1, fjad: 2 }];
@@ -227,7 +228,7 @@ export function evEnd() {
   if (ev.cleanDay && S.warnings > 0) { S.warnings = 0; toast('✓ Ren tävling körd – varningslistan är nollställd!'); }
   const sf = ev.rules.saleFrom; if (fin && sf && sf !== 'semi' && FIN.indexOf(fin.letter) <= FIN.indexOf(sf)) ev.saleEligible = true;
   ev.over = { pos: me.pos, prize: me.prize, pts: me.pts, final: fin ? fin.letter : 'out' }; if (me.pos === 1) achieve('champ');
-  me.prize = withBonus(me.prize); S.money += me.prize;
+  me.prize = withBonus(me.prize); PAY(me.prize);
   ev.spTxt = sponsorEval(ev, me); if (ev.spTxt) U.toast = ev.spTxt;
   if (ev.season) for (const f of EV_HOOKS.end) f(ev, me); // säsongens deltävling: poängen går till säsongen, inte karriären
   else { const old = S.career.res[ev.e.id]; if (!old || me.pts > old.pts) S.career.res[ev.e.id] = { final: ev.over.final, pos: me.pos, pts: me.pts }; }
@@ -308,7 +309,7 @@ export const withBonus = prize => Math.round(prize * (1 + xpBonus() / 100));
 export function giveXp(res) {
   if (!res) return; const fin = !!res.finished, pos = res.order?.length < 2 ? 0 : res.pos || 0; // ensam på banan ger ingen placering
   let xp = 10 + (fin ? 10 : 0) + (pos ? Math.max(0, 7 - pos) * 5 : 0) + (fin && pos === 1 ? 15 : 0) + (fin && !res.flag ? 5 : 0);
-  const before = xpLevel(); S.xp = (S.xp || 0) + xp; const after = xpLevel();
+  const before = xpLevel(); XP(xp); const after = xpLevel();
   U.toast = after > before ? `⭐ NIVÅ ${after}! ${XP_UNLOCKS[after] ? 'Upplåst: ' + XP_UNLOCKS[after].text : ''}` : `+${xp} XP`;
 }
 export function xpPanel() {
@@ -364,7 +365,7 @@ export function startRace(o) {
 export function quickDone(r, time) {
   if (time && r?.ghost && U.lastGhostKey) { const G = S.ghosts ||= {}, old = G[U.lastGhostKey]; if (!old || r.ghost.t < old.t) { G[U.lastGhostKey] = { t: r.ghost.t, f: r.ghost.f }; save(); } }
   if (isFinite(r.bestLap)) record(U.quick.track, r.bestLap);
-  const prize = time || r.flag ? 0 : withBonus(NORMAL_PRIZE[r.pos - 1] || 0); if (prize && r.finished) S.money += prize; save();
+  const prize = time || r.flag ? 0 : withBonus(NORMAL_PRIZE[r.pos - 1] || 0); if (prize && r.finished) PAY(prize); save();
   U.result = { r, time, prize: r.finished ? prize : 0, title: time ? 'Tidskörning' : 'Träningsheat' }; U.view = 'result'; render();
 }
 // 🎬 Repris av senaste heatet: samma bana, bilar och väder – bilarna följer inspelningen
@@ -430,7 +431,7 @@ export const ACT_TAVLING = {
     S.money -= 50; ev.protestable = false;
     // Domarjuryn + kilpailunjohtaja prövar protesten (med kuljettajan edustaja närvarande)
     if (Math.random() < 0.45) {
-      S.money += 50;
+      PAY_PROTEST(50);
       const pos = protestUpheld(ev);
       toast(`✓ Protesten godkändes av domarjuryn! Straffet är struket helt – du placeras som om du aldrig fått det (${pos}:a). 50 € återbetalas.`);
     } else {
@@ -451,7 +452,7 @@ export const ACT_TAVLING = {
     } else if (ev.arvat > 0 && Math.random() < Math.min(0.85, 0.38 * ev.arvat)) {
       ev.saleMsg = `🔨 <b>Autojen myyntitilaisuus</b>: Din egen lott (arpa) drogs först! Du använde lotten till att <b>skydda din egen bil (suojata oman auton)</b> mot ${buyers} spekulanter!`;
     } else {
-      S.money += 850;
+      PAY_LOTT(850);
       // Bilen är såld och lämnar garaget – man måste köpa en ny (eller välja en annan man redan äger)
       const soldName = carById(S.active).name; delete S.cars[S.active]; S.active = Object.keys(S.cars)[0] || null;
       ev.saleMsg = `🔨 <b>Autojen myyntitilaisuus</b>: En annan förare vann lottningen och köpte din <b>${soldName}</b> för <b>850 € kontant</b>! Bilen är borta ur garaget – ${S.active ? `du kör vidare med din <b>${carById(S.active).name}</b>` : 'köp en ny bil för att kunna tävla igen'}.`;

@@ -2,7 +2,7 @@
 // Styrning: render(), knapparnas åtgärder (ACT) och reglage (INP). Vyerna ligger i js/ui/*.js.
 import { TYRES, CAREER } from './data.js';
 import { formatCarNum } from './engine.js';
-import { S, save, activeCar, bodyOf } from './state.js';
+import { S, save, activeCar, bodyOf, lockKeys } from './state.js';
 import { cleanCode, clean } from './net.js';
 import { Showroom } from './view3.js';
 import { MUSIC, SONGS } from './music.js';
@@ -90,6 +90,7 @@ export const INP = {
   age(v) { const n = Math.round(+v); S.settings.age = String(v).trim() === '' || !Number.isFinite(n) ? null : Math.max(15, Math.min(99, n)); fixDrvCls(); save(); },
 };
 export function initUI() {
+  lockKeys(); // alla moduler har hämtat sina nycklar: från och med nu går det inte att få en ny (state.js)
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
   initPadNav(); // handkontroll i menyerna (styrkors/spak + ✕/○)

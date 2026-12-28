@@ -1,5 +1,6 @@
 // Flytta sparningen mellan webbläsare/adresser: hela sparningen (localStorage-nycklarna rokkikraft-* och rk_*) som en textkod.
-// Används av Inställningar → Sparning och av den fristående sidan flytta.html. Inga andra beroenden.
+// Används av Inställningar → Sparning och av den fristående sidan flytta.html. Beror bara på lock.js (sigillet).
+import { KEY, SIG, BAK, sealed } from './lock.js';
 const PREFIX = 'RK1:';
 const ours = k => /^(rokkikraft|rk_)/.test(k);
 
@@ -21,8 +22,10 @@ export function importCode(code) {
   catch (e) { throw new Error('Koden är trasig eller ofullständig – kopiera hela koden igen.'); }
   const keys = Object.keys(data || {}).filter(ours);
   if (!keys.some(k => k.startsWith('rokkikraft-'))) throw new Error('Koden innehåller ingen sparning.');
-  JSON.parse(data[keys.find(k => k.startsWith('rokkikraft-'))]); // kontroll: själva sparningen måste vara giltig JSON
-  for (const k of keys) localStorage.setItem(k, data[k]);
+  const s = JSON.parse(data[KEY] || data['rokkikraft-v1'] || 'null'); if (!s) throw new Error('Koden innehåller ingen sparning.'); // själva sparningen måste vara giltig JSON
+  if ((data[SIG] || s.sealed) && !sealed(s, data[SIG])) throw new Error('Den här sparkoden har ändrats och kan inte användas.');
+  delete data[BAK]; localStorage.removeItem(SIG); localStorage.removeItem(BAK);
+  for (const k of keys) if (data[k] != null) localStorage.setItem(k, data[k]);
   return keys.length;
 }
 

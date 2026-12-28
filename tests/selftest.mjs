@@ -267,6 +267,19 @@ console.log('Utkörning, drivlina, straff och sladd');
   for (let y = 2026; y < 2046; y++) { const seen = new Set(); for (let t = U(y, 1, 1); t <= U(y, 12, 31); t += 864e5) { const o = E.occAt(t); if (o) { seen.add(o.ev.id); const p = E.dayPlan(o, t); if (!ids.has(p.track)) bad('event: dagsplan ' + o.key); } } chk(seen.size === E.EVENTS.length, 'alla event får plats ' + y); }
   const o = E.occAt(U(2027, 12, 20)), P = E.freshProg(); let r = E.addRace(o, P, { items: 10, gold: 1, pos: 1, finished: true, dmg: 0 }, U(2027, 12, 20)); chk(r.pts === 320 && P.tiers === 1 && P.wins === 1, 'dagens första lopp ger dubbelt'); r = E.addRace(o, P, { items: 10, pos: 2, finished: true }, U(2027, 12, 20)); chk(r.pts === 95, 'andra loppet ger enkelt');
   console.log('  ✓ event (' + E.EVENTS.length + ' st, datum 2026–2045)'); }
+// Sigillet och låset (js/lock.js, js/state.js)
+{ const L = await import('../js/lock.js'), st = await import('../js/state.js'), D = await import('../js/data.js');
+  L.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' && L.sha256('å'.repeat(200)).length === 64 ? good() : bad('sha256 räknar fel');
+  const s = JSON.parse(JSON.stringify(st.S)), sig = L.seal(L.core(s)); L.sealed(s, sig) ? good() : bad('äkta sparning underkänns'); s.settings = { vol: 1 }; L.sealed(s, sig) ? good() : bad('inställningar ska inte bryta sigillet');
+  s.money += 1; !L.sealed(s, sig) ? good() : bad('ändrade pengar upptäcks inte');
+  const m0 = st.S.money; st.S.money = 1e9; st.S.money === m0 ? good() : bad('S.money går att höja utifrån'); st.S.money += 5; st.S.money === m0 ? good() : bad('S.money += går'); st.S.money -= 10; st.S.money === m0 - 10 ? good() : bad('köp drar inte pengar');
+  const k = st.nyckel('test', 100); k(500) === 100 && st.S.money === m0 + 90 ? good() : bad('taket på utbetalningar fungerar inte'); st.nyckel('test', 100)(50) === 0 ? good() : bad('samma nyckel delas ut två gånger');
+  st.S.xp = 99999; st.S.xp === 0 ? good() : bad('XP går att höja utifrån');
+  const id = D.CARS.find(c => !st.S.cars[c.id]).id, act = st.S.active, car = st.S.cars[act], u = D.UPG.find(x => x.id !== 'awd' && x.levels[0].price > 0); st.S.cars[id] = { build: {}, upg: {}, tune: {} }; car.upg[u.id] = 1; car.perks = { hp3000: 1 }; st.save();
+  !st.S.cars[id] ? good() : bad('en bil går att lägga till utan köp'); !car.upg[u.id] && !car.perks ? good() : bad('delar går att lägga till utan köp');
+  st.S.money -= u.levels[0].price; car.upg[u.id] = 1; st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner'); st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner vid nästa sparning');
+  for (const x of D.UPG) for (const l of x.levels) if (!Number.isFinite(l.price)) bad('pris saknas på ' + x.id);
+  st.lockKeys(); st.nyckel('ny', 1e6)(1000) === 0 ? good() : bad('nycklar delas ut efter start'); console.log('  ✓ sigill och lås på pengar, XP, bilar och delar'); }
 // Menyknapparna: varje åtgärd får bara finnas i en modul (ui.js slår ihop alla – en dubblett skriver tyst över den andra), och varje knapp ska ha en åtgärd
 { const fs = await import('fs'), dir = new URL('../js/ui/', import.meta.url), own = {}, used = new Set();
   for (const f of [...fs.readdirSync(dir).map(x => 'ui/' + x), 'ui.js', 'net.js', 'race.js', 'loading.js']) { const s = fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'); for (const m of s.matchAll(/data-act="([\w-]+)"/g)) used.add(m[1]);
