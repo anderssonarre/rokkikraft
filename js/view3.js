@@ -500,16 +500,43 @@ export class View3 {
   { vec2 guv = (vGPos - uGRect.xy) * uGRect.zw; float gwm = vGW * uGMix * smoothstep(0.0, 0.07, min(min(guv.x, 1.0 - guv.x), min(guv.y, 1.0 - guv.y))); // mjuk övergång vid fotots kanter
     if (gwm > 0.002) { vec3 gc = pow(texture2D(uGround, guv).rgb, vec3(2.2));
     float det = clamp(dot(sampledDiffuseColor.rgb, vec3(0.3333)) / 0.3, 0.7, 1.3); diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, det, 0.4) * 1.12, gwm); } }`); }; }
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); }
+    const m = new THREE.Mesh(g, mat); m.userData.yta = 'mark'; m.receiveShadow = true; this.scene.add(m); }
 
   // remsa längs banan mellan två sidoavstånd (funktioner av index)
   // fr: annan mittlinje (lisälenkkin: { X, Z, NX, NZ, Y, w }); standard är huvudspåret
   jframe() { const J = this.trk.joker; return { X: J.JX, Z: J.JZ, NX: J.JNX, NZ: J.JNZ, Y: J.JY, w: k => Math.min(J.JM - 1, Math.max(0, Math.round(k))) }; }
-  strip(i0, i1, la, lb, colf, dy, vScale = 0.12, fr = null) { const THREE = T(), trk = fr || this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6);
+  // ligger punkten på huvudspåret (med vägren)? / på någon annan väg än huvudspåret (lisälenkkin, startfållan)?
+  onMain(x, z, pad = 1.2) { const t = this.trk, l = t.locateFull(x, z); return Math.abs(l.lat) < t.hwAt(l.i) + pad; }
+  // lisälenkkins kant följer huvudspårets höjd där den går in i det (inget trappsteg i mynningen)
+  jokerY(x, z, y) { const t = this.trk, l = t.locateFull(x, z), u = Math.min(1, Math.max(0, (Math.abs(l.lat) - t.hwAt(l.i)) / 4)); return y + (t.yAt(l.i + l.f + t.n) + 0.012 - y) * (1 - u * u * (3 - 2 * u)); }
+  onOther(i, lat, m = 0.15) { const t = this.trk, k = t.w(i), o = this._od ||= {}; t.heightAt(t.X[k] + t.NX[k] * lat, t.Z[k] + t.NZ[k] * lat, o); return o.d < -m; }
+  strip(i0, i1, la, lb, colf, dy, vScale = 0.12, fr = null, hole = null, yf = null) { const THREE = T(), trk = fr || this.trk, n = trk.n, cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6);
     for (let s = 0; s < cnt; s++) { const i = trk.w(i0 + s), a = la(i0 + s), b = lb(i0 + s), y = trk.Y[i] + dy, c = colf(i0 + s);
-      pos.set([trk.X[i] + trk.NX[i] * a, y, trk.Z[i] + trk.NZ[i] * a, trk.X[i] + trk.NX[i] * b, y, trk.Z[i] + trk.NZ[i] * b], s * 6); col.set([c[0], c[1], c[2], c[0], c[1], c[2]], s * 6); uv.set([a * 0.12, s * vScale, b * 0.12, s * vScale], s * 4); nor.set([0, 1, 0, 0, 1, 0], s * 6); }
-    const flip = la(i0) > lb(i0), idx = []; for (let s = 0; s < cnt - 1; s++) { const a = s * 2; if (flip) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // alltid uppåtvänd (annars blir vänster vägkant svart)
+      const xa = trk.X[i] + trk.NX[i] * a, za = trk.Z[i] + trk.NZ[i] * a, xb = trk.X[i] + trk.NX[i] * b, zb = trk.Z[i] + trk.NZ[i] * b; pos.set([xa, yf ? yf(xa, za, y) : y, za, xb, yf ? yf(xb, zb, y) : y, zb], s * 6); col.set([c[0], c[1], c[2], c[0], c[1], c[2]], s * 6); uv.set([a * 0.12, s * vScale, b * 0.12, s * vScale], s * 4); nor.set([0, 1, 0, 0, 1, 0], s * 6); }
+    const flip = la(i0) > lb(i0), idx = []; for (let s = 0; s < cnt - 1; s++) { const a = s * 2; if (hole && hole(i0 + s) && hole(i0 + s + 1)) continue; if (flip) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // alltid uppåtvänd (annars blir vänster vägkant svart)
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); return g; }
+
+  // jordkant från en vägkant ner (eller upp) till det ritade marknätet, så att ingen väg har luft under kanten.
+  // E = kantpunkter { x, y, z, ox, oz } (ox/oz = riktning ut från vägen). Bredden följer höjdskillnaden: litet glapp = smal kant.
+  apron(E, closed = false) { const THREE = T(), n = E.length; if (n < 2) return; this.curtain(E, closed);
+    const wd = E.map(e => { const dy = e.y - Math.min(this.meshH(e.x + e.ox * 0.5, e.z + e.oz * 0.5), this.meshH(e.x + e.ox * 1.6, e.z + e.oz * 1.6)); return Math.min(3.2, Math.max(0.55, Math.abs(dy) * 1.5)); });
+    const cnt = closed ? n + 1 : n, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [], c = this.winter ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29]; let u = 0;
+    for (let s = 0; s < cnt; s++) { const k = s % n, e = E[k], p = E[closed ? (k + n - 1) % n : Math.max(0, k - 1)], q = E[closed ? (k + 1) % n : Math.min(n - 1, k + 1)], b = (wd[E.indexOf(p)] + 2 * wd[k] + wd[E.indexOf(q)]) / 4;
+      const xb = e.x + e.ox * b, zb = e.z + e.oz * b, yb = Math.min(this.meshH(xb, zb), e.y + 1) - 0.05; if (s) u += Math.hypot(e.x - p.x, e.z - p.z);
+      pos.set([e.x - e.ox * 0.05, e.y - 0.012, e.z - e.oz * 0.05, xb, yb, zb], s * 6); col.set([...c, ...c.map(v => v * 0.92)], s * 6); uv.set([0, u * 0.12, b * 0.12, u * 0.12], s * 4);
+      if (s < cnt - 1 && !e.hole && !E[(s + 1) % n].hole) { const r = s * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, this.bankMat); m.userData.yta = 'bank'; m.receiveShadow = true; this.scene.add(m); }
+  // lodrät jordkant rakt ner från vägkanten till marken: syns bara i de små springor där ingen bank får plats (mynningar och skarvar)
+  curtain(E, closed = false) { const THREE = T(), n = E.length, cnt = closed ? n + 1 : n, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), nor = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [], c = this.winter ? [0.8, 0.84, 0.9] : [0.42, 0.36, 0.27];
+    for (let s = 0; s < cnt; s++) { const e = E[s % n]; pos.set([e.x, e.y - 0.004, e.z, e.x, Math.min(this.meshH(e.x, e.z), e.y) - 0.25, e.z], s * 6); col.set([...c, ...c], s * 6); nor.set([0, 1, 0, 0, 1, 0], s * 6); uv.set([0, s * 0.2, 0.1, s * 0.2], s * 4); if (s < cnt - 1) { const r = s * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, this.bankMat); m.userData.yta = 'kant'; m.receiveShadow = true; this.scene.add(m); }
+  // kantpunkter runt en rektangel (startfållan, depåplanen): mitt, längsriktning, längd, bredd
+  rectEdge(cx, cz, ux, uz, L, W, y) { const vx = -uz, vz = ux, E = [], put = (a, b, oa, ob) => { const l = Math.hypot(oa, ob) || 1; oa /= l; ob /= l; E.push({ x: cx + ux * a + vx * b, y, z: cz + uz * a + vz * b, ox: ux * oa + vx * ob, oz: uz * oa + vz * ob }); };
+    for (const [a0, b0, a1, b1, oa, ob] of [[-1, -1, 1, -1, 0, -1], [1, -1, 1, 1, 1, 0], [1, 1, -1, 1, 0, 1], [-1, 1, -1, -1, -1, 0]]) { const len = a0 === a1 ? W : L, N = Math.max(2, Math.round(len / 2));
+      put(a0 * L / 2, b0 * W / 2, a0, b0); for (let k = 0; k <= N; k++) { const t = k / N; put((a0 + (a1 - a0) * t) * L / 2, (b0 + (b1 - b0) * t) * W / 2, oa, ob); } }
+    return E; }
 
   buildTrack() { const THREE = T(), trk = this.trk, n = trk.n, S = this.scene, w = this.winter, wet = this.weather === 'regn';
     const SC = { asfalt: wet ? [0.27, 0.29, 0.33] : [0.36, 0.37, 0.40], grus: wet ? [0.51, 0.41, 0.30] : [0.66, 0.54, 0.39], is: [0.80, 0.89, 0.96] };
@@ -525,14 +552,14 @@ export class View3 {
       envMapIntensity: wet ? (kind === 'asfalt' ? 1.55 : 1.1) : w ? 0.65 : 0.28,
       side: THREE.DoubleSide,
     });
-    const add = (g, mat = road) => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); return m; };
+    const add = (g, mat = road) => { const m = new THREE.Mesh(g, mat); m.userData.yta = 'väg'; m.receiveShadow = true; S.add(m); return m; };
     add(this.strip(0, n, i => -trk.hwAt(i), i => trk.hwAt(i), cAt, 0.02));
-    const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => (j.surface && SC[j.surface] ? SC[j.surface] : cAt(j.iOf(k))).map(v => v * 1.05), 0.012, 0.12, jf));
+    const j = trk.joker, jf = this.jframe(); add(this.strip(0, j.JM - 1, () => -j.w / 2, () => j.w / 2, k => (j.surface && SC[j.surface] ? SC[j.surface] : cAt(j.iOf(k))).map(v => v * 1.05), 0.012, 0.12, jf, null, (x, z, y) => this.jokerY(x, z, y)));
     // kantlinjer på asfalt, röd-vita kerbs i asfaltkurvor
     const flat = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map, roughness: wet ? 0.42 : 0.92, metalness: 0, envMapIntensity: wet ? 0.8 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: rt.map }); // vägren med grustextur
     this.flatMat = flat;
     for (const sd of [-1, 1]) { add(this.strip(0, n, i => sd * (trk.hwAt(i) - 0.32), i => sd * trk.hwAt(i), i => trk.surfTypeAt(i) === 'asfalt' ? [0.93, 0.93, 0.90] : cAt(i).map(v => v * 0.82), 0.035), flat);
-      add(this.strip(0, n, i => sd * trk.hwAt(i), i => sd * (trk.hwAt(i) + 1.1), i => { const k = trk.K[trk.w(i)] * sd; return trk.surfTypeAt(i) === 'asfalt' && k > 0.012 ? ((i >> 1) & 1 ? [0.85, 0.10, 0.08] : [0.95, 0.95, 0.93]) : (w ? [0.90, 0.93, 0.97] : [0.50, 0.42, 0.30]); }, 0.03), flat); }
+      add(this.strip(0, n, i => sd * trk.hwAt(i), i => sd * (trk.hwAt(i) + 1.1), i => { const k = trk.K[trk.w(i)] * sd; return trk.surfTypeAt(i) === 'asfalt' && k > 0.012 ? ((i >> 1) & 1 ? [0.85, 0.10, 0.08] : [0.95, 0.95, 0.93]) : (w ? [0.90, 0.93, 0.97] : [0.50, 0.42, 0.30]); }, 0.03, 0.12, null, i => this.onOther(i, sd * (trk.hwAt(i) + 0.75))), flat); } // ingen vägren eller kerb tvärs över lisälenkkins och startfållans mynning
     // slitage på vägytan: två hårt packade hjulspår, löst grus i mitten och dammiga kanter (genomskinligt lager ovanpå vägen)
     { const c = document.createElement('canvas'); c.width = 128; c.height = 4; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0);
       const dk = w ? '120,135,150' : kind === 'asfalt' ? '20,20,22' : '70,55,38', lt = w ? '245,248,255' : kind === 'asfalt' ? '150,145,135' : '205,185,150';
@@ -544,22 +571,27 @@ export class View3 {
     // vägbank: sluttande jordkant från vägrenen ner (eller upp) till terrängnätet, så att vägen aldrig svävar i luften
     { const ttB = terrainTextures(w, this.aniso);
       const bank = this.P.std ? new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map, normalMap: ttB.normal, normalScale: new THREE.Vector2(0.85, 0.85), ...(ttB.rough ? { roughnessMap: ttB.rough } : {}), roughness: wet ? 0.72 : 0.95, metalness: 0, envMapIntensity: wet ? 0.4 : 0.2 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: ttB.map });
-      const dirt = w ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29], jj = trk.joker;
-      const slope = (i0, i1, inner, sd, base, fr = trk) => { const cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
-        for (let s2 = 0; s2 < cnt; s2++) { const i = fr.w(i0 + s2), a = inner(i0 + s2), b = a + sd * 3.2, xa = fr.X[i] + fr.NX[i] * a, za = fr.Z[i] + fr.NZ[i] * a, xb = fr.X[i] + fr.NX[i] * b, zb = fr.Z[i] + fr.NZ[i] * b, ya = fr.Y[i] + base, yb = Math.min(this.meshH(xb, zb), ya + 1.5) - 0.04;
-          pos.set([xa, ya, za, xb, yb, zb], s2 * 6); col.set([...dirt, ...dirt.map(v => v * 0.92)], s2 * 6); uv.set([0, s2 * 0.25, 0.4, s2 * 0.25], s2 * 4); if (s2 < cnt - 1) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, bank); m.receiveShadow = true; S.add(m); };
+      this.bankMat = bank; const dirt = w ? [0.86, 0.9, 0.95] : [0.46, 0.39, 0.29], jj = trk.joker;
+      const slope = (i0, i1, inner, sd, base, fr = trk, hole = null) => { const cnt = i1 - i0 + 1, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), idx = [];
+        for (let s2 = 0; s2 < cnt; s2++) { const i = fr.w(i0 + s2), a = inner(i0 + s2), b = a + sd * 3.2, xa = fr.X[i] + fr.NX[i] * a, za = fr.Z[i] + fr.NZ[i] * a, xb = fr.X[i] + fr.NX[i] * b, zb = fr.Z[i] + fr.NZ[i] * b, ya = fr === trk ? fr.Y[i] + base : this.jokerY(xa, za, fr.Y[i] + base) - 0.01, yb = Math.min(this.meshH(xb, zb), ya + 1.5) - 0.04;
+          pos.set([xa, ya, za, xb, yb, zb], s2 * 6); col.set([...dirt, ...dirt.map(v => v * 0.92)], s2 * 6); uv.set([0, s2 * 0.25, 0.4, s2 * 0.25], s2 * 4); if (s2 < cnt - 1 && !(hole && (hole(i0 + s2) || hole(i0 + s2 + 1)))) { const q = s2 * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, bank); m.userData.yta = 'bank'; m.receiveShadow = true; S.add(m); };
       const inJ = i => { const k = trk.w(i); if (k < jj.i1 - 2 || k > jj.i2 + 2) return false; if (!jj.path) return true; const b = trk.bulge(Math.min(jj.i2 - 1, Math.max(jj.i1 + 1, k))); return Math.abs(b) - jj.w / 2 - trk.hwAt(k) < 4.6; }, jSide = jj.side || 1;
-      for (const sd of [-1, 1]) { let st = null; for (let i = 0; i <= n; i++) { const skip = i === n || (sd === jSide && inJ(i)); if (!skip && st === null) st = i; if (skip && st !== null) { if (i - 1 > st) slope(st, i - 1, k => sd * (trk.hwAt(k) + 1.1), sd, 0.03); st = null; } } }
+      for (const sd of [-1, 1]) { let st = null; for (let i = 0; i <= n; i++) { const skip = i === n || (sd === jSide && inJ(i)); if (!skip && st === null) st = i; if (skip && st !== null) { const e = i === n ? n : i - 1; if (e > st) slope(st, e, k => sd * (trk.hwAt(k) + 1.1), sd, 0.03, trk, k => this.onOther(k, sd * (trk.hwAt(k) + 1.1))); st = null; } } }
+      for (const sd of [-1, 1]) { const E = [], jf = this.jframe(); for (let i = 0; i <= n; i++) { const k = trk.w(i), a = sd * (trk.hwAt(k) + (this.onOther(k, sd * (trk.hwAt(k) + 0.75)) ? 0 : 1.1)); E.push({ x: trk.X[k] + trk.NX[k] * a, y: trk.Y[k] + 0.02, z: trk.Z[k] + trk.NZ[k] * a }); } this.curtain(E);
+        const F = []; for (let k = 0; k < jj.JM; k++) { const x = jf.X[k] + jf.NX[k] * sd * jj.w / 2, z = jf.Z[k] + jf.NZ[k] * sd * jj.w / 2; F.push({ x, y: this.jokerY(x, z, jf.Y[k] + 0.012) - 0.015, z }); } this.curtain(F); }
+      // sidan mot lisälenkkin: där får bara en smal bank plats
+      { const E = []; for (let i = jj.i1 - 4; i <= jj.i2 + 4; i++) { const k = trk.w(i), a = jSide * (trk.hwAt(k) + 1.1); E.push({ x: trk.X[k] + trk.NX[k] * a, y: trk.Y[k] + 0.03, z: trk.Z[k] + trk.NZ[k] * a, ox: trk.NX[k] * jSide, oz: trk.NZ[k] * jSide, hole: this.onOther(k, a) }); } this.apron(E); }
       // lisälenkki: bank på båda sidor av jokervägen
-      { const jf = this.jframe(); for (const sd of [-1, 1]) slope(0, jj.JM - 1, () => sd * (jj.w / 2), sd, 0.012, jf); } }
+      { const jf = this.jframe(); for (const sd of [-1, 1]) slope(0, jj.JM - 1, () => sd * (jj.w / 2), sd, 0.012, jf, k => { const q = jf.w(k); return this.onMain(jf.X[q] + jf.NX[q] * sd * jj.w / 2, jf.Z[q] + jf.NZ[q] * sd * jj.w / 2); }); } }
     // mållinje
     { const i = trk.finishIdx || 0, hw = trk.hwAt(i), tex = canvasTex(256, 32, (g, W, H) => { for (let a = 0; a < 16; a++) for (let b = 0; b < 2; b++) { g.fillStyle = (a + b) & 1 ? '#f4f4f4' : '#111'; g.fillRect(a * 16, b * 16, 16, 16); } });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, 1.6), new THREE.MeshBasicMaterial({ map: tex })); m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(trk.TZ[i], trk.TX[i]) + Math.PI / 2; m.position.set(trk.X[i], trk.Y[i] + 0.05, trk.Z[i]); S.add(m); }
     // startfålla
     const ch = trk.startChute; if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0), wd = ch.w || 14, c = SC[w ? 'is' : (ch.surface || 'asfalt')];
       const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 4, wd), new THREE.MeshStandardMaterial({ color: new THREE.Color(c[0] * 1.05, c[1] * 1.05, c[2] * 1.05), map: noiseTex(5, 0.7, 1, true), roughness: wet ? 0.30 : 0.88, metalness: wet ? 0.1 : 0, envMapIntensity: wet ? 1.2 : 0.25 }));
-      m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(ch.z1 - ch.z0, ch.x1 - ch.x0); m.position.set((ch.x0 + ch.x1) / 2, trk.chuteY + 0.015, (ch.z0 + ch.z1) / 2); m.receiveShadow = true; S.add(m); }
+      m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(ch.z1 - ch.z0, ch.x1 - ch.x0); m.position.set((ch.x0 + ch.x1) / 2, trk.chuteY + 0.015, (ch.z0 + ch.z1) / 2); m.userData.yta = 'väg'; m.receiveShadow = true; S.add(m);
+      this.apron(this.rectEdge((ch.x0 + ch.x1) / 2, (ch.z0 + ch.z1) / 2, (ch.x1 - ch.x0) / L, (ch.z1 - ch.z0) / L, L + 4, wd, trk.chuteY + 0.015).map(e => ({ ...e, hole: this.onMain(e.x, e.z) })), true); }
   }
 
   // Skog i rutor (chunkar) för frustum-culling + LOD: nära = flera våningar barr med skuggor, långt bort = en enkel kon
@@ -719,15 +751,14 @@ export class View3 {
       const pfGeo = new THREE.PlaneGeometry(0.62, 0.44, 5, 1).translate(0.31, 0, 0);
       const pf = new THREE.Mesh(pfGeo, postFlagM); pf.position.set(x + 0.7, yh + 2.84, z + 0.7); S.add(pf);
       this.flags.push({ geo: pfGeo, len: 0.62, phase: q * 1.9 + 0.7, amp: 0.55 }); }
-    // depå: tält, släp och servicebilar utanför startområdet
+    // depå: tält utanför startområdet
     { const i0 = trk.finishIdx || 0, sd = -trk.outSign || 1, tent = [0xd92b20, 0x1f5fb8, 0xf4f1e8, 0xffd400, 0x1e8a4a], o = {};
       for (let k = 0; k < (this.q ? 16 : 7); k++) { const p = edge(i0 - 40 + k * 7, sd, trk.verge + 16 + (k % 3) * 9 + rnd() * 4); trk.heightAt(p[0], p[2], o); if (o.d < trk.verge + 8) continue; const yh = this.meshH(p[0], p[2]);
-        if (k % 3 === 0) { box(p[0], yh, p[2], 4.6, 1.9, 2.0, new THREE.MeshStandardMaterial({ color: [0xe9e9e6, 0x2b3038, 0x9a1f1a][k % 3 === 0 ? (k / 3 | 0) % 3 : 0], metalness: 0.4, roughness: 0.5 }), p[3]); box(p[0], yh + 1.2, p[2], 4.62, 0.55, 1.7, new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.15, metalness: 0.7 }), p[3]); }
-        else { for (const [ox, oz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) box(p[0] + ox, yh, p[2] + oz, 0.07, 2.2, 0.07, lam(0xcccccc)); const r = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.1, 4), lam(tent[k % 5])); r.position.set(p[0], yh + 2.75, p[2]); r.rotation.y = Math.PI / 4; r.castShadow = true; S.add(r); } } }
+        if (k % 3) { for (const [ox, oz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) box(p[0] + ox, yh, p[2] + oz, 0.07, 2.2, 0.07, lam(0xcccccc)); const r = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.1, 4), lam(tent[k % 5])); r.position.set(p[0], yh + 2.75, p[2]); r.rotation.y = Math.PI / 4; r.castShadow = true; S.add(r); } } }
     // STOP-skylt efter mål
     if (!trk.exit) { const p = edge((trk.finishIdx || 0) + 70, 1, 1.2); box(p[0], p[1], p[2], 0.08, 2.1, 0.08, lam(0x555555)); const s = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide })); s.position.set(p[0], p[1] + 2.3, p[2]); s.rotation.y = p[3] + Math.PI / 2; S.add(s); }
   }
-  // Fler detaljer längs banan: kantstolpar, stenar, buskar/tuvor, publik bakom avspärrningsband, funktionärer, strålkastarmaster, parkerade bilar
+  // Fler detaljer längs banan: kantstolpar, stenar, buskar/tuvor, publik bakom avspärrningsband, funktionärer, strålkastarmaster
   buildDetails() { const THREE = T(), trk = this.trk, S = this.scene, n = trk.n, w = this.winter, q = this.q, rnd = mulberry(hash(trk.id + 'details')), o = {}, d = new THREE.Object3D(), col = new THREE.Color();
     const at = (i, sd, extra) => { i = trk.w(i); const l = trk.limits(i), lat = (sd > 0 ? l[1] : l[0]) + sd * extra, x = trk.X[i] + trk.NX[i] * lat, z = trk.Z[i] + trk.NZ[i] * lat; trk.heightAt(x, z, o); return [x, this.meshH(x, z), z, -Math.atan2(trk.TZ[i], trk.TX[i]), o.d]; };
     const inst = (geo, mat, list, shadow = false) => { if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length);
@@ -775,12 +806,6 @@ export class View3 {
       const lampM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: greyW ? 0xffe4b0 : 0x8a8a70, emissiveIntensity: greyW ? 1.5 : 0.7 });
       for (const [di, sd] of [[-30, 1], [25, -1], [80, 1]]) { const p = at(i0 + di, sd, V + 7); if (p[4] < V + 3) continue; const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 14, 8), pole); m.position.set(p[0], p[1] + 7, p[2]); m.castShadow = true; S.add(m);
         const hb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.8, 2.2), lampM); hb.position.set(p[0], p[1] + 14, p[2]); hb.rotation.y = p[3] + Math.PI / 2; S.add(hb); } }
-    // parkerade publikbilar på en åker bakom depån
-    { const i0 = trk.finishIdx || 0, sd = trk.outSign || 1, cars = [], roofs = [], pc = [0xb0b4b8, 0x23272c, 0x8b1a14, 0x1d3f7a, 0xe6e6e2, 0x3c5a2e, 0x6e6252];
-      for (let k = 0; k < (q ? 36 : 16); k++) { const p = at(i0 - 30 + (k % 12) * 5, sd, V + 30 + Math.floor(k / 12) * 6 + rnd()); if (p[4] < V + 22) continue; const c = pc[Math.floor(rnd() * pc.length)];
-        cars.push({ x: p[0], y: p[1] + 0.3, z: p[2], ry: p[3] + Math.PI / 2, s: 1, c }); roofs.push({ x: p[0], y: p[1] + 0.95, z: p[2], ry: p[3] + Math.PI / 2, s: 1, c }); }
-      inst(new THREE.BoxGeometry(1.75, 0.65, 4.3).translate(0, 0.33, 0), new THREE.MeshLambertMaterial({ color: 0xffffff }), cars, true);
-      inst(new THREE.BoxGeometry(1.5, 0.5, 2.2).translate(0, 0.25, -0.2), new THREE.MeshLambertMaterial({ color: 0xffffff }), roofs); }
     // däckspår (mörka gummi-/grusränder) i kurvorna längs idealspåret
     { const marks = []; for (let i = 0; i < n; i += 2) { const k = trk.K[i]; if (Math.abs(k) < 0.012 || trk.bulge(i)) continue; const ii = trk.w(i), l = trk.limits(ii), lat = (l[0] + l[1]) / 2 - Math.sign(k) * (l[1] - l[0]) * 0.18, hd = -Math.atan2(trk.TZ[ii], trk.TX[ii]);
         for (const off of [-0.75, 0.75]) { const x = trk.X[ii] + trk.NX[ii] * (lat + off), z = trk.Z[ii] + trk.NZ[ii] * (lat + off); marks.push({ x, y: this.hAt(x, z) + 0.025, z, rx: -Math.PI / 2, ry: 0, s: 1 }); marks[marks.length - 1].hd = hd; } }
@@ -821,16 +846,16 @@ export class View3 {
       if (this.nearExit(sph.center.x, sph.center.z, Math.min(3, sph.radius) + 0.5)) o.visible = false; }); }
   buildExit() { const THREE = T(), trk = this.trk, ex = trk.exit, S = this.scene, w = this.winter, H = EXIT.hw;
     // vägarna (utkörningen och en egen startväg): grus (snö på vintern), lite mörkare än banan
-    for (const [P, CUM] of [[ex.pts, ex.cum], ex.start ? [ex.start.pts, ex.start.cum] : null].filter(Boolean)) { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {};
+    for (const [P, CUM] of [[ex.pts, ex.cum], ex.start ? [ex.start.pts, ex.start.cum] : null].filter(Boolean)) { const cnt = P.length, pos = new Float32Array(cnt * 6), col = new Float32Array(cnt * 6), uv = new Float32Array(cnt * 4), nor = new Float32Array(cnt * 6), idx = [], c0 = w ? [0.86, 0.89, 0.94] : [0.55, 0.45, 0.33], o = {}, ED = [[], []];
       for (let k = 0; k < cnt; k++) { const a = P[Math.max(0, k - 1)], b = P[Math.min(cnt - 1, k + 1)], tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1, nx = -tz / L, nz = tx / L, v = CUM[k] / 8;
-        for (const [q, sd] of [[0, -1], [1, 1]]) { const x = P[k].x + nx * sd * H, z = P[k].z + nz * sd * H; pos.set([x, trk.heightAt(x, z, o) + 0.045, z], k * 6 + q * 3); col.set(c0.map(c => c * (0.94 + 0.06 * Math.sin(k * 0.7 + q))), k * 6 + q * 3); nor.set([0, 1, 0], k * 6 + q * 3); uv.set([q, v], k * 4 + q * 2); }
+        for (const [q, sd] of [[0, -1], [1, 1]]) { const x = P[k].x + nx * sd * H, z = P[k].z + nz * sd * H; const y = trk.heightAt(x, z, o) + 0.045; pos.set([x, y, z], k * 6 + q * 3); if (k % 2 === 0 || k === cnt - 1) ED[q].push({ x, y, z, ox: nx * sd, oz: nz * sd }); col.set(c0.map(c => c * (0.94 + 0.06 * Math.sin(k * 0.7 + q))), k * 6 + q * 3); nor.set([0, 1, 0], k * 6 + q * 3); uv.set([q, v], k * 4 + q * 2); }
         if (k < cnt - 1) { const r = k * 2; idx.push(r, r + 1, r + 2, r + 1, r + 3, r + 2); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
-      const mat = this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat); m.receiveShadow = true; S.add(m); }
+      const mat = this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), m = new THREE.Mesh(g, mat); m.userData.yta = 'väg'; m.receiveShadow = true; S.add(m); for (const e of ED) this.apron(e.map(q => ({ ...q, hole: this.onMain(q.x, q.z) }))); for (const k of [0, ED[0].length - 1]) this.curtain([ED[0][k], ED[1][k]]); }
     // depåplanen: grus (snö på vintern) med ljusa linjer längs körgångarna
     const FD = ex.field; if (FD) { const g = new THREE.PlaneGeometry(FD.L, FD.W, 1, 1); g.rotateX(-Math.PI / 2); const col = new Float32Array(g.attributes.position.count * 3), c0 = w ? [0.88, 0.9, 0.95] : [0.6, 0.5, 0.37];
       for (let k = 0; k < col.length; k += 3) col.set(c0, k); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * FD.L / 8, uv.getY(k) * FD.W / 8);
-      const m = new THREE.Mesh(g, this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(FD.x, FD.y + 0.04, FD.z); m.rotation.y = -Math.atan2(FD.uz, FD.ux); m.receiveShadow = true; S.add(m);
+      const m = new THREE.Mesh(g, this.flatMat || new THREE.MeshLambertMaterial({ vertexColors: true })); m.userData.yta = 'väg'; m.position.set(FD.x, FD.y + 0.04, FD.z); m.rotation.y = -Math.atan2(FD.uz, FD.ux); m.receiveShadow = true; S.add(m); this.apron(this.rectEdge(FD.x, FD.z, FD.ux, FD.uz, FD.L, FD.W, FD.y + 0.04), true);
       const lanes = FD.W >= 92 ? [-FD.W / 4, FD.W / 4] : [0], lineM = new THREE.MeshBasicMaterial({ color: w ? 0x8a6a4a : 0xe8e2d0 });
       for (const lv of lanes) for (const sg of [-1, 1]) { const ln = new THREE.Mesh(new THREE.PlaneGeometry(FD.L - 10, 0.18).rotateX(-Math.PI / 2), lineM); ln.position.set(FD.x + FD.vx * (lv + sg * 3.6), FD.y + 0.06, FD.z + FD.vz * (lv + sg * 3.6)); ln.rotation.y = -Math.atan2(FD.uz, FD.ux); S.add(ln); } }
     // funktionären: orange väst med reflexband, mössa, och en arm som håller upp straffskylten
@@ -854,21 +879,9 @@ export class View3 {
       const st = new THREE.Mesh(new THREE.CircleGeometry(0.5, 8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#c8201a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; g.font = '900 44px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66); }), side: THREE.DoubleSide }));
       st.position.set(p.x, y + 2.3, p.z); st.rotation.y = p.ry; S.add(st); }
   }
-  // Teamens depåplatser i rader: tak i teamets färg på fyra stolpar, servicebuss eller släp bredvid, däckstapel, och på platser utan
-  // bil i heatet en parkerad tävlingsbil. info[i] = { color: [r,g,b], car: bilen i heatet har den här platsen }
-  buildPits(info = []) { const ex = this.trk.exit; if (!ex?.field || this.pitsBuilt) return; this.pitsBuilt = true; const THREE = T(), S = this.scene, F = ex.field, SL = ex.slots, N = SL.length;
-    const mk = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.castShadow = true; m.receiveShadow = true; S.add(m); return m; };
-    // rallybilarna som står kvar på platserna (de som inte kör i heatet); bussen och tälten kommer från modellerna (pitProps)
-    const body = mk(new THREE.BoxGeometry(4.2, 0.75, 1.72), new THREE.MeshLambertMaterial({ color: 0xffffff }), N), cab = mk(new THREE.BoxGeometry(2.1, 0.62, 1.5), new THREE.MeshLambertMaterial({ color: 0x2a3138 }), N);
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Sc = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
-    const rnd = mulberry(hash(this.trk.id + 'pits')), pal = [[0.85, 0.16, 0.12], [0.1, 0.35, 0.8], [0.95, 0.75, 0.1], [0.1, 0.6, 0.3], [0.9, 0.45, 0.1], [0.55, 0.2, 0.7], [0.15, 0.15, 0.17], [0.92, 0.92, 0.9], [0.2, 0.7, 0.85]];
-    const put = (m, i, x, y, z, ry, col) => { Q.setFromAxisAngle(Y, -ry); P.set(x, y, z); M.compose(P, Q, Sc); m.setMatrixAt(i, M); if (col) m.setColorAt(i, C.setRGB(col[0], col[1], col[2])); };
-    SL.forEach((sl, i) => { const it = info[i] || {}, col = it.color || pal[Math.floor(rnd() * pal.length)], fx = Math.cos(sl.h), fz = Math.sin(sl.h), y = F.y + 0.04, ry = sl.h;
-      if (it.car) { put(body, i, 0, -50, 0, 0, col); put(cab, i, 0, -50, 0, 0); } // platsen väntar på bilen från heatet
-      else { put(body, i, sl.x, y + 0.62, sl.z, ry, col); put(cab, i, sl.x - fx * 0.3, y + 1.3, sl.z - fz * 0.3, ry); } });
-    for (const m of [body, cab]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
-    this.pitProps(F, ex);
-  }
+  // Teamens depåplatser i rader: bussen och tälten kommer från modellerna (pitProps). Platser utan bil i heatet står tomma
+  // (de fylldes förut med enkla lådbilar).
+  buildPits() { const ex = this.trk.exit; if (!ex?.field || this.pitsBuilt) return; this.pitsBuilt = true; this.pitProps(ex.field, ex); }
   // varje teamplats: ett tält som rallybilen kör in under (rakt in med nosen först), en buss bakom tältet (den svarta eller den
   // orange, slumpvis) och ibland ett tält till bredvid (manifest.pitProps). Tälten är Arvids depåtält med öppna sidor, i olika färger.
   pitProps(F, ex) { const S0 = this.scene; pitPropScenes().then(P0 => { if (this.scene !== S0) return; const THREE = T(), S = this.scene, trk = this.trk, P = { ...(P0 || {}) };
@@ -894,6 +907,8 @@ export class View3 {
       D.tent3 = prep('tent'); D.tent2 = subset('tent', (a, b, c) => cx(a, b, c) < bx[2] + 0.15); D.tent1 = subset('tent', (a, b, c) => cx(a, b, c) < bx[1] + 0.15); }
     for (const k in D) if (!D[k]) delete D[k];
     const COLS = [0xd8241c, 0xf2c418, 0x1f8a3a, 0xf07a12, 0x1d1d22, 0xeeeeea, 0x2a6fd6, 0x7a3ab8, 0x18a3b0, 0xc2185b, 0x6b8e23, 0x9aa3ad];
+    // vanliga bussfärger (vit, silver, grå, svart, mörkblå, blå, mörkgrön, beige, gul) – tälten får ha brokigare färger
+    const BUSC = [0xeeeeea, 0xeeeeea, 0xb9bec4, 0x5c636b, 0x1d1d22, 0x16294f, 0x2a5a9c, 0x1f4a30, 0xcfc3a4, 0xd9b23a];
     // bussarnas lackering: karossens lack (svarta bussens mörka plåt, orange bussens orange delar) får bussens egen färg och
     // ovanpå den en dekor i en annan färg (rand, svep, tvåfärgad eller dubbla ränder) – räknat i modellens mått, rutorna lämnas
     const BUS_MODE = new Map([[P.bus_black, 1], [P.bus_orange, 2]]);
@@ -926,7 +941,7 @@ export class View3 {
     let lastCol = -1; const rnd = mulberry(hash(trk.id + 'pitprops')), L = new Map(), pickCol = () => { let k; do k = Math.floor(rnd() * COLS.length); while (k === lastCol); lastCol = k; return COLS[k]; };
     const add = (it, x, z, ry) => { if (!it) return; if (!L.has(it)) L.set(it, []); L.get(it).push({ x, y: F.y + 0.02, z, ry, col: pickCol() }); };
     const lumOf = h => 0.3 * ((h >> 16) & 255) + 0.59 * ((h >> 8) & 255) + 0.11 * (h & 255);
-    const addBus = (it, x, z, ry) => { add(it, x, z, ry); const p = L.get(it).at(-1); let dec, n = 0; do dec = COLS[Math.floor(rnd() * COLS.length)]; while ((dec === p.col || Math.abs(lumOf(dec) - lumOf(p.col)) < 60) && ++n < 30); p.dec = dec; p.pat = Math.floor(rnd() * 5); };
+    const addBus = (it, x, z, ry) => { add(it, x, z, ry); const p = L.get(it).at(-1); p.col = BUSC[Math.floor(rnd() * BUSC.length)]; let dec, n = 0; do dec = BUSC[Math.floor(rnd() * BUSC.length)]; while ((dec === p.col || Math.abs(lumOf(dec) - lumOf(p.col)) < 60) && ++n < 30); p.dec = dec; p.pat = Math.floor(rnd() * 5); };
     const veh = ['bus_black', 'bus_orange'].map(prep).filter(Boolean);
     // tältet över bilens plats: två tält efter varandra (bilen kör in under dem) eller hela raden på tvären (bilen i mittentältet)
     const ports = [];

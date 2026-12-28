@@ -900,7 +900,7 @@ export class Race {
     }
     // Depån: varje bil har en depåplats (teamets tält) på depåplanen – dit kör den efter målgång och därifrån till start
     if (this.exit?.field) { const SL = this.exit.slots; this.cars.forEach((c, i) => { c.pit = i < SL.length ? i : null; });
-      if (this.R) this.view.buildPits?.(SL.map((_, i) => ({ color: this.cars[i]?.paint, car: !!this.cars[i] }))); }
+      if (this.R) this.view.buildPits?.(); }
     // Extrem bilfysik: fjädring och grepp per hjul, turbo, koppling, bromsvärme (alla bilar som simuleras här)
     if (cfg.settings?.xphys !== false && !cfg.replay) for (const c of this.cars) if (!c.remote) xpInit(c);
     // Event (js/events.js): dekor vid banan och – i eventlopp – föremål att samla

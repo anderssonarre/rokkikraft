@@ -92,7 +92,7 @@ export function buildExit(trk, bdAt, bdTrack = bdAt) {
     return { pts: pts.slice(1), es, E };
   };
   // färdig väg: egen startväg om banan saknar en ritad (från depåvägen in på startsträckan bakom startrutorna), sedan flyttas hus ur vägen
-  const done = ex => { if (ex.field && !ex.start) { ex.start = autoStart(trk, ex, bdTrack, blocked); ex.startWhy = autoStart.why; } clearBuildings(trk, ex, bdAt); return ex; };
+  const done = ex => { if (ex.field && !ex.start) { ex.start = autoStart(trk, ex, bdTrack, blocked); ex.startWhy = autoStart.why; } levelStart(trk, ex); clearBuildings(trk, ex, bdAt); return ex; };
   // Banans egen returväg och depåplan, spårade ur flygbilden: exit = vägen från banan (efter mål) genom U-svängen,
   // förbi mållinjen och fram till depåplanens kant; field = planen (mitt, vinkel, längd, bredd)
   if (hint.exit && hint.field) { const ex = fromHint(trk, hint, { f0, i0, T0, N0, O, out, H, V, yAt }); if (ex) return done(ex); }
@@ -164,6 +164,10 @@ function startRoad(trk, F, S0, side = false) {
 // eller andra banpartier. Alla avtag längs depåvägen och påfarter 20–110 m bakom startlinjen provas; kortaste och
 // rakaste vägen som håller sig fri från banan, lisälenkkin, depåvägen, planen, husen och flaggposterna vinner.
 const GRID_FREE = 10; // påfarten minst 10 m bakom bilens startruta (bilen hinner räta upp sig på banan)
+// startvägen får depåvägens höjd där de ligger intill varandra – annars blir det ett trappsteg i förgreningen
+function levelStart(trk, ex) { const Q = ex.start?.pts; if (!Q) return; const P = ex.pts, H = EXIT.hw;
+  for (const q of Q) { let bd = 1e9, by = 0; for (let k = 1; k < P.length; k++) { const a = P[k - 1], b = P[k], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.z - a.z) * dz) / (dx * dx + dz * dz || 1e-9))), d = Math.hypot(q.x - a.x - dx * t, q.z - a.z - dz * t); if (d < bd) { bd = d; by = a.y + (b.y - a.y) * t; } }
+    const l = trk.locateFull(q.x, q.z), off = Math.abs(l.lat) - trk.hwAt(l.i); q.y += (by - q.y) * (1 - ss((bd - 2 * H) / 9)) * ss(off / 6); } }
 export const startAutoOf = ex => ex?.start?.auto ? { kB: ex.start.kB, m: ex.start.mBack, side: ex.start.side, p: ex.start.pts.filter((_, k, a) => k % 4 === 0 || k === a.length - 1).map(p => [Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100]) } : null;
 function autoStart(trk, ex, bdTrack, blocked) {
   // förberäknad (js/startvagar.js, tools/startvagar.mjs) om den passar banans depåväg – annars söks den fram här (tar en stund)

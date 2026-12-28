@@ -37,7 +37,9 @@ export function ensureTerrain(trk) {
     smooth(4, 1); }
   // startfållan är plan: banan runt anslutningen planas ut mot fållans höjd
   if (trk.startChute) { const ch = trk.startChute, j = trk.locateFull(ch.x1, ch.z1).i, yj = Y[j];
-    for (let q = -55; q <= 55; q++) { const t = Math.min(1, Math.max(0, (Math.abs(q) - 8) / 47)), s = t * t * (3 - 2 * t); Y[w(j + q)] = yj + (Y[w(j + q)] - yj) * s; }
+    const Lc = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0) || 1, ux = (ch.x1 - ch.x0) / Lc, uz = (ch.z1 - ch.z0) / Lc, over = i => { const dx = X[i] - ch.x0, dz = Z[i] - ch.z0, a = dx * ux + dz * uz, b = Math.abs(-dx * uz + dz * ux); return a > -3 - trk.HW[i] && a < Lc + 3 && b < (ch.w || 14) / 2 + trk.HW[i] + 1; };
+    let f = 8; for (let q = 1; q <= 45; q++) if (over(w(j + q)) || over(w(j - q))) f = Math.max(f, q + 2);
+    for (let q = -f - 47; q <= f + 47; q++) { const t = Math.min(1, Math.max(0, (Math.abs(q) - f) / 47)), s = t * t * (3 - 2 * t); Y[w(j + q)] = yj + (Y[w(j + q)] - yj) * s; }
     const m = MAX_SLOPE * trk.ds; for (let it = 0; it < 3; it++) for (let i = 1; i < 2 * n; i++) { const a = w(i - 1), b = w(i); if (Y[b] - Y[a] > m) Y[b] = Y[a] + m; else if (Y[a] - Y[b] > m) Y[b] = Y[a] - m; } }
   const SL = new Float32Array(n); for (let i = 0; i < n; i++) SL[i] = (Y[w(i + 2)] - Y[w(i - 2)]) / (4 * trk.ds);
   trk.Y = Y; trk.SL = SL; trk.elevRange = target; trk.bbox = { x0, x1, z0, z1, cx, cz, ext };
@@ -55,6 +57,8 @@ export function ensureTerrain(trk) {
     for (let k = 0; k < M; k++) { const u = k / (M - 1); H[k] += e0 * (1 - u) + e1 * u; }
     for (let pass = 0; pass < 3; pass++) { const B = H.slice(); for (let k = 1; k < M - 1; k++) { let s = 0, c = 0; for (let q = -3; q <= 3; q++) { const j = k + q; if (j >= 0 && j < M) { s += B[j]; c++; } } H[k] = s / c; } }
     const m = MAX_SLOPE * J.jds; for (let it = 0; it < 4; it++) { for (let k = 1; k < M; k++) H[k] = Math.min(H[k - 1] + m, Math.max(H[k - 1] - m, H[k])); for (let k = M - 2; k >= 0; k--) H[k] = Math.min(H[k + 1] + m, Math.max(H[k + 1] - m, H[k])); }
+    for (let k = 0; k < M; k++) { let b = -1, bd2 = 1e9; for (let i = 0; i < n; i++) { const d2 = (X[i] - J.JX[k]) ** 2 + (Z[i] - J.JZ[k]) ** 2; if (d2 < bd2) { bd2 = d2; b = i; } }
+      const t = Math.min(1, Math.max(0, (Math.sqrt(bd2) - trk.HW[b] - J.w * 0.4) / 9)), sm = t * t * (3 - 2 * t), al = (J.JX[k] - X[b]) * trk.TX[b] + (J.JZ[k] - Z[b]) * trk.TZ[b]; H[k] = trk.yAt(b + al / trk.ds + n) * (1 - sm) + H[k] * sm; }
     for (let k = 0; k < M; k++) { JY[k] = H[k]; if (k > 0 && k < M - 1) add(J.JX[k], J.JZ[k], J.w / 2, JY[k], -2 - k); } } // -2-k: lisälenkkins punkt k (-1 = startfållan)
   const ch = trk.startChute;
   if (ch) { const L = Math.hypot(ch.x1 - ch.x0, ch.z1 - ch.z0), near = trk.locateFull(ch.x1, ch.z1), yj = Y[near.i]; trk.chuteY = yj;
@@ -105,6 +109,8 @@ export function ensureTerrain(trk) {
       if (bd > 1e8) h = wild;
       else { const t = Math.min(1, Math.max(0, (bd - 2) / 30)), s = t * t * (3 - 2 * t); h = by + (wild - by) * s;
         const bermC = verge + 2.6, bb = (bd - bermC) / (bd < bermC ? 1.3 : 3.4); h += bermH * Math.exp(-bb * bb); }
+      if (EXR?.field) { const F = EXR.field, dx = x - F.x, dz = z - F.z, u = Math.abs(dx * F.ux + dz * F.uz) - F.L / 2, v = Math.abs(dx * F.vx + dz * F.vz) - F.W / 2, fd = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0);
+        if (fd < 22) { const t = Math.min(1, Math.max(0, fd / 22)), s = t * t * (3 - 2 * t), nw = Math.min(1, Math.max(0, (bd - verge - 6) / 8)); h += (F.y - h) * (1 - s) * nw; } }
       if (EXR) { const r = exitNear(EXR, x, z); if (r && r.d < EXIT.hw + 3.5) { const t = Math.max(0, (r.d - EXIT.hw) / 3.5), s = t * t * (3 - 2 * t); h = r.y + (h - r.y) * s; } } } // utkörningsvägen: plan väg genom vallen
     if (out) { out.d = bd; out.h = h; }
     return h; };
