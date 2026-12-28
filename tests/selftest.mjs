@@ -291,6 +291,11 @@ console.log('Utkörning, drivlina, straff och sladd');
   !A.checkEntry(k, { t: L.t, tr }) ? good() : bad('anticheat: äkta varv avvisas: ' + A.checkEntry(k, { t: L.t, tr }));
   for (const [n, e] of [['sänkt tid', { t: L.t - 3, tr }], ['ingen körlinje', { t: L.t }], ['halvt varv', { t: L.t / 2, tr: A.pack(P.slice(0, P.length >> 1)) }], ['skräp', { t: L.t, tr: 'AAAA' }]]) A.checkEntry(k, e) ? good() : bad('anticheat: förfalskat varv godkänns: ' + n);
   console.log('  ✓ anticheat'); }
+// Vältning (js/valt.js): låg sidfart lyfter bara, hög sidfart rullar bilen; den hamnar alltid på hjulen eller blir liggande, och plan körning välter aldrig
+{ const V = await import('../js/valt.js'), trk = { heightAt: () => 0, surfTypeOf: () => 'grus', surface: 'grus' }, run = (vy, mu) => { const c = { x: 0, z: 0, h: 0, vx: 12, vy, r: 0.6, onSurf: false, spec: { wid: 1.7 } }; V.startValt(c, { mu, om: vy * 0.06 }); let t = 0, m = 0, down = 0, bad2 = false; while (c.valt && t < 15 && c.valt.down < 0.5) { const W = c.valt; V.valtStep(c, 1 / 240, trk); m = W.max; down = W.down; W.ev.length = 0; t += 1 / 240; if (!Number.isFinite(c.x + c.vf + c.vh) || c.vh > 5) bad2 = true; } return { m, down, up: !c.valt, bad2, t }; };
+  run(6, 1.9).m < 0.8 ? good() : bad('vältning: låg sidfart välter bilen'); run(16, 2.1).m > 3 ? good() : bad('vältning: hög sidfart välter inte bilen');
+  for (const vy of [-20, -14, -9, 9, 12, 17, 24]) { const r = run(vy, 2); !r.bad2 && (r.up || r.down > 0) && r.t < 14 ? good() : bad('vältning: bilen hamnar aldrig rätt vid sidfart ' + vy); }
+  const c = { vx: 25, vy: 1.5, h: 0, x: 0, z: 0, onSurf: true, spec: {} }; let v = false; for (let i = 0; i < 2400; i++) v ||= V.valtCheck(c, 1 / 240, 'grus', trk); !v ? good() : bad('vältning: vanlig körning välter'); console.log('  ✓ vältning'); }
 // Menyknapparna: varje åtgärd får bara finnas i en modul (ui.js slår ihop alla – en dubblett skriver tyst över den andra), och varje knapp ska ha en åtgärd
 { const fs = await import('fs'), dir = new URL('../js/ui/', import.meta.url), own = {}, used = new Set();
   for (const f of [...fs.readdirSync(dir).map(x => 'ui/' + x), 'ui.js', 'net.js', 'race.js', 'loading.js']) { const s = fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'); for (const m of s.matchAll(/data-act="([\w-]+)"/g)) used.add(m[1]);

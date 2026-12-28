@@ -730,10 +730,10 @@ export class View3 {
       const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, Math.max(bd.sx, bd.sz) * 0.74, 1.5, 4, 1), roofM); roof.position.set(bd.x, y + bd.sy + 0.75, bd.z); roof.rotation.y = Math.PI / 4; roof.scale.set(bd.sx >= bd.sz ? 1 : bd.sx / bd.sz, 1, bd.sz > bd.sx ? 1 : bd.sz / bd.sx); roof.castShadow = true; roof.receiveShadow = true; S.add(roof);
       for (let k = 0; k < Math.floor(bd.sx / 3); k++) box(bd.x - bd.sx / 2 + 1.5 + k * 3, y + bd.sy * 0.45, bd.z + bd.sz / 2 + 0.02, 1.3, 1.0, 0.05, winM); }
     // reklamskyltar längs rakorna (tar emot solljus & skuggor naturligt)
-    { const mats = SPONSORS.map((s, k) => { const tx = bannerTex(s, ['#ffd400', '#e0352b', '#1f5fb8', '#f4f1e8', '#1b1f1d'][k % 5], ['#111', '#fff', '#fff', '#111', '#ffd400'][k % 5]); return std ? new THREE.MeshStandardMaterial({ map: tx, roughness: 0.68, metalness: 0.06, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide }); });
+    { const mats = SPONSORS.map((s, k) => { const tx = bannerTex(s, ['#ffd400', '#e0352b', '#1f5fb8', '#f4f1e8', '#1b1f1d'][k % 5], ['#111', '#fff', '#fff', '#111', '#ffd400'][k % 5]); return std ? new THREE.MeshStandardMaterial({ map: tx, roughness: 0.68, metalness: 0.06, side: THREE.FrontSide }) : new THREE.MeshLambertMaterial({ map: tx, side: THREE.FrontSide }); });
       const postM = pbr(0x555a60, 0.52, 0.55); let last = -99, k = 0;
       for (let i = 0; i < n; i += 4) { if (Math.abs(trk.K[i]) > 0.006 || i - last < 14 || trk.bulge(i)) continue; last = i; const sd = k % 2 ? 1 : -1, p = edge(i, sd, trk.verge + 1.5);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.15), mats[k % mats.length]); m.position.set(p[0], p[1] + 0.75, p[2]); m.rotation.y = p[3] + ((Math.sin(p[3]) * trk.NX[i] + Math.cos(p[3]) * trk.NZ[i]) * sd > 0 ? Math.PI : 0); /* texten vänd mot banan */ m.receiveShadow = true; S.add(m); for (const o of [-3.3, 3.3]) box(p[0] + Math.cos(p[3]) * o, p[1] - 0.2, p[2] - Math.sin(p[3]) * o, 0.08, 1.6, 0.08, postM); k++; } }
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.15), mats[k % mats.length]); m.position.set(p[0], p[1] + 0.75, p[2]); m.rotation.y = p[3] + ((Math.sin(p[3]) * trk.NX[i] + Math.cos(p[3]) * trk.NZ[i]) * sd > 0 ? Math.PI : 0); /* texten vänd mot banan */ m.receiveShadow = true; S.add(m); { const bk = m.clone(); bk.rotation.y += Math.PI; S.add(bk); } /* läsbar från båda hållen */ for (const o of [-3.3, 3.3]) box(p[0] + Math.cos(p[3]) * o, p[1] - 0.2, p[2] - Math.sin(p[3]) * o, 0.08, 1.6, 0.08, postM); k++; } }
     // däckstaplar i ytterkurvor (matt gummi på High/Ultra)
     { const list = []; for (let i = 0; i < n; i += 2) { const k = trk.K[i]; if (Math.abs(k) < 0.018) continue; const sd = k > 0 ? -1 : 1; if (trk.bulge(i) * sd > 0) continue; list.push(edge(i, sd, trk.verge - 0.3)); }
       const g = new THREE.TorusGeometry(0.25, 0.1, 8, 16).rotateX(Math.PI / 2).scale(1, 1.2, 1), m1 = new THREE.InstancedMesh(g, pbr(0xffffff, 0.90, 0.04), list.length * 3), d = new THREE.Object3D(), col = new THREE.Color();
@@ -1268,7 +1268,7 @@ export class View3 {
     const bGlow = car?.brakeGlow || 0;
     const bFire = car?.backfire || 0;
     // Hopp över krön: lyft kaross & hjul med airY medan kontaktskuggan ligger kvar på vägytan och tonas mjukt
-    if (U.liftG) U.liftG.position.y = airY;
+    if (U.liftG) { U.liftG.position.y = airY; if (car?.vh) { const f = car.vf; U.liftG.rotation.x = f; U.liftG.position.set(0, car.vh - 0.52 * Math.cos(f), -0.52 * Math.sin(f)); U.vr = 1; } else if (U.vr) { U.vr = 0; U.liftG.rotation.x = 0; U.liftG.position.z = 0; } } // välter: hela bilen runt tyngdpunkten (js/valt.js)
     if (U.sunBlob) { const D = this.sunDir, h = Math.hypot(D.x, D.z) || 1, l = Math.min(3.6, 1.1 * h / Math.max(0.05, D.y)) + airY; U.sunBlob.update(-D.x / h * l, -D.z / h * l, hdg); }
     if (U.aoShadow) {
       const shScale = 1 + Math.min(0.55, airY * 0.34);

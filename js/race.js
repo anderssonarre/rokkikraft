@@ -1,5 +1,6 @@
 // Heatet: körfysik, AI, kollisioner, lisälenkki, varningskoder (A1–B9), Vi/Li/K/KA,
 // autentisk 3D In-Car kupévy med roterande mockaratt samt Pro Telemetri-HUD inspirerad av referensbilden.
+import { endValt, startValt, valtCheck, valtHit, valtStep } from './valt.js';
 import { qualityLevel, rememberAuto, autoCap, setAutoCap } from './gfx.js';
 import { SoftBody } from './softbody.js';
 import { rutsFor, RUT_MAX, RUT_PASS } from './ruts.js';
@@ -22,7 +23,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ||
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
-const G = 9.81, DT = 1 / 240, REC_K = 20, ONE4 = [1, 1, 1, 1];
+const G = 9.81, DT = 1 / 240, REC_K = 22, ONE4 = [1, 1, 1, 1];
 // AI-körstilar: k = kurvfart (andel av profilen), agg = hur nära/hårt den går på andra, noise = små misstag i styrningen
 export const AI_STYLES = [
   { id: 'aggressiv', name: 'aggressiv', k: 1.015, agg: 0.25, noise: 0.01 },
@@ -378,10 +379,10 @@ export function phys(c, dt, trk) {
           const thrO = fwd ? (st === 'grus' && lfb > 0.1 ? Math.min(0.65, lfb * 1.2) : 0) : Math.min(1, c.thr * 1.6 + lfb * 0.8);
           const free = !c.ai && (!c.aids.tc || (c.hbT || 0) > 0); // antispinn AV: ingen sladdhjälp alls; handbromskastet (och 0,6 s efter): bilen får kasta fritt
           const kd = ASSIST.base * (1 - slideW) + (free ? ASSIST.free : 1) * (slideW * (ASSIST.slide * (1 - ASSIST.holdK * thrO) + ASSIST.center * (1 - thrO) * (1 - Math.min(1, Math.abs(c.steer) * 2))));
-          Mz -= ex * kd * m * L * L * 0.36 * groundContact;
+          Mz -= ex * kd * (c.hitT > 0 ? 0.2 : 1) * m * L * L * 0.36 * groundContact;
         }
         // driftläget (antispinn PÅ): vid mycket stor vinkel (över cap rad, ca 66°) bromsar stabiliteten själva snurren så att bilen stannar på ca 70° i stället för att snurra
-        if (c.aids.tc && !c.ai && (c.psL || 0) > 0 && bs * c.r < 0) { const P = POWERSLIDE, w = clamp((beta - P.cap) / P.capW, 0, 1); if (w > 0) Mz -= c.r * P.capK * w * m * L * L * 0.36 * groundContact; }
+        if (c.aids.tc && !c.ai && (c.psL || 0) > 0 && bs * c.r < 0 && !(c.hitT > 0)) { const P = POWERSLIDE, w = clamp((beta - P.cap) / P.capW, 0, 1); if (w > 0) Mz -= c.r * P.capK * w * m * L * L * 0.36 * groundContact; }
       }
     } else {
       Mz -= c.r * m * L * L * 0.08;
@@ -1121,7 +1122,23 @@ export class Race {
       const cur = this.camCar || this.player, i = (this.cars.indexOf(cur) + d + this.cars.length) % this.cars.length; this.camCar = this.cars[i]; this.camH = this.camCar.h; this.watchCam(); return; }
     if (this.spectate) { const i = (this.cars.indexOf(this.player) + d + this.cars.length) % this.cars.length; this.player = this.cars[i]; this.camH = this.player.h; this.watchCam(); return; } const c = this.player; if (this.state !== 'run' || c.shiftT > 0) return; const g = c.gear + d; if (g >= 1 && g <= c.spec.gears.length - (c.gearLoss || 0)) { c.gear = g; c.shiftT = ((c.clutch || 0) > 0.5 ? 0.06 : c.spec.shift) * (1 + (c.gearDmg || 0) * 0.015); c.shiftEv = 1; if (c.rpm > 4000) { c.backfire = Math.max(c.backfire || 0, 0.72); c.backfireEv = Math.max(c.backfireEv || 0, 0.72); } } }
   resize() { if (this.R) this.view.resize(); }
-  resetCar(c, centre) { if (c.isPlayer) this.vakt?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
+  // En bil som välter: stelkroppen i js/valt.js, smällarna mot marken ger skador, ljud, damm och gnistor
+  valtTick(c, dt) {
+    const V = c.valt, s = c.spec, r = valtStep(c, dt, this.trk), me = c === this.player && !this.spectate, st = this.trk.surfTypeOf ? this.trk.surfTypeOf(c) : this.trk.surface;
+    c.rpm += (s.idle + (c.thr || 0) * (s.redline - 500 - s.idle) - c.rpm) * Math.min(1, dt * 4); c.wheelSpin = (c.wheelSpin || 0) + (c.vx * 0.4 + (c.thr || 0) * 25) / (s.rw || 0.31) * dt; c.wspin = c.wheelSpin; c.prevSteer = c.steer; c.shiftT = Math.max(0, (c.shiftT || 0) - dt);
+    for (const e of V.ev) { const ch = Math.cos(c.h), sh = Math.sin(c.h), sd = e.side || (Math.random() < 0.5 ? -1 : 1), fr = (Math.random() - 0.5) * 1.6; addDent(c, -sh * sd + ch * fr, ch * sd + sh * fr, 1.3 + e.v * (e.roof ? 1.0 : 0.8));
+      const d = Math.min(8, e.v * e.v * 0.3 + e.v * 0.4, Math.max(0.5, 26 - (V.dmg || 0))); V.dmg = (V.dmg || 0) + d; /* högst ca 26 per vältning: buren håller */ if (me) { this.damage(d, true); this.crash(e.v * 1.15); } else { if (c.isPlayer || !c.remote) c.dmg = Math.min(99, (c.dmg || 0) + d * s.dmg); this.farImpact(c, c, e.v); }
+      const surf = this.trk.surfOf ? this.trk.surfOf(c) : this.trk.surf, cap = this.view?.pMax || 0; if (st !== 'asfalt') for (let k = 0; k < 7 && this.pl.length < cap; k++) this.pl.push({ x: c.x - sh * sd * 0.7 + (Math.random() - 0.5) * 2, y: (c.y || 0) + 0.2, z: c.z + ch * sd * 0.7 + (Math.random() - 0.5) * 2, vx: (c.vx * ch - c.vy * sh) * 0.4 + (Math.random() - 0.5) * 3, vy: 0.8 + Math.random() * 1.8, vz: (c.vx * sh + c.vy * ch) * 0.4 + (Math.random() - 0.5) * 3, life: 0, max: 1 + Math.random() * 1.2, s: 0.5 + Math.random() * 0.4, d: surf.dust });
+      else this.view?.emitSparks?.(c.x, (c.y || 0) + 0.1, c.z, 1 + e.v * 0.3, c.vx * ch - c.vy * sh, c.vx * sh + c.vy * ch); }
+    V.ev.length = 0;
+    if (V.max > 1.2 && !c.rolled) { c.rolled = true; if (me && this.state === 'run') this.msg('KAATO!<br><small>Bilen välter</small>', 1.6, 'warn'); }
+    if (r === 'upp') { if (me && V.max > 1.2 && this.state === 'run') this.msg(`NER PÅ HJULEN IGEN!<br><small>${V.max > 5.5 ? `${Math.round(V.max / 6.283)} varv runt – kör vidare` : 'Kör vidare'}</small>`, 2, 'go'); else if (me && V.max > 0.42) this.msg('PÅ TVÅ HJUL!', 1.1, 'go'); return; }
+    if (V.down <= 0 || c.finished || this.state !== 'run') return; // ligger på sidan eller taket
+    if (this.cfg.kaatoOut || this.net) { if (V.down > 0.8 && !c.kaato) { c.kaato = true; c.retired = true;
+        if (me) { this.state = 'flag'; this.msg('KA – KAATO!<br><small>Bilen blev liggande – heatet är över, kräver kaatokatsastus!</small>', 3.6, 'warn'); setTimeout(() => this.endLocal(), 2600); } } return; }
+    if (V.down > 2.2) { this.resetCar(c, false); if (me) this.msg('FUNKTIONÄRERNA VÄNDE BILEN<br><small>Kör vidare!</small>', 2, 'go'); }
+  }
+  resetCar(c, centre) { endValt(c); if (c.isPlayer) this.vakt?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
     const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
@@ -1151,18 +1168,18 @@ export class Race {
     const a = new Float32Array(R.n * REC_K);
     this.cars.forEach((c, j) => { const o = j * REC_K; a[o] = c.x; a[o + 1] = c.z; a[o + 2] = c.h; a[o + 3] = c.vx; a[o + 4] = c.vy; a[o + 5] = c.r || 0; a[o + 6] = c.steer || 0; a[o + 7] = c.rpm || 0;
       a[o + 8] = c.gear || 1; a[o + 9] = c.thr || 0; a[o + 10] = c.brk || 0; a[o + 11] = c.dmg || 0; a[o + 12] = c.airY || 0; a[o + 13] = c.prog || 0; a[o + 14] = c.i || 0; a[o + 15] = c.lat || 0;
-      a[o + 16] = c.finished ? 1 : 0; a[o + 17] = c.wheelSpin ?? c.wspin ?? 0; a[o + 18] = c.bodyPitch || 0; a[o + 19] = c.bodyRoll || 0; });
+      a[o + 16] = c.finished ? 1 : 0; a[o + 17] = c.wheelSpin ?? c.wspin ?? 0; a[o + 18] = c.bodyPitch || 0; a[o + 19] = c.bodyRoll || 0; a[o + 20] = c.vf || 0; a[o + 21] = c.vh || 0; });
     R.f.push(a);
   }
   playReplay(dt) {
-    const R = this.replay, F = R.f; if (!F.length) return; this.rt = (this.rt || 0) + dt; let k = this.rt / R.dt;
+    const R = this.replay, F = R.f, K = R.K || 20; if (!F.length) return; this.rt = (this.rt || 0) + dt; let k = this.rt / R.dt;
     if (k >= F.length - 1) { this.rt = 0; k = 0; this.msg('🎬 Repriset börjar om', 1.5); }
     const i0 = Math.floor(k), al = k - i0, A = F[i0], B = F[Math.min(F.length - 1, i0 + 1)], L = (x, y) => x + (y - x) * al;
     this.t = R.t0 + this.rt; this.state = 'run';
-    this.cars.forEach((c, j) => { if (j >= R.n) return; const o = j * REC_K; let dh = B[o + 2] - A[o + 2]; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+    this.cars.forEach((c, j) => { if (j >= R.n) return; const o = j * K; let dh = B[o + 2] - A[o + 2]; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
       c.x = L(A[o], B[o]); c.z = L(A[o + 1], B[o + 1]); c.h = A[o + 2] + dh * al; c.vx = L(A[o + 3], B[o + 3]); c.vy = L(A[o + 4], B[o + 4]); c.r = A[o + 5]; c.steer = L(A[o + 6], B[o + 6]);
       c.rpm = L(A[o + 7], B[o + 7]); c.gear = A[o + 8]; c.thr = A[o + 9]; c.brk = A[o + 10]; c.dmg = A[o + 11]; c.airY = L(A[o + 12], B[o + 12]); c.prog = L(A[o + 13], B[o + 13]); c.i = A[o + 14]; c.lat = A[o + 15];
-      c.finished = A[o + 16] > 0.5; c.wheelSpin = A[o + 17]; c.bodyPitch = A[o + 18]; c.bodyRoll = A[o + 19]; c.slip = 0; c.onSurf = true; });
+      c.finished = A[o + 16] > 0.5; c.wheelSpin = A[o + 17]; c.bodyPitch = A[o + 18]; c.bodyRoll = A[o + 19]; if (K > 21) { const on = A[o + 21] && B[o + 21]; c.vf = on ? L(A[o + 20], B[o + 20]) : A[o + 20]; c.vh = on ? L(A[o + 21], B[o + 21]) : A[o + 21]; } c.slip = 0; c.onSurf = true; });
   }
   msg(html, dur = 2.4, cls = '') { const e = this.$('hMsg'); e.innerHTML = html; e.className = 'hud-msg show ' + cls; this.msgT = dur; }
 
@@ -1625,13 +1642,15 @@ export class Race {
       } else if (!c.finished && !c.retired) aiDrive(c, this, dt);
       else { c.thr = 0; c.brk = 0.45; }
 
-      phys(c, dt, trk);
+      if (c.valt) this.valtTick(c, dt); else phys(c, dt, trk);
+      if (c.hitT > 0) c.hitT -= dt;
       c.vx -= G * (c.slope || 0) * dt;
       c.gripF = c.X ? 1 : 1 - (c.tireWearF + c.tireWearR) * 0.0011; // extrem fysik: slitaget räknas per axel i greppet per hjul
       const lapBefore = Math.floor(c.prog / n);
       const vIn = Math.hypot(c.vx, c.vy); // farten precis innan en eventuell träff i vallen
       let hit = trackStep(c, trk, this.t, this.useJoker);
       if (c.cheat) { c.cheat = null; if (c.isPlayer && !this.intro && !c.auto && !c.finished && !c.retired) { this.cheatOut(); return; } } // kilade lisälenkkin
+      if (!c.valt && !this.intro && this.state !== 'grid' && !c.finished && valtCheck(c, dt, trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface, trk)) c.offT = 0;
       this.wheelStep(c, dt);
       if (c.X) { xpThermal(c, dt, this.wet); if (c.isPlayer) this.xpEvents(c); }
 
@@ -1650,7 +1669,7 @@ export class Race {
       { const v = Math.hypot(c.vx, c.vy), st = trk.surfTypeOf ? trk.surfTypeOf(c) : trk.surface; // lera/smuts byggs upp: grus, regn och terräng ger mest
         c.mud = Math.min(1, (c.mud || 0) + Math.min(1, v / 28) * (st === 'asfalt' ? 0.15 : st === 'is' ? 0.25 : 1) * (this.wet ? 3.2 : 1) * (c.offRoad ? 2.5 : 1) * (1 + Math.abs(c.vy) * 0.08) * dt * 0.0045); }
       // utanför vägen: räkna ner 3 → 0 och flytta sedan bilen till mitten av vägen
-      if (this.state === 'run' && !c.finished && !c.retired && !c.remote && !c.kaato) {
+      if (this.state === 'run' && !c.finished && !c.retired && !c.remote && !c.kaato && !c.valt) {
         if (c.offRoad) { if (c.offProg == null) { c.offProg = c.prog; c.offDist = 0; } c.offDist += Math.hypot(c.vx, c.vy) * dt;
           c.offT = (c.offT || 0) + dt; if (c.offT >= 3) { c.offT = 0; c.offProg = null; this.resetCar(c, true); if (c.isPlayer) this.msg('Tillbaka på vägens mitt', 1.4); } }
         else { if (c.offProg != null && (c.prog - c.offProg) * trk.ds > c.offDist + 6) { // genväg genom terrängen: kom längre fram än man körde → stoppas
@@ -1661,12 +1680,8 @@ export class Race {
       if (hit > 2.5 && c.isPlayer) {
         this.damage(hit * hit * 0.11, true); if (c.X && hit > 5) this.xpHit(c, hit);
         this.crash(hit * 0.85);
-        // Kaato bara om man kör in i vallen i över 150 km/h (inte vid lätt snuddning)
-        if (vIn > 150 / 3.6 && hit > 4 && !c.kaato && this.state === 'run') {
-          c.kaato = true; c.retired = true; this.state = 'flag';
-          this.msg('KA – KAATO (RULLNING)!<br><small>Takrännan i marken – heatet avbryts, kräver kaatokatsastus!</small>', 3.6, 'warn');
-          setTimeout(() => this.endLocal(), 2400);
-        }
+        // in i vallen i över 150 km/h: bilen kastas upp och rullar (js/valt.js)
+        if (vIn > 150 / 3.6 && hit > 4 && this.state === 'run') { const sg = Math.sign(c.vy) || (Math.random() < 0.5 ? -1 : 1); startValt(c, { om: sg * (2.6 + Math.random() * 2.2), vup: Math.min(5, 1.6 + hit * 0.22), mu: 2 }); }
       }
 
       // Sektorer & varvtid
@@ -1738,7 +1753,8 @@ export class Race {
         const parked = c => (c.finished || c.retired) && Math.abs(c.vx) < 2; if (parked(A) || parked(B)) continue; // målgångna/brutna bilar spökar inte banan
         rm = A.remote ? A : B.remote ? B : null; if (rm) sv = [rm.x, rm.z, rm.h, rm.vx, rm.vy, rm.r];
       }
-      const hit = collide(A, B);
+      const vyA = A.vy, vyB = B.vy, hit = collide(A, B);
+      if (hit > 4 && this.state === 'run' && !this.intro) { A.hitT = B.hitT = 0.9; /* hård smäll: bilen får snurra fritt en stund */ if (!A.remote) valtHit(A, A.vy - vyA); if (!B.remote) valtHit(B, B.vy - vyB); }
       if (rm) [rm.x, rm.z, rm.h, rm.vx, rm.vy, rm.r] = sv; // den andres bil flyttas bara av sin egen dator
       if (hit > 1.0 && this.view?.emitSparks) {
         const mx = (A.x + B.x) * 0.5, mz = (A.z + B.z) * 0.5, my = Math.max(A.y || 0, B.y || 0) + 0.55;
@@ -1878,7 +1894,7 @@ export class Race {
     const r2 = v => Math.round(v * 100) / 100;
     const bits = (c.finished ? 1 : 0) | (c.retired ? 2 : 0) | (c.jokerDone ? 4 : 0) | (c.coneDown ? 8 : 0) | (c.jump ? 16 : 0) | (c.kaato ? 32 : 0) | (c.brk > 0.2 ? 64 : 0);
     return [c.nid, r2(c.x), r2(c.z), Math.round(c.h * 1000) / 1000, r2(c.vx), r2(c.vy), r2(c.r), r2(c.steer), Math.round(c.prog * 10) / 10, r2(c.lat), c.i, bits,
-      c.finished ? Math.round(c.finishT * 1000) / 1000 : 0, c.sanction || '', isFinite(c.bestLap) ? Math.round(c.bestLap * 1000) / 1000 : 0, isFinite(c.sanctionT) ? r2(c.sanctionT) : 0];
+      c.finished ? Math.round(c.finishT * 1000) / 1000 : 0, c.sanction || '', isFinite(c.bestLap) ? Math.round(c.bestLap * 1000) / 1000 : 0, isFinite(c.sanctionT) ? r2(c.sanctionT) : 0, ...(c.vh ? [r2(c.vf), r2(c.vh)] : [])];
   }
   netTick() {
     const net = this.net, now = performance.now(); if (now - (this.netLast || 0) < 80 || this.done) return; this.netLast = now;
@@ -1907,7 +1923,7 @@ export class Race {
       if (c.snap && N(m.t) < c.snap.t) continue; const fin0 = !!(N(a[11]) & 1);
       if (!c.acBad && !this.feed) { const why = checkRemote(c.ac ||= {}, { t: N(m.t), x: N(a[1]), z: N(a[2]), vx: N(a[4]), vy: N(a[5]), prog: N(a[8]), wall: Date.now() }, { laps: this.cfg.laps, n: this.trk.n, ds: this.trk.ds }, fin0 ? { finishT: N(a[12]), bestLap: N(a[14]) } : null);
         if (why) { c.acBad = why; this.msg(`🛡 ANTICHEAT: ${escH(c.name)} räknas inte<br><small>${why}</small>`, 3.2, 'warn'); } }
-      c.snap = { t: N(m.t), x: N(a[1]), z: N(a[2]), h: N(a[3]), vx: N(a[4]), vy: N(a[5]), r: N(a[6]), steer: N(a[7]), prog: N(a[8]), lat: N(a[9]), i: N(a[10]) }; c.seenT = Date.now();
+      c.snap = { t: N(m.t), x: N(a[1]), z: N(a[2]), h: N(a[3]), vx: N(a[4]), vy: N(a[5]), r: N(a[6]), steer: N(a[7]), prog: N(a[8]), lat: N(a[9]), i: N(a[10]), vf: clamp(N(a[16]), -200, 200), vh: clamp(N(a[17]), 0, 6) }; c.seenT = Date.now();
       const b = N(a[11]); c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0;
       if (c.acBad) c.retired = true; // fuskaren hamnar sist (K)
       if (c.finished) c.finishT = N(a[12]); c.sanction = escH(String(a[13] || '').slice(0, 16)); c.bestLap = N(a[14]) || Infinity; c.sanctionT = N(a[15]) || Infinity;
@@ -1926,6 +1942,7 @@ export class Race {
     else { c.x += wx * dt + (tx - c.x) * k; c.z += wz * dt + (tz - c.z) * k; c.h += s.r * dt + wrapA(th - c.h) * k; }
     c.vx = s.vx; c.vy = s.vy; c.r = s.r; c.steer = s.steer; c.lat = s.lat; c.i = s.i; c.prog = s.prog + s.vx * age / this.trk.ds; c.slip = 0; c.lock = 0; c.thr = 0.5;
     c.wspin += c.vx / 0.31 * dt; c.wheelSpin = c.wspin; c.steerVis = c.steer * 0.45; c.brakeGlow = c.brk > 0.1 ? 0.5 : 0; c.airY = 0; c.bodyPitch = c.bPitch = 0; c.bodyRoll = c.bRoll = 0;
+    if (s.vh) { const on = c.vh > 0, kv = Math.min(1, dt * 14); c.vf = on ? c.vf + (s.vf - c.vf) * kv : s.vf; c.vh = on ? c.vh + (s.vh - c.vh) * kv : s.vh; } else if (c.vh) c.vf = c.vh = 0; // vältande bil
   }
   netEnd(order) { this.finish(order); }
   // vår egen anslutning: tappad → kör vidare lokalt, rapporterna skickas igen när nätet är tillbaka
@@ -1958,7 +1975,7 @@ export class Race {
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, est: !c.retired && isFinite(r.t) ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
       pos: rows.findIndex(r => r.isPlayer) + 1,
       xpFaults: p.X ? { koppling: p.X.clWear > 0.45, turbo: p.X.turboDmg > 0.3, fjadring: Math.max(...p.X.dmg) > 0.35 ? p.X.dmg.indexOf(Math.max(...p.X.dmg)) + 1 : 0 } : null,
-      bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: p.kaato,
+      bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: !!(p.kaato || p.rolled),
       exhaustLoose: p.exhaustLoose, parts: { steer: p.steerDmg, gear: p.gearDmg, sign: p.pullSign || 0 }, finished: p.finished && !p.retired,
       time: p.finished && !p.retired ? p.finishT : null, radLeak: p.radLeak, dur: this.t, wear: [p.tireWearF, p.tireWearR],
       replay: this.rec && this.rec.f.length > 20 ? this.rec : null,
@@ -2074,6 +2091,7 @@ export class Race {
       const hR = (T.heightAt(c.x - ch * L - sh * W, c.z - sh * L + ch * W) + T.heightAt(c.x - ch * L + sh * W, c.z - sh * L - ch * W)) / 2 - (rw ? (rw[2] + rw[3]) * 0.5 * rk : 0);
       const hL = (T.heightAt(c.x - sh * W, c.z + ch * W) + T.heightAt(c.x - sh * W + ch * L * 0.5, c.z + ch * W + sh * L * 0.5)) / 2 - (rw ? (rw[1] + rw[3]) * 0.5 * rk : 0), hRt = (T.heightAt(c.x + sh * W, c.z - ch * W) + T.heightAt(c.x + sh * W + ch * L * 0.5, c.z - ch * W + sh * L * 0.5)) / 2 - (rw ? (rw[0] + rw[2]) * 0.5 * rk : 0);
       c.y = (hF + hR) / 2; c.tPitch = Math.atan2(hF - hR, 2 * L); c.tRoll = Math.atan2(hL - hRt, 2 * W);
+      if (c.vh) { const k = Math.max(0, 1 - Math.abs(Math.sin(c.vf / 2)) * 4); c.tRoll *= k; c.tPitch *= k; } // välter: marklutningen räknas i vältningen
       // Behåll 4-hjulig fysik-nickning & krängning från phys() (bodyPitch / bodyRoll)
       c.bPitch = c.bodyPitch || 0; c.bRoll = c.bodyRoll || 0;
       // Vägojämnhets-vibrationer: växer med farten, starkast på grus och utanför vägen, tystnar i luften över krön
@@ -2108,6 +2126,8 @@ export class Race {
     // kupén och förarkameran följer karossen (markens lutning + 3D-hopp + fjädringskompression + krängning, nickning och vibration)
     const pMat = M4.car(p.x, pY + (p.bY || 0) + (p.suspY || 0) * 0.75, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) - (p.vR || 0), (p.tPitch || 0) + (p.bPitch || 0) + (p.vP || 0));
 
+    // välter bilen följer kupén och ögonen med runt tyngdpunkten
+    const vRot = p.vh ? M4.mul(M4.localRotX(0, p.vh, 0, 0, p.vf), M4.localRotX(0, -0.52, 0, 0, 0)) : null; if (vRot) pMat.set(M4.mul(pMat, vRot));
     let eye, at, up = [0, 1, 0], fov = 1.05;
     // långa fordon (bussen): förarplatsen sitter längre fram och högre upp (spec.camF/camY) och jaktkamerorna hamnar längre bak
     const camT = p.spec.camF || p.spec.camY ? M4.localRotX(p.spec.camF || 0, p.spec.camY || 0, 0, 0, 0) : null, pMatC = camT ? M4.mul(pMat, camT) : pMat, ext = Math.max(0, (p.spec.len || 4.4) / 2 - 2.2);
@@ -2116,7 +2136,7 @@ export class Race {
       const hs = clamp(-this.camGy * 0.0044, -0.042, 0.042);
       const hf = clamp(-this.camGx * 0.0054, -0.046, 0.046);
       const hy = clamp(this.camLandY + Math.sin(this.t * 39) * 0.0022 * grvVib + shkY, -0.065, 0.04);
-      const m0 = M4.car(p.x, pY + (p.bY || 0) * 0.65 + (p.suspY || 0) * 0.45, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) * 0.28 - hs * 0.35 + shkX * 0.4, (p.tPitch || 0) + (p.bPitch || 0) * 0.22 + this.camLandY * 0.45), m = camT ? M4.mul(m0, camT) : m0;
+      const m0 = M4.car(p.x, pY + (p.bY || 0) * 0.65 + (p.suspY || 0) * 0.45, p.z, p.h, (p.tRoll || 0) - (p.bRoll || 0) * 0.28 - hs * 0.35 + shkX * 0.4, (p.tPitch || 0) + (p.bPitch || 0) * 0.22 + this.camLandY * 0.45), m1 = vRot ? M4.mul(m0, vRot) : m0, m = camT ? M4.mul(m1, camT) : m1;
       const point = (x, y, z) => [m[0]*x + m[4]*y + m[8]*z + m[12], m[1]*x + m[5]*y + m[9]*z + m[13], m[2]*x + m[6]*y + m[10]*z + m[14]];
       eye = point(-0.30 + hf, 1.08 + hy, -0.31 + hs + shkX);
       at = point(25, 0.95 + hy * 0.5, -0.31 + hs + driftLook * 25);
