@@ -7,7 +7,7 @@ const G = 9.81, H = 0.52, K2 = 0.40, clamp = (v, a, b) => v < a ? a : v > b ? b 
 // punkter på bilens tvärsnitt räknat från tyngdpunkten: [i sidled, höjd, hjul?]
 const shape = c => { const w = (c.spec.wid || 1.7) / 2, top = clamp((c.spec.hgt || 1.42), 1.3, 3.2) - H, p = []; for (const s of [-1, 1]) p.push([s * (w - 0.09), -H, 1], [s * w, -0.26, 0], [s * w, 0.36, 0], [s * w * 0.74, top, 0]); p.push([0, top + 0.02, 0]); return p; };
 
-export const VALT = { side: 6.2, soft: 1.15, hit: 5.2 }; // sidfart (m/s) och smäll (m/s) som krävs innan en vältning ens provas
+export const VALT = { side: 14, need: 2.5, dig: 0.18, hit: 8 }; // sidfart (m/s), sidokraft (g), hur fort hjulen gräver ner sig och smäll (m/s) som krävs innan en vältning ens provas
 
 // börja: o = { om, vup, mu } – rullhastighet, fart uppåt och hur hårt hjulen gräver i sidled
 export function startValt(c, o = {}) {
@@ -17,12 +17,12 @@ export function startValt(c, o = {}) {
 // Ska bilen snubbla? Anropas efter trackStep. st = underlag, soft = utanför vägen (mjuk mark där hjulen gräver ner sig)
 export function valtCheck(c, dt, st, trk) {
   const side = Math.abs(c.vy), off = !c.onSurf; c.valtCd = Math.max(0, (c.valtCd || 0) - dt);
-  const tgt = side > 2.5 ? (off ? 1 : st === 'grus' ? 0.32 : 0) : 0; c.dig = clamp((c.dig || 0) + (tgt - (c.dig || 0)) * Math.min(1, dt * (tgt > (c.dig || 0) ? side * 0.42 : 5)), 0, 1); // hjulen gräver ner sig ju längre de skjuts i sidled
+  const tgt = side > 2.5 ? (off ? 1 : st === 'grus' ? 0.32 : 0) : 0; c.dig = clamp((c.dig || 0) + (tgt - (c.dig || 0)) * Math.min(1, dt * (tgt > (c.dig || 0) ? side * VALT.dig : 5)), 0, 1); // hjulen gräver ner sig ju längre de skjuts i sidled
   if (c.valtCd > 0 || c.rev || side < VALT.side || (c.airY || 0) > 0.6) return false;
   const s = Math.sign(c.vy), ch = Math.cos(c.h), sh = Math.sin(c.h);
   let bank = 0; if (off) { const y0 = trk.heightAt(c.x, c.z), y1 = trk.heightAt(c.x - sh * s * 1.3, c.z + ch * s * 1.3); bank = clamp((y1 - y0) / 1.3, -0.6, 0.6); } // uppförsslänt i sladdens riktning = vall att snubbla på; nedför = lättare att rulla vidare
-  const need = 1.5, trip = 0.75 + (st === 'is' && !off ? 0 : 1.0 * c.dig) + 0.9 * Math.abs(bank) + (c.landImpact || 0) * 0.8; // sidokraft i g
-  if (trip * (0.8 + side * 0.028) < need) return false;
+  const trip = 0.75 + (st === 'is' && !off ? 0 : 1.0 * c.dig) + 0.9 * Math.abs(bank) + (c.landImpact || 0) * 0.8; // sidokraft i g
+  if (trip * (0.8 + side * 0.028) < VALT.need) return false;
   return startValt(c, { mu: clamp(trip, 1.2, 2.3), om: s * side * 0.06, vup: Math.max(0, bank) * side * 0.35 });
 }
 // Smäll i sidled från en annan bil: dv = ändringen i sidfart
