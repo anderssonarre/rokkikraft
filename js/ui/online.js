@@ -169,7 +169,7 @@ export const FREE_SETUP = ['spring', 'damper', 'press', 'camber', 'toeF', 'toeR'
 export function hostCarPanel(hm) {
   const t = hm?.car?.tune; if (!t) return '';
   return `<section class="panel"><h2>Värdens bil och inställningar</h2><p><b>${esc(hm.car.model)}</b> · #${esc(hm.car.num)} · ${esc(hm.car.hp)} hk · ${fmt(hm.car.kgHp, 1)} kg/hk · ${esc(hm.car.cls)}</p>
-    <table class="stats"><tr><td>Däck</td><td>${esc(TYRES[t.tyre]?.name || t.tyre)}</td></tr><tr><td>Bränsle</td><td>${esc(fuelById(t.fuel)?.name || t.fuel)} · λ ${fmt(t.lambda, 2)} · tändning ${t.ign > 0 ? '+' : ''}${fmt(t.ign || 0, 1)}°</td></tr>
+    <table class="stats"><tr><td>Däck</td><td>${esc(TYRES[t.tyre]?.name || t.tyre)}</td></tr><tr><td>Bränsle</td><td>${esc(hm.car.spec?.fuel?.name || fuelById(t.fuel).name)} · λ ${fmt(t.lambda, 2)} · ${hm.car.spec?.diesel ? "insprutning" : "tändning"} ${t.ign > 0 ? '+' : ''}${fmt(t.ign || 0, 1)}°</td></tr>
     ${SETUP_UI.map(([n, k, , , , f]) => `<tr><td>${n}</td><td>${['spring', 'damper'].includes(k) ? t[k] + ' · ' : ''}${f(t[k])}</td></tr>`).join('')}</table>
     <div class="row"><button class="btn small" data-act="copy-setup">📋 Använd samma chassiinställningar på min bil</button></div><p class="dim">Kopierar de gratis justeringarna (fjädring, dämpare, tryck, camber, toe, höjder, växlar och bromsar) – inte däck och fälgar.</p></section>`;
 }

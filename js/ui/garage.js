@@ -1,7 +1,7 @@
 // Garage, begagnatmarknad, sponsorer, trimning och bilinställningar.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { byEv } from '../events.js';
-import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_ADS_BUILT, USED_ADS_TRIM, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
+import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, DIESEL, PAINTS, DRIVERS, FAULTS, USED_ADS, USED_ADS_BUILT, USED_ADS_TRIM, USED_SELLERS, SPONSORS, GEARBOXES, COMBOS, BUILDS } from '../data.js';
 import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV, checkInspection } from '../engine.js';
 import { doneList } from '../market.js';
 import { S, save, activeCar, bodyOf, setBody, nyckel, bilnyckel } from '../state.js';
@@ -304,7 +304,7 @@ export function partsTable(id, s, cs = S.cars[id], act = id === S.active) {
   row('Växellåda', s.boxName ? `<b>${esc(s.boxName)}</b> · ${s.gears.length} växlar` : `Originallåda · ${s.gears.length} växlar`);
   row('Drivning', `${DRV_NAME[s.drv] || DRV_NAME.rwd}${s.conv ? ' · ombyggd' : ''}${s.trac ? ' · Lukkoperä' : ' · Öppen diff'}`);
   row('Däck', `<b>${esc(TYRES[t.tyre || 'std']?.name || '')}</b>`);
-  row('Bränsle', esc(fuelById(t.fuel).name));
+  row('Bränsle', esc(s.fuel.name));
   row('Lack · nummer', `${esc(paintOf(cs.paint).name)} · #${cs.num}`);
   const ups = UPG.filter(u => cs.upg?.[u.id]);
   for (const u of ups) { const l = cs.upg[u.id]; row(esc(u.name), `<b>${esc(u.levels[l - 1].name)}</b>${u.levels.length > 1 ? ` <small>nivå ${l}/${u.levels.length}</small>` : ''}`, act ? `<button class="btn small ghost" data-act="unmount" data-arg="${u.id}">Plocka av</button>` : ''); }
@@ -440,20 +440,20 @@ export function trim() {
       <button class="btn small ghost nocaps" data-act="preset" data-arg="eco">🌱 Snål (λ 1,08 · +2°)</button><button class="btn small ghost nocaps" data-act="preset" data-arg="safe">🛡 Knacksäker (λ 0,86 · −5°)</button></div>
     <div class="sliders">
       <label><span>Luft/bränsle-tal λ <b>${fmt(t.lambda, 2)}</b></span><input type="range" min="0.75" max="1.3" step="0.01" value="${t.lambda}" data-in="lambda"><small>0,75 fet · 0,90 max effekt · 1,00 stökiometrisk · 1,10 bäst ηb</small></label>
-      <label><span>Tändläge relativt MBT <b>${t.ign > 0 ? '+' : ''}${fmt(Math.min(t.ign, s.ignMax))}°</b></span><input type="range" min="-15" max="${s.ignMax}" step="1" value="${Math.min(t.ign, s.ignMax)}" data-in="ign"><small>−15° sen och säker · 0° MBT · +${s.ignMax}° tidig${s.ignMax < 10 ? ' (justerbar tändning ger +10°)' : ''}${s.knockCtl && e.ign < t.ign ? ` · knackregleringen backar till ${fmt(e.ign, 1)}°` : ''}</small></label>
+      <label><span>${s.diesel ? 'Insprutning' : 'Tändläge'} relativt MBT <b>${t.ign > 0 ? '+' : ''}${fmt(Math.min(t.ign, s.ignMax))}°</b></span><input type="range" min="-15" max="${s.ignMax}" step="1" value="${Math.min(t.ign, s.ignMax)}" data-in="ign"><small>−15° sen och säker · 0° MBT · +${s.ignMax}° tidig${s.ignMax < 10 ? ' (justerbar tändning ger +10°)' : ''}${s.knockCtl && e.ign < t.ign ? ` · knackregleringen backar till ${fmt(e.ign, 1)}°` : ''}</small></label>
       <label><span>Slutväxel <b>${fmt(t.finalScale, 2)}× (${fmt(s.final, 2)})</b></span><input type="range" min="0.85" max="1.2" step="0.01" value="${t.finalScale}" data-in="finalScale"><small>0,85 lång (toppfart) · 1,20 kort (acceleration) · utväxlad toppfart på högsta växeln ${fmt(topV())} km/h</small></label>
       <label class="${hasBias ? '' : 'off'}"><span>Bromsbalans fram <b>${fmt(t.bias * 100)} %</b></span><input type="range" min="0.5" max="0.75" step="0.01" value="${t.bias}" data-in="bias" ${hasBias ? '' : 'disabled'}><small>${hasBias ? 'Mer bak hjälper bilen att svänga in, men bakhjulen låser tidigare.' : 'Kräver Bromsar nivå 1 i Garaget.'}</small></label></div></section>
-  <section class="panel"><h2>Bränsle</h2><div class="cards">${FUELS.map(x => { const own = S.fuels.includes(x.id);
-    return `<div class="card ${t.fuel === x.id ? 'sel own' : own ? 'own' : ''}"><div class="c-top"><span>${x.short}</span><b>${t.fuel === x.id ? 'AKTIV' : own ? 'ÄGD' : eur(x.price)}</b></div><strong>${x.name}</strong><p>${x.desc}</p>
-      <ul><li>Knackgräns ${fmt(x.knock, 1)}</li><li>LHV ${fmt(x.lhv, 1)} MJ/kg · (A/F)s ${fmt(x.afs, 1)}</li><li>Förångningskylning −${x.cool} K</li></ul>
-      ${t.fuel === x.id ? '' : own ? `<button class="btn small" data-act="fuel" data-arg="${x.id}">Tanka</button>` : `<button class="btn small" data-act="fuel-buy" data-arg="${x.id}" ${S.money >= x.price ? '' : 'disabled'}>Lås upp (${eur(x.price)})</button>`}</div>`; }).join('')}</div></section>
+  <section class="panel"><h2>Bränsle</h2><div class="cards">${(s.diesel ? [DIESEL] : FUELS).map(x => { const own = s.diesel || S.fuels.includes(x.id), akt = f.id === x.id;
+    return `<div class="card ${akt ? 'sel own' : own ? 'own' : ''}"><div class="c-top"><span>${x.short}</span><b>${akt ? 'AKTIV' : own ? 'ÄGD' : eur(x.price)}</b></div><strong>${x.name}</strong><p>${x.desc}</p>${s.sot ? '<p>Fetare blandning (lägre λ) ger mer svart rök på gasen.</p>' : ''}
+      <ul>${s.diesel ? '' : `<li>Knackgräns ${fmt(x.knock, 1)}</li>`}<li>LHV ${fmt(x.lhv, 1)} MJ/kg · (A/F)s ${fmt(x.afs, 1)}</li>${s.diesel ? '' : `<li>Förångningskylning −${x.cool} K</li>`}</ul>
+      ${akt ? '' : own ? `<button class="btn small" data-act="fuel" data-arg="${x.id}">Tanka</button>` : `<button class="btn small" data-act="fuel-buy" data-arg="${x.id}" ${S.money >= x.price ? '' : 'disabled'}>Lås upp (${eur(x.price)})</button>`}</div>`; }).join('')}</div></section>
   ${ddPanel('t-tel', 'Mätvärden från motorn', () => `<div class="g-top"><div class="g-info"><h2>Telemetri vid ${fmt(rpm)} rpm</h2>
       <div class="tiles"><div><span>Effekt</span><b>${fmt(e.P, 1)} kW</b><small>${fmt(e.P * 1.36)} hk</small></div><div><span>Moment</span><b>${fmt(e.T)} Nm</b></div>
         <div><span class="nocaps">Verkningsgrad ηb</span><b>${fmt(e.etab * 100, 1)} %</b></div><div class="${e.margin < 0 ? 'bad' : ''}"><span>Knackmarginal</span><b>${fmt(e.margin, 2)}</b><small>lägsta ${fmt(k.minMargin, 2)}</small></div>
         <div><span>BSFC</span><b>${fmt(e.bsfc)} g/kWh</b></div><div><span>Faktisk A/F</span><b>${fmt(e.af, 1)}</b><small>stök. ${fmt(f.afs, 1)}</small></div>
         <div><span>Laddtryck · Ti</span><b>${e.boost > 0.01 ? fmt(e.boost, 2) + ' bar' : 'Sug'}</b><small>${fmt(e.Ti)} °C · ηV ${fmt(e.etaV * 100)} %</small></div>
         <div class="${k.maxCool > s.cool * 1.25 ? 'bad' : ''}"><span>Kylbehov</span><b>${fmt(k.maxCool)} kW</b><small>kylare ${fmt(s.cool)} kW</small></div></div>
-      <p class="${k.minMargin < 0 ? 'warnbox' : 'okbox'}">${f.name} (knackgräns ${fmt(f.knock, 1)}): ${k.minMargin < 0 ? (s.knockCtl ? '⚠ Knackregleringen får backa tändningen – du tappar effekt.' : '⚠ Motorn knackar. Den tappar effekt och tar skada under heatet. Kör fetare, senare tändning eller bättre bränsle.') : '✓ Ingen knack i hela registret.'}</p></div>
+      <p class="${k.minMargin < 0 ? 'warnbox' : 'okbox'}">${s.diesel ? '✓ Dieselmotorn knackar inte.' : `${f.name} (knackgräns ${fmt(f.knock, 1)}): ${k.minMargin < 0 ? (s.knockCtl ? '⚠ Knackregleringen får backa tändningen – du tappar effekt.' : '⚠ Motorn knackar. Den tappar effekt och tar skada under heatet. Kör fetare, senare tändning eller bättre bränsle.') : '✓ Ingen knack i hela registret.'}`}</p></div>
     <div class="g-curve"><canvas id="curve" width="640" height="380"></canvas><div class="legend"><span><i class="l1"></i>Moment (Nm)</span><span><i class="l2"></i>Effekt (kW)</span><span><i class="l3"></i>Original</span></div></div></div><h2>Energiflödet (MEP-kedjan)</h2>
     ${bar('Bränsle (FUELMEP)', e.fuelmep, e.fuelmep, 'f1')}${bar('Förbränt (QMEP)', e.qmep, e.fuelmep, 'f2')}${bar('Oförbränt (CLMEP)', e.clmep, e.fuelmep, 'f6')}${bar('Avgas (ExMEP)', e.exmep, e.fuelmep, 'f3')}${bar('Kylvatten (HTMEP)', e.htmep, e.fuelmep, 'f4')}
     ${bar('Indikerat (IMEPg)', e.imep, e.fuelmep, 'f2')}${bar('Pumpning (PMEP)', e.pmep, e.fuelmep, 'f6')}${bar('Friktion (FMEP)', e.fmep, e.fuelmep, 'f6')}${bar('Broms (BMEP)', e.bmep, e.fuelmep, 'f5')}

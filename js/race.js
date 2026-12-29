@@ -2034,7 +2034,7 @@ export class Race {
         const thr = c.thr || 0, sg = c.sotG !== c.gear; c.sotG = c.gear; if (sg) c.sotL = Math.min(c.sotL || 0, 0.25);
         c.sotL = (c.sotL || 0) + (thr - (c.sotL || 0)) * Math.min(1, dt * (thr > (c.sotL || 0) ? 1.5 : 5));
         const puff = Math.max(0, thr - c.sotL), me = c === (this.watched() || this.player);
-        c.sotE = Math.min(6, (c.sotE || 0) + (puff * 75 + thr * 11) * (0.7 + Math.min(0.8, v / 25)) * dt * (this.q ? 1 : 0.6) * (me ? 1 : 0.6));
+        c.sotE = Math.min(6, (c.sotE || 0) + (puff * 75 + thr * 11) * clamp(1 + (0.95 - c.spec.lambda) * 4, 0.25, 1.6) * (0.7 + Math.min(0.8, v / 25)) * dt * (this.q ? 1 : 0.6) * (me ? 1 : 0.6));
         while (c.sotE > 1) {
           c.sotE -= 1; const g = 0.012 + Math.random() * 0.03, k = 0.45 + 0.55 * Math.min(1, puff * 1.8), lz = -0.48;
           const q = { sot: k, x: c.x - ch * 2.38 - sh * lz, y: (c.y || 0) + (c.airY || 0) + 0.3, z: c.z - sh * 2.38 + ch * lz, vx: wvx * 0.8 - ch * (1.6 + 2.2 * k) + (Math.random() - 0.5) * 0.8, vy: 0.5 + Math.random() * 0.8, vz: wvz * 0.8 - sh * (1.6 + 2.2 * k) + (Math.random() - 0.5) * 0.8, life: 0, max: 0.9 + Math.random() * 0.8 + 0.7 * k, s: 0.13 + Math.random() * 0.08, d: [g, g, g * 1.05] };

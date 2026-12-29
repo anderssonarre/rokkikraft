@@ -321,7 +321,7 @@ export const ENGINES = {
     desc: '2,5-liters 24V V6 från Vekstra/Kalipra – fylligt vrid utan turbo.' },
   vag_18_20v: { id: 'vag_18_20v', name: 'Volkkari/Hauki 1.8 20V (5 ventiler/cyl)', Vd: 1.8, cyl: 4, redline: 6800, rc: 10.3, etaPeak: 0.90, peakRpm: 4800, price: 0, kg: 0,
     desc: '20-ventilers 1,8-fyra i Passeli / Hauki Nelonen.' },
-  vag_25_tdi: { id: 'vag_25_tdi', name: 'Volkkari/Hauki 2.5 TDI V6', Vd: 2.5, cyl: 6, hp: 270, redline: 4800, rc: 5.8, etaPeak: 0.92, peakRpm: 2800, boost: 1.9, bs: 1200, bf: 2300, ic: 0.92, price: 900, kg: 60, sot: 1,
+  vag_25_tdi: { id: 'vag_25_tdi', name: 'Volkkari/Hauki 2.5 TDI V6', Vd: 2.5, cyl: 6, hp: 270, redline: 4800, rc: 5.8, etaPeak: 0.92, peakRpm: 2800, boost: 1.9, bs: 1200, bf: 2300, ic: 0.92, price: 900, kg: 60, sot: 1, diesel: 1,
     desc: '2,5-liters V6-turbodiesel med större turbo, stor intercooler och rikligt med bränsle: 270 hk och över 500 Nm. Svart rök på gasen hör till, motorn mår bra. Varvar bara till 4 800.' },
   vag_28_v6: { id: 'vag_28_v6', name: 'Volkkari/Hauki 2.8 V6 30V', Vd: 2.8, cyl: 6, redline: 6800, rc: 10.3, etaPeak: 0.91, peakRpm: 4800, price: 280, kg: 26,
     desc: '2,8-liters 30V V6 – körs både i framhjulsdriven Passeli (Vetari) och i 4WD→RWD-ombyggda Passeli/Nelonen i Kardaani!' },
@@ -457,7 +457,7 @@ export const ENGINES = {
     desc: 'Rapporterad i V8-Volga i Super under 2026! 4,4-liters V8 med enormt vridmoment genom hela registret.' },
   nissan_sr20de: { id: 'nissan_sr20de', name: 'Nissi Sissi 2.0 16V', Vd: 2.0, cyl: 4, valves: 16, hp: 140, redline: 7000, rc: 10.0, etaPeak: 0.88, peakRpm: 4800, price: 0, kg: 0,
     desc: 'Nissis tvåliters sextonventilare från Primula och Sanni: 140 hk, varvvillig och tålig.' },
-  paccar_mx11: { id: 'paccar_mx11', name: 'Pakkari 10,8 L R6 turbodiesel (buss)', Vd: 10.8, cyl: 6, redline: 2300, rc: 5.8, etaPeak: 0.90, peakRpm: 1150, hp: 449, boost: 2.0, bs: 850, bf: 1200, ic: 0.85, price: 0, kg: 0,
+  paccar_mx11: { id: 'paccar_mx11', name: 'Pakkari 10,8 L R6 turbodiesel (buss)', Vd: 10.8, cyl: 6, redline: 2300, rc: 5.8, etaPeak: 0.90, peakRpm: 1150, hp: 449, diesel: 1, boost: 2.0, bs: 850, bf: 1200, ic: 0.85, price: 0, kg: 0,
     desc: 'Bussmotorn: sexcylindrig turbodiesel på 10,8 liter med 449 hk och drygt 2 100 Nm redan vid 1 250 varv. Varvar bara till 2 300.' },
 };// Drivlineregistret (Excel): 39 motorer och 11 växellådor – se js/drivlina.js
 Object.assign(ENGINES, REG_ENGINES);
@@ -555,6 +555,8 @@ export const UPG = [
       desc: 'Endast innanför rambenens yttermått: 1 st max 60×60×3 mm (eller Ø60 mm) rör + 2 vertikala möbelrör (max 2 mm gods) vid rambenen, klätt med max 1,5 mm plåt/stålnät. Inga balkar utanför rambenen! Skador −55 %.' } ] },
 ];
 
+// dieselmotorer (ENGINES: diesel: 1) går alltid på diesel; bilens bensinval ligger kvar i tune.fuel om motorn byts tillbaka
+export const DIESEL = { id: 'diesel', name: 'Diesel', short: 'DIESEL', price: 0, knock: 13, lhv: 42.8, afs: 14.5, cool: 0, desc: 'Dieselmotorn tänder av trycket i cylindern och går bara på diesel.' };
 export const FUELS = [
   { id: 'b95', name: 'Bensin 95', short: '95', price: 0, knock: 11.5, lhv: 43.0, afs: 14.5, cool: 4,
     desc: 'Standardbränsle. Räcker gott till en sugmotor med originalkompression.' },
