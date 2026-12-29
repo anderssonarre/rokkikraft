@@ -10,7 +10,7 @@ Lägg sömlösa slingor (ogg, mp3, m4a eller wav, 1-4 sekunder, jämnt varvtal) 
   }
 }
 
-Nyckeln är bilens id (t.ex. "v940"), motorns id (t.ex. "volvo_b230") eller motortypen (gammal4, modern4, turbo4, boxer4, r5, r6, v6, v8, v8flat, diesel).
+Nyckeln är bilens id (t.ex. "v940"), motorns id (t.ex. "volvo_b230") eller motortypen (gammal4, modern4, turbo4, boxer4, r5, r6, v6, v8, v8flat, diesel, dieselv6).
 Talet är varvtalet i inspelningen. "lage": "ersatt" = bara inspelningen, "blanda" = inspelningen ihop med synten.
 "on" = med gas, "off" = gassläpp (frivilligt). Minst två fungerande on-slingor krävs, annars används synten.
 Använd bara inspelningar du har gjort själv eller har rätt att använda.

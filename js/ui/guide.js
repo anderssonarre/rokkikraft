@@ -81,7 +81,7 @@ const SV = {
         <li><b>Utanför vägen:</b> en klocka räknar ner från 3 och bilen ställs tillbaka på vägen. ${K('R')} gör det direkt. Genar du utanför vägen stoppas bilen (GENVÄG). Mellan delar av banan som går nära varandra finns en osynlig gräns i diket.</li>
         <li><b>Målgång:</b> efter målflaggan kör bilen själv av banan till STOP-skylten och depån. ${K('Enter')} (eller ett tryck på skärmen) hoppar direkt till resultatet.</li>
       </ol>
-      <p><b>Skador:</b> smällar ger bucklor och kan skada kylare, motor, fjädring, styrning, växellåda och avgasrör – meddelandet på skärmen säger vad som hänt. Rullar bilen (takrännan i marken) är heatet slut (KA). <b>Paus</b> ger Fortsätt eller Bryt heatet. Efter heatet kan du se en repris och spara bilder.</p>`],
+      <p><b>Skador:</b> smällar ger bucklor och kan skada kylare, motor, fjädring, styrning, växellåda och avgasrör – meddelandet på skärmen säger vad som hänt. Vit ånga ur motorrummet = kylaren läcker eller motorn kokar. Tjock vit rök ur avgasröret = topplockspackningen har gått; det händer om du pressar en varm motor för länge. Rullar bilen (takrännan i marken) är heatet slut (KA). <b>Paus</b> ger Fortsätt eller Bryt heatet. Efter heatet kan du se en repris och spara bilder.</p>`],
     ['regler', '⚖️', 'Regler och straff', 'Li, Vi, varningar och gul flagg', `
       <ul>
         <li><b>Ordningen i resultatet:</b> felfria förare först, sedan <b>Li</b> (lisälenkki missad eller felkörd), <b>Vi</b> (tjuvstart), brutna (<b>K</b>) och rullade (<b>KA</b>), sedan förare med varning och sist de som inte startade (<b>P</b>).</li>
@@ -220,7 +220,7 @@ const FI = {
         <li><b>Tieltä ulos:</b> kello laskee kolmesta ja auto palautetaan tielle. ${K('R')} tekee sen heti. Jos oikaiset tien ulkopuolelta, auto pysäytetään (OIKOTIE). Lähekkäin kulkevien rataosuuksien välissä ojassa on näkymätön raja.</li>
         <li><b>Maali:</b> ruutulipun jälkeen auto ajaa itse radalta STOP-merkille ja varikolle. ${K('Enter')} (tai napautus näyttöön) vie suoraan tuloksiin.</li>
       </ol>
-      <p><b>Vauriot:</b> törmäykset tekevät lommoja ja voivat vaurioittaa jäähdytintä, moottoria, jousitusta, ohjausta, vaihteistoa ja pakoputkea – ruudun viesti kertoo, mitä tapahtui. Jos auto kaatuu (vesikouru maassa), erä päättyy (KA). <b>Tauko</b> antaa valinnat Jatka tai Keskeytä erä. Erän jälkeen voit katsoa uusinnan ja tallentaa kuvia.</p>`],
+      <p><b>Vauriot:</b> törmäykset tekevät lommoja ja voivat vaurioittaa jäähdytintä, moottoria, jousitusta, ohjausta, vaihteistoa ja pakoputkea – ruudun viesti kertoo, mitä tapahtui. Valkoinen höyry konehuoneesta = jäähdytin vuotaa tai moottori kiehuu. Paksu valkoinen savu pakoputkesta = kannentiiviste on pettänyt; niin käy, jos rasitat kuumaa moottoria liian pitkään. Jos auto kaatuu (vesikouru maassa), erä päättyy (KA). <b>Tauko</b> antaa valinnat Jatka tai Keskeytä erä. Erän jälkeen voit katsoa uusinnan ja tallentaa kuvia.</p>`],
     ['regler', '⚖️', 'Säännöt ja rangaistukset', 'Li, Vi, varoitukset ja keltainen lippu', `
       <ul>
         <li><b>Järjestys tuloksissa:</b> virheettömät kuljettajat ensin, sitten <b>Li</b> (lisälenkki ajamatta tai väärin ajettu), <b>Vi</b> (vilppilähtö), keskeyttäneet (<b>K</b>) ja kaatuneet (<b>KA</b>), sitten varoituksen saaneet ja viimeisinä ne, jotka eivät lähteneet (<b>P</b>).</li>
@@ -359,7 +359,7 @@ const EN = {
         <li><b>Off the road:</b> a clock counts down from 3 and the car is put back on the road. ${K('R')} does it at once. Cutting the track off the road stops the car (SHORTCUT). Between parts of the track that run close together there is an invisible boundary in the ditch.</li>
         <li><b>Finish:</b> after the chequered flag the car drives itself off the track to the STOP sign and the paddock. ${K('Enter')} (or a tap on the screen) jumps straight to the results.</li>
       </ol>
-      <p><b>Damage:</b> impacts dent the car and can damage the radiator, engine, suspension, steering, gearbox and exhaust – the on-screen message tells you what happened. If the car rolls over (gutter in the ground), the heat is over (KA). <b>Pause</b> offers Continue or Retire from the heat. After the heat you can watch a replay and save pictures.</p>`],
+      <p><b>Damage:</b> impacts dent the car and can damage the radiator, engine, suspension, steering, gearbox and exhaust – the on-screen message tells you what happened. White steam from the engine bay = the radiator is leaking or the engine is boiling. Thick white smoke from the exhaust = the head gasket has blown, which happens if you push a hot engine for too long. If the car rolls over (gutter in the ground), the heat is over (KA). <b>Pause</b> offers Continue or Retire from the heat. After the heat you can watch a replay and save pictures.</p>`],
     ['regler', '⚖️', 'Rules and penalties', 'Li, Vi, warnings and yellow flag', `
       <ul>
         <li><b>Order in the results:</b> drivers without faults first, then <b>Li</b> (joker lap missed or driven wrongly), <b>Vi</b> (jump start), retired (<b>K</b>) and rolled (<b>KA</b>), then drivers with a warning, and last those who didn't start (<b>P</b>).</li>

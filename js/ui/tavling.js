@@ -164,6 +164,7 @@ export function svJobs(ev) {
   if (ev.exhaustLoose) J.push({ id: 'exh', n: '🔩 Fäst avgasröret', d: 'Krävs för att få starta (110 dB)', min: 3, cost: 15, must: 1 });
   if ((P.steer || 0) > 2) J.push({ id: 'steer', n: '🎯 Rikta styrningen', d: `Styrningen ${Math.round(P.steer)} % sned`, min: 9, cost: Math.ceil(P.steer * 0.6) });
   if ((P.gear || 0) > 2) J.push({ id: 'gear', n: '⚙️ Laga växellådan', d: `Växellådan ${Math.round(P.gear)} % skadad`, min: 14, cost: Math.ceil(P.gear * 0.9) });
+  if (P.head) J.push({ id: 'head', n: '♨️ Byt topplockspackning', d: 'Bilen ryker vitt och har tappat kraft', min: 15, cost: 60 });
   if (ev.wear && ev.wear[0] + ev.wear[1] > 10) J.push({ id: 'tyres', n: '🛞 Byt däck', d: `Slitage ${Math.round(ev.wear[0])} / ${Math.round(ev.wear[1])} %`, min: 5, cost: 40 });
   return J;
 }
@@ -175,7 +176,7 @@ export function svDo(ev, id) {
   if (S.money < j.cost) { toast(`Du har inte råd (${eur(j.cost)}).`); return false; }
   S.money -= j.cost; sv.left -= j.min; sv.log.push(j.n); if (sv.log.length >= 3) achieve('service');
   if (id === 'body') { ev.dmg = Math.max(0, ev.dmg - 30); if (!ev.cm) scaleBody(activeCar(), ev.dmg); } else if (id === 'rad') ev.radLeak = false; else if (id === 'exh') ev.exhaustLoose = false;
-  else if (id === 'steer') ev.parts = { ...ev.parts, steer: 0 }; else if (id === 'gear') ev.parts = { ...ev.parts, gear: 0 }; else if (id === 'tyres') ev.wear = [0, 0];
+  else if (id === 'steer') ev.parts = { ...ev.parts, steer: 0 }; else if (id === 'gear') ev.parts = { ...ev.parts, gear: 0 }; else if (id === 'head') ev.parts = { ...ev.parts, head: 0 }; else if (id === 'tyres') ev.wear = [0, 0];
   save(); return true;
 }
 let SVT = null;
@@ -249,7 +250,7 @@ export function resTable(rows, money) {
 export const LADDER = [['alku', 'Alkuerä'], ['kerailu', 'Keräily'], ['lastcall', 'Last Call'], ['semi', 'Semi'], ['F', 'F'], ['E', 'E'], ['D', 'D'], ['C', 'C'], ['B', 'B'], ['A', 'A']];
 export function eventView() {
   const ev = U.ev; if (!ev) { U.view = 'karriar'; return karriar(); }
-  const ch = ev.ch, t = TRACKS.find(x => x.id === ev.e.track), cost = Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9) : 0));
+  const ch = ev.ch, t = TRACKS.find(x => x.id === ev.e.track), cost = Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9 + (ev.parts.head ? 60 : 0)) : 0));
   const curKey = ch.round === 'final' ? ch.letter : ch.round;
   let h = `<section class="panel evhead"><span class="kick">${t.name.toUpperCase()} · ${SURF[t.surface].name.toUpperCase()} · ${ev.rules.name.toUpperCase()} · ${ch.cfg.perStart} FÖRARE/START · ${ev.laps} VARV${ev.rules.joker ? ' · JOKERLAP' : ''}</span><h1>${ev.e.name}</h1>
     <div class="ladder">${LADDER.map(([k, n]) => `<span class="${k === curKey ? 'cur' : ''} ${k.length === 1 ? 'fin' : ''}">${n}</span>`).join('<i>›</i>')}</div>
@@ -425,7 +426,7 @@ export const ACT_TAVLING = {
   'sv-job'(a) { const ev = U.ev; if (ev) svDo(ev, a); },
   'ev-tyres'() { const ev = U.ev; if (ev && S.money >= 40) { S.money -= 40; ev.wear = [0, 0]; save(); toast('Fräscha däck monterade.'); } },
   'ev-repair'() {
-    const ev = U.ev, cost = Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9) : 0));
+    const ev = U.ev, cost = Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9 + (ev.parts.head ? 60 : 0)) : 0));
     if (S.money >= cost) { S.money -= cost; ev.dmg = 0; ev.radLeak = false; ev.exhaustLoose = false; ev.parts = null; if (!ev.cm) setBody(activeCar(), 0); save(); toast('Bilen är lagad och avgasröret fäst (≤110 dB).'); }
   },
   'ev-kaato'() {

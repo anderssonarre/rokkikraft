@@ -1739,8 +1739,8 @@ export class View3 {
       const d = q.d || o.dust;
       const drift = q.life * (0.42 + u * 0.68), lift = Math.min(1.6, q.life * 0.26);
       pa.position.setXYZ(N, q.x + wx0 * drift, q.y + lift, q.z + wz0 * drift);
-      const fadeIn = Math.min(1, u * 6.5), fadeOut = Math.pow(Math.max(0, 1 - u), 1.3);
-      pa.col.setXYZW(N, d[0], d[1], d[2], 0.46 * fadeIn * fadeOut);
+      const fadeIn = q.sot ? Math.min(1, 0.25 + q.life * 12) : Math.min(1, u * 6.5), fadeOut = Math.pow(Math.max(0, 1 - u), 1.3);
+      pa.col.setXYZW(N, d[0], d[1], d[2], (q.sot ? 0.16 + 0.5 * q.sot : 0.46) * fadeIn * fadeOut);
       pa.sz.setX(N, q.s * 2.75 * (0.80 + u * 1.45));
       pa.rot.setX(N, (q.max * 19.3 + q.s * 7.1) + q.life * 0.65);
       N++;

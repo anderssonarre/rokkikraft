@@ -30,7 +30,7 @@ export function xpInit(c) {
   const X = c.X = { a: L * (1 - fr), b: L * fr, tw, Fs, k, cd, arb: [Math.max(0, K * kRollF - KsF) / (tw * tw), Math.max(0, K * (1 - kRollF) - KsR) / (tw * tw)],
     bump: 0.05 + ride * 0.0045, droop: 0.1, kbs: k[0] * 14, Ip: m * (L * L) * 0.26, Ir: m * tw * tw * 0.2, cg: 0.52,
     h: 0, hv: 0, p: 0, pv: 0, r: 0, rv: 0, d: [0, 0, 0, 0], F: Fs.slice(), dmg: [0, 0, 0, 0], bt: [0, 0, 0, 0], fyF: 0, fyR: 0, fyN: [0, 0, 0, 0],
-    bst: 0, turboDmg: s.turboDmg0 || 0, clT: 45, clWear: s.clutchWear0 || 0, clSlip: 0, Pb: 0, wG: [1, 1, 1, 1] };
+    bst: 0, turboDmg: s.turboDmg0 || 0, tD0: s.turboDmg0 || 0, clT: 45, clWear: s.clutchWear0 || 0, clSlip: 0, Pb: 0, wG: [1, 1, 1, 1] };
   if (s.suspDmg0) X.dmg[s.suspDmg0.k & 3] = s.suspDmg0.v;
   if (s.boost > 0) X.tqNA = torqueTable({ ...s, boost: 0 });
   { let tp = 0; for (let r = 1000; r <= s.redline; r += 250) tp = Math.max(tp, c.tq(r)); X.tqPeak = tp || 150; }

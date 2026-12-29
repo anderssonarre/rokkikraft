@@ -23,7 +23,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname ||
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
-const G = 9.81, DT = 1 / 240, REC_K = 22, ONE4 = [1, 1, 1, 1];
+const G = 9.81, DT = 1 / 240, REC_K = 23, ONE4 = [1, 1, 1, 1];
 // AI-körstilar: k = kurvfart (andel av profilen), agg = hur nära/hårt den går på andra, noise = små misstag i styrningen
 export const AI_STYLES = [
   { id: 'aggressiv', name: 'aggressiv', k: 1.015, agg: 0.25, noise: 0.01 },
@@ -433,6 +433,7 @@ export function phys(c, dt, trk) {
     c.backfire = 0.85 + Math.random() * 0.15;
     c.backfireEv = Math.max(c.backfireEv || 0, c.backfire);
   }
+  if (c.spec.sot) c.backfire = c.backfireEv = 0; // en diesel smäller inte, den ryker
   c.prevThr = c.thr;
 
   const ch = Math.cos(c.h), sh = Math.sin(c.h);
@@ -891,7 +892,7 @@ export class Race {
     if (this.spectate) { SPEC_MUSIC.vol = (cfg.settings?.music ?? 40) / 100; SPEC_MUSIC.play(); } // egen musik när man tittar på andra heat
     if (this.spectate) { const p = this.player; p.isPlayer = false; if (!p.remote) p.ai = { jokerLap: 0, off: 0, stuck: 0, prof: null }; p.diff = cfg.player.diff ?? 0.8; p.pow = cfg.player.powScale || 1; p.aids = { abs: 1, tc: 1, auto: 1 }; for (const c of this.cars) c.auto = true; }
     if (LOCAL && location.search.includes('auto')) { const c = this.player; c.auto = true; c.skill = 0.97; c.ai = { jokerLap: 0, off: 0, stuck: 0, prof: null }; c.aids = { abs: 1, tc: 1, auto: 1 }; }
-    this.player.dmg = cfg.dmg0 || 0; this.player.tireWearF = cfg.wear0?.[0] || 0; this.player.tireWearR = cfg.wear0?.[1] || 0; this.player.radLeak = !!cfg.radLeak0; if (cfg.parts0) { const P = this.player; P.steerDmg = cfg.parts0.steer || 0; P.gearDmg = cfg.parts0.gear || 0; P.pullSign = cfg.parts0.sign || 0; P.pull = (P.pullSign || 0) * 0.075 * P.steerDmg / 100; P.gearLoss = P.gearDmg >= 80 ? 2 : P.gearDmg >= 45 ? 1 : 0; }
+    this.player.dmg = cfg.dmg0 || 0; this.player.tireWearF = cfg.wear0?.[0] || 0; this.player.tireWearR = cfg.wear0?.[1] || 0; this.player.radLeak = !!cfg.radLeak0; if (cfg.parts0) { const P = this.player; P.steerDmg = cfg.parts0.steer || 0; P.gearDmg = cfg.parts0.gear || 0; P.hg = cfg.parts0.head ? 1 : 0; P.pullSign = cfg.parts0.sign || 0; P.pull = (P.pullSign || 0) * 0.075 * P.steerDmg / 100; P.gearLoss = P.gearDmg >= 80 ? 2 : P.gearDmg >= 45 ? 1 : 0; }
     const needMirrors = !this.sideContact;
     for (const c of this.cars) {
       if (this.R) c.obj = this.view.addCar(c.spec.body, c.paint, { model: c.spec.id, liv: c.liv, full: c.isPlayer && !(cfg.settings?.softBody && !cfg.replay), bars: c.spec.dmg < 1, mirrors: needMirrors, bw: c.bw, num: c.isPlayer ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98) });
@@ -1169,7 +1170,7 @@ export class Race {
     const a = new Float32Array(R.n * REC_K);
     this.cars.forEach((c, j) => { const o = j * REC_K; a[o] = c.x; a[o + 1] = c.z; a[o + 2] = c.h; a[o + 3] = c.vx; a[o + 4] = c.vy; a[o + 5] = c.r || 0; a[o + 6] = c.steer || 0; a[o + 7] = c.rpm || 0;
       a[o + 8] = c.gear || 1; a[o + 9] = c.thr || 0; a[o + 10] = c.brk || 0; a[o + 11] = c.dmg || 0; a[o + 12] = c.airY || 0; a[o + 13] = c.prog || 0; a[o + 14] = c.i || 0; a[o + 15] = c.lat || 0;
-      a[o + 16] = c.finished ? 1 : 0; a[o + 17] = c.wheelSpin ?? c.wspin ?? 0; a[o + 18] = c.bodyPitch || 0; a[o + 19] = c.bodyRoll || 0; a[o + 20] = c.vf || 0; a[o + 21] = c.vh || 0; });
+      a[o + 16] = c.finished ? 1 : 0; a[o + 17] = c.wheelSpin ?? c.wspin ?? 0; a[o + 18] = c.bodyPitch || 0; a[o + 19] = c.bodyRoll || 0; a[o + 20] = c.vf || 0; a[o + 21] = c.vh || 0; a[o + 22] = (c.radLeak ? 1 : 0) | (c.hg ? 2 : 0) | (c.isPlayer && c.temp > 112 ? 4 : 0); });
     R.f.push(a);
   }
   playReplay(dt) {
@@ -1180,7 +1181,7 @@ export class Race {
     this.cars.forEach((c, j) => { if (j >= R.n) return; const o = j * K; let dh = B[o + 2] - A[o + 2]; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
       c.x = L(A[o], B[o]); c.z = L(A[o + 1], B[o + 1]); c.h = A[o + 2] + dh * al; c.vx = L(A[o + 3], B[o + 3]); c.vy = L(A[o + 4], B[o + 4]); c.r = A[o + 5]; c.steer = L(A[o + 6], B[o + 6]);
       c.rpm = L(A[o + 7], B[o + 7]); c.gear = A[o + 8]; c.thr = A[o + 9]; c.brk = A[o + 10]; c.dmg = A[o + 11]; c.airY = L(A[o + 12], B[o + 12]); c.prog = L(A[o + 13], B[o + 13]); c.i = A[o + 14]; c.lat = A[o + 15];
-      c.finished = A[o + 16] > 0.5; c.wheelSpin = A[o + 17]; c.bodyPitch = A[o + 18]; c.bodyRoll = A[o + 19]; if (K > 21) { const on = A[o + 21] && B[o + 21]; c.vf = on ? L(A[o + 20], B[o + 20]) : A[o + 20]; c.vh = on ? L(A[o + 21], B[o + 21]) : A[o + 21]; } c.slip = 0; c.onSurf = true; });
+      c.finished = A[o + 16] > 0.5; c.wheelSpin = A[o + 17]; c.bodyPitch = A[o + 18]; c.bodyRoll = A[o + 19]; if (K > 21) { const on = A[o + 21] && B[o + 21]; c.vf = on ? L(A[o + 20], B[o + 20]) : A[o + 20]; c.vh = on ? L(A[o + 21], B[o + 21]) : A[o + 21]; } if (K > 22) { const b = A[o + 22]; c.radLeak = !!(b & 1); c.hg = b & 2 ? 1 : 0; c.temp = b & 4 ? 118 : 90; } c.slip = 0; c.onSurf = true; });
   }
   msg(html, dur = 2.4, cls = '') { const e = this.$('hMsg'); e.innerHTML = html; e.className = 'hud-msg show ' + cls; this.msgT = dur; }
 
@@ -1543,7 +1544,7 @@ export class Race {
     const dmax = Math.max(...X.dmg); if (dmax > 0.3 && !X.dmgMsg) { X.dmgMsg = 1; this.msg('FJÄDRINGEN SKADAD<br><small>Ett hjul fjädrar fel – bilen blir orolig på gupp</small>', 2.6, 'warn'); }
     if (X.aqF > 0.4 && this.t - (this.aqT || -9) > 4) { this.aqT = this.t; this.msg('VATTENPLANING!<br><small>Framhjulen flyter – släpp gasen</small>', 1.4, 'warn'); }
     if (X.clT > 255 && !X.clMsg) { X.clMsg = 1; this.msg('KOPPLINGEN SLIRAR<br><small>För varm – den tar inte hela kraften</small>', 2.4, 'warn'); } else if (X.clT < 200) X.clMsg = 0;
-    if (X.turboDmg > 0.25 && !X.tbMsg) { X.tbMsg = 1; this.msg('TURBON TAR SKADA<br><small>Motorn är för varm – laddtrycket sjunker</small>', 2.6, 'warn'); }
+    if (X.tqNA && X.turboDmg > Math.max(0.25, (X.tD0 || 0) + 0.05) && !X.tbMsg) { X.tbMsg = 1; this.msg('TURBON TAR SKADA<br><small>Motorn är för varm – laddtrycket sjunker</small>', 2.6, 'warn'); }
   }
 
   step(dt) {
@@ -1623,6 +1624,7 @@ export class Race {
       if (c.offHit && !(vIn > 150 / 3.6 && hit > 4)) hit = 0; // mjuk kant: ingen smäll – bara in i vallen i över 150 km/h ger kaato
       if (hit > 2.5 && c.isPlayer) {
         this.damage(hit * hit * 0.11, true); if (c.X && hit > 5) this.xpHit(c, hit);
+        if (hit > vIn * 0.5) this.noseHit(c, hit); // rakt in i vallen
         this.crash(hit * 0.85);
         // in i vallen i över 150 km/h: bilen kastas upp och rullar (js/valt.js)
         if (vIn > 150 / 3.6 && hit > 4 && this.state === 'run') { const sg = Math.sign(c.vy) || (Math.random() < 0.5 ? -1 : 1); startValt(c, { om: sg * (2.6 + Math.random() * 2.2), vup: Math.min(5, 1.6 + hit * 0.22), mu: 2 }); }
@@ -1654,11 +1656,11 @@ export class Race {
       // Motorvärme, däcktemperatur och slitage (spelaren)
       if (c.isPlayer) {
         const ri = clamp(c.rpm / 500, 0, c.cool.length - 1.001), i0 = ri | 0, q = (c.cool[i0] + (c.cool[i0 + 1] - c.cool[i0]) * (ri - i0)) * c.thr * (c.spec.heatK || 1); // heatK: motorer som är kända för att bli varma
-        const v = Math.abs(c.vx), cap = c.spec.cool * (c.temp - 20) / 80 * (0.5 + 0.5 * Math.min(1, v / 18)) * (c.radLeak ? 0.4 : 1);
-        c.temp += (q - cap) / 24 * dt; c.temp = Math.max(c.temp, 70);
+        const v = Math.abs(c.vx), cap = c.spec.cool * (c.temp - 20) / 80 * (0.5 + 0.5 * Math.min(1, v / 18)) * (c.radLeak ? 0.4 - 0.15 * Math.min(1, (c.leakT = (c.leakT || 0) + dt) / 150) : 1) * (c.hg ? 0.7 : 1) + Math.max(0, c.temp - 115) * 1.2; // läcka: vattnet tar slut efter hand; över 115 °C kokar det och tar med sig värme
+        c.temp += (q - cap) / 24 * dt; c.temp = Math.max(c.temp, 70); this.strain(c, dt);
         const mg = c.marg[i0]; if (mg < 0 && c.thr > 0.8) this.damage(-mg * 0.9 * dt, false, true);
         if (c.temp > 126) this.damage(1.2 * dt, false, true);
-        c.pow = (1 - clamp((c.dmg - 40) / 60, 0, 1) * 0.25) * (c.temp > 115 ? Math.max(0.6, 1 - (c.temp - 115) * 0.025) : 1);
+        c.pow = (1 - clamp((c.dmg - 40) / 60, 0, 1) * 0.25) * (c.temp > 115 ? Math.max(0.6, 1 - (c.temp - 115) * 0.025) : 1) * (c.hg ? 0.72 : 1);
         // Växellådor ur drivlineregistret har en gräns för vridmomentet: över den slits lådan sönder under loppet (växlar försvinner)
         if (c.spec.boxCap && c.thr > 0.3 && c.shiftT <= 0) { const Te = c.tq(c.rpm) * c.thr * (c.pow || 1);
           if (Te > c.spec.boxCap * 1.05) { const before = c.gearLoss || 0; c.gearDmg = Math.min(100, (c.gearDmg || 0) + (Te / (c.spec.boxCap * 1.05) - 1) * 3.75 * dt); c.gearLoss = c.gearDmg >= 80 ? 2 : c.gearDmg >= 45 ? 1 : 0;
@@ -1686,6 +1688,8 @@ export class Race {
       }
     }
 
+    if (this.state === 'run' && this.t > 15 && this.cfg.settings?.mechDmg !== false && !this.intro) for (const c of this.cars) { if (c.isPlayer || c.remote || c.hg || c.finished || c.retired) continue; // motståndarna: läckande kylare kokar till slut, och någon gång ger en motor upp ändå
+      if (c.radLeak) { c.leakT = (c.leakT || 0) + dt; c.hgMax ??= 70 + Math.random() * 130; if (c.leakT > c.hgMax) this.blowHead(c); } else if (Math.random() < dt / 7000) this.blowHead(c); }
     if (this.exit) this.exitStep(dt);
     // Bil mot bil + varningskoder
     for (let a = 0; a < this.cars.length; a++) for (let b = a + 1; b < this.cars.length; b++) {
@@ -1712,6 +1716,7 @@ export class Race {
       }
       if (hit > 2 && this.state === 'run') { const fr = collide.front === 'A' ? A : collide.front === 'B' ? B : null; // B4: kontakt under gul flagg
         if (fr && fr.isPlayer && !fr.remote && fr.yz) this.giveSanction(fr, 'B4', 'Kontakt under gul flagg', 'Kontakti keltaisella lipulla – du körde på en bil inom gulflaggzonen'); }
+      if (hit > 5 && this.state === 'run') { const dx = B.x - A.x, dz = B.z - A.z, dd = Math.hypot(dx, dz) || 1; if ((dx * Math.cos(A.h) + dz * Math.sin(A.h)) / dd > 0.75) this.noseHit(A, hit); if (-(dx * Math.cos(B.h) + dz * Math.sin(B.h)) / dd > 0.75) this.noseHit(B, hit); }
       if (hit > 0.8 && this.state === 'run') this.pressStep(A, B, hit); // A5: långvarig press sida mot sida
       if (hit > 3 && this.state === 'run' && this.t < 4) { const g = this.lateralPusher(A, B); if (g && !g.remote) this.giveSanction(g, 'A7', 'Störande filbyte i starten', 'Häiritsevä kaistanvaihto – du bytte fil in i en annan bil i starten'); }
       if (hit > 6.5 && this.state === 'run') { // hård kollision i hög hastighet (liten knuff i låg fart ger inget straff) – koden beror på hur det small
@@ -1770,6 +1775,23 @@ export class Race {
       this.ctl.rumble(clamp(0.35 + hit * 0.09, 0.35, 1), clamp(0.25 + hit * 0.07, 0.25, 0.9), Math.round(clamp(90 + hit * 22, 90, 320)));
     }
     this.ljud?.small(hit); // styrkan följer den verkliga krockfarten, tonhöjden slumpas per träff
+  }
+  // Hur hårt motorn pressas: värme, knack och varvstoppet sliter på topplockspackningen (0 → 1). Vid cirka 1 går den: vit rök ur avgasröret, mindre kraft och sämre kylning
+  strain(c, dt) {
+    if (c.hg || this.intro || this.cfg.settings?.mechDmg === false || this.state !== 'run') return;
+    const mg = c.marg[clamp(c.rpm / 500, 0, c.cool.length - 1.001) | 0], red = c.spec.redline;
+    let k = Math.max(0, c.temp - 114) * 0.0055; if (c.thr > 0.8 && mg < 0) k += Math.min(2, -mg) * 0.015;
+    if (c.thr > 0.7 && c.rpm > red * 0.985) k += 0.035; if (c.rpm > red * 1.04) k += 0.15; // på varvstoppet, eller nedväxlad i för hög fart
+    c.hgT = Math.max(0, (c.hgT || 0) + (k > 0 ? k * (c.spec.engTough || 1) : -0.006) * dt); c.hgMax ??= 0.9 + Math.random() * 0.35;
+    if (c.hgT > 0.55 && !c.hgWarn) { c.hgWarn = 1; this.msg('MOTORN PRESSAS FÖR HÅRT<br><small>Lätta på gasen – annars går topplockspackningen</small>', 2.8, 'warn'); } else if (c.hgT < 0.3) c.hgWarn = 0;
+    if (c.hgT > c.hgMax) this.blowHead(c);
+  }
+  blowHead(c) { if (c.hg) return; c.hg = 1; c.hgPuff = 1.6;
+    if (c.isPlayer) { this.damage(8, false, true); this.msg('TOPPLOCKSPACKNINGEN GICK<br><small>Bilen ryker vitt – mindre kraft och motorn blir varm</small>', 3, 'warn'); } else c.pow *= 0.75; }
+  // Nosen rakt in i något: kylaren kan spricka och ångan väller upp ur motorrummet (i krockläget avgör karossens deformation)
+  noseHit(c, hit) {
+    if (hit < 5 || c.radLeak || c.remote || c.spec.radSafe || this.intro || this.cfg.settings?.mechDmg === false || (c.sb && c.isPlayer) || Math.random() > (hit - 4) / (c.isPlayer ? 8 : 20)) return;
+    c.radLeak = true; if (c.isPlayer) this.msg('KYLAREN LÄCKER<br><small>Håll koll på temperaturen</small>', 2.6, 'warn');
   }
   damage(d, impact, engine) {
     const p = this.player; d *= engine ? (p.spec.engTough || 1) : p.spec.dmg; /* engTough: robusta motorer tål överhettning och knack bättre */ p.dmg = Math.min(100, p.dmg + d);
@@ -1832,7 +1854,7 @@ export class Race {
     if (!this.camCar) { const fr = this.cars.find(c => c !== this.player && c.remote && c.diff == null && !c.finished && !c.retired) || this.cars.find(c => c !== this.player && !c.finished && !c.retired); if (fr) { this.camCar = fr; this.camH = fr.h; } } this.watchCam(); } } // följ en kompis som fortfarande kör
   netPack(c) {
     const r2 = v => Math.round(v * 100) / 100;
-    const bits = (c.finished ? 1 : 0) | (c.retired ? 2 : 0) | (c.jokerDone ? 4 : 0) | (c.coneDown ? 8 : 0) | (c.jump ? 16 : 0) | (c.kaato ? 32 : 0) | (c.brk > 0.2 ? 64 : 0);
+    const bits = (c.finished ? 1 : 0) | (c.retired ? 2 : 0) | (c.jokerDone ? 4 : 0) | (c.coneDown ? 8 : 0) | (c.jump ? 16 : 0) | (c.kaato ? 32 : 0) | (c.brk > 0.2 ? 64 : 0) | (c.radLeak ? 128 : 0) | (c.hg ? 256 : 0);
     return [c.nid, r2(c.x), r2(c.z), Math.round(c.h * 1000) / 1000, r2(c.vx), r2(c.vy), r2(c.r), r2(c.steer), Math.round(c.prog * 10) / 10, r2(c.lat), c.i, bits,
       c.finished ? Math.round(c.finishT * 1000) / 1000 : 0, c.sanction || '', isFinite(c.bestLap) ? Math.round(c.bestLap * 1000) / 1000 : 0, isFinite(c.sanctionT) ? r2(c.sanctionT) : 0, ...(c.vh ? [r2(c.vf), r2(c.vh)] : [])];
   }
@@ -1864,7 +1886,7 @@ export class Race {
       if (!c.acBad && !this.feed) { const why = checkRemote(c.ac ||= {}, { t: N(m.t), x: N(a[1]), z: N(a[2]), vx: N(a[4]), vy: N(a[5]), prog: N(a[8]), wall: Date.now() }, { laps: this.cfg.laps, n: this.trk.n, ds: this.trk.ds }, fin0 ? { finishT: N(a[12]), bestLap: N(a[14]) } : null);
         if (why) { c.acBad = why; this.msg(`🛡 ANTICHEAT: ${escH(c.name)} räknas inte<br><small>${why}</small>`, 3.2, 'warn'); } }
       c.snap = { t: N(m.t), x: N(a[1]), z: N(a[2]), h: N(a[3]), vx: N(a[4]), vy: N(a[5]), r: N(a[6]), steer: N(a[7]), prog: N(a[8]), lat: N(a[9]), i: N(a[10]), vf: clamp(N(a[16]), -200, 200), vh: clamp(N(a[17]), 0, 6) }; c.seenT = Date.now();
-      const b = N(a[11]); c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0;
+      const b = N(a[11]); c.finished = !!(b & 1); c.retired = !!(b & 2); c.jokerDone = !!(b & 4); c.coneDown = !!(b & 8); c.jump = !!(b & 16); c.kaato = !!(b & 32); c.brk = b & 64 ? 1 : 0; c.radLeak = !!(b & 128); c.hg = b & 256 ? 1 : 0;
       if (c.acBad) c.retired = true; // fuskaren hamnar sist (K)
       if (c.finished) c.finishT = N(a[12]); c.sanction = escH(String(a[13] || '').slice(0, 16)); c.bestLap = N(a[14]) || Infinity; c.sanctionT = N(a[15]) || Infinity;
     }
@@ -1914,9 +1936,9 @@ export class Race {
         const dist = !netOrder && prev && prev.behind && this.cars.indexOf(c) >= 0 ? prev.behind[this.cars.indexOf(c)] : null;
         return { id: c.nid, name: r.name, isPlayer: r.isPlayer, flag: r.flag, time: c.finished && !c.retired ? r.t : null, est: !c.retired && isFinite(r.t) ? r.t : null, best: isFinite(c.bestLap) ? c.bestLap : null, jokerLap: c.jokerLap ?? null, dist: dist ?? null }; }),
       pos: rows.findIndex(r => r.isPlayer) + 1,
-      xpFaults: p.X ? { koppling: p.X.clWear > 0.45, turbo: p.X.turboDmg > 0.3, fjadring: Math.max(...p.X.dmg) > 0.35 ? p.X.dmg.indexOf(Math.max(...p.X.dmg)) + 1 : 0 } : null,
+      xpFaults: p.X ? { koppling: p.X.clWear > 0.45, turbo: !!p.X.tqNA && p.X.turboDmg > 0.3, fjadring: Math.max(...p.X.dmg) > 0.35 ? p.X.dmg.indexOf(Math.max(...p.X.dmg)) + 1 : 0 } : null,
       bestLap: p.bestLap, dmg: p.dmg, dents: (p.dents || []).map(d => ({ ux: d.ux, uz: d.uz, m: d.m })), flag: pRow?.flag || "", sanction: p.sanction, kaato: !!(p.kaato || p.rolled),
-      exhaustLoose: p.exhaustLoose, parts: { steer: p.steerDmg, gear: p.gearDmg, sign: p.pullSign || 0 }, finished: p.finished && !p.retired,
+      exhaustLoose: p.exhaustLoose, parts: { steer: p.steerDmg, gear: p.gearDmg, sign: p.pullSign || 0, head: p.hg ? 1 : 0 }, finished: p.finished && !p.retired,
       time: p.finished && !p.retired ? p.finishT : null, radLeak: p.radLeak, dur: this.t, wear: [p.tireWearF, p.tireWearR],
       replay: this.rec && this.rec.f.length > 20 ? this.rec : null,
     };
@@ -2007,12 +2029,36 @@ export class Race {
         c.mk[0] = null; c.mk[1] = null; // bryt däckspår medan bilen är i luften
       }
       if (c.pe > 1) c.pe = 0;
-      const dm = Math.max(0, (c.dmg || 0) - 45) + (c.isPlayer && c.temp > 112 ? 30 : 0);
-      if (dm > 0) { c.se = (c.se || 0) + dm * 0.09 * dt * (this.q ? 1 : 0.5); while (c.se > 1 && pl.length < 255) { c.se -= 1; const g = 0.18 + Math.random() * 0.12 + (c.temp > 112 ? 0.4 : 0);
+      // dieselrök: ett tjockt svart moln när man trampar på gasen (turbon har inte hunnit med) och efter varje växling, tunnare när motorn drar jämnt
+      if (c.spec.sot && near && !c.retired) {
+        const thr = c.thr || 0, sg = c.sotG !== c.gear; c.sotG = c.gear; if (sg) c.sotL = Math.min(c.sotL || 0, 0.25);
+        c.sotL = (c.sotL || 0) + (thr - (c.sotL || 0)) * Math.min(1, dt * (thr > (c.sotL || 0) ? 1.5 : 5));
+        const puff = Math.max(0, thr - c.sotL), me = c === (this.watched() || this.player);
+        c.sotE = Math.min(6, (c.sotE || 0) + (puff * 75 + thr * 11) * (0.7 + Math.min(0.8, v / 25)) * dt * (this.q ? 1 : 0.6) * (me ? 1 : 0.6));
+        while (c.sotE > 1) {
+          c.sotE -= 1; const g = 0.012 + Math.random() * 0.03, k = 0.45 + 0.55 * Math.min(1, puff * 1.8), lz = -0.48;
+          const q = { sot: k, x: c.x - ch * 2.38 - sh * lz, y: (c.y || 0) + (c.airY || 0) + 0.3, z: c.z - sh * 2.38 + ch * lz, vx: wvx * 0.8 - ch * (1.6 + 2.2 * k) + (Math.random() - 0.5) * 0.8, vy: 0.5 + Math.random() * 0.8, vz: wvz * 0.8 - sh * (1.6 + 2.2 * k) + (Math.random() - 0.5) * 0.8, life: 0, max: 0.9 + Math.random() * 0.8 + 0.7 * k, s: 0.13 + Math.random() * 0.08, d: [g, g, g * 1.05] };
+          if (pl.length < cap) pl.push(q); else { const i = Math.floor(Math.random() * Math.min(pl.length, cap)); if (!pl[i].sot) pl[i] = q; } // fullt: byt ut ett dammoln
+        }
+      }
+      // vit rök: ur avgasröret när topplockspackningen har gått, och ånga ur motorrummet när kylaren läcker eller motorn kokar
+      if (near && !c.kaato && (c.hg || c.radLeak || (c.isPlayer && c.temp > 112))) {
+        const me = c === (this.watched() || this.player), kq = (this.q ? 1 : 0.6) * (me ? 1 : 0.6), hot = c.isPlayer ? clamp(((c.temp || 80) - 95) / 25, 0, 1) : 0.5, in1 = me && (this.kamW?.inne || 0) > 0.2, run = !c.retired;
+        const add = q => { if (pl.length < cap) pl.push(q); else { const i = Math.floor(Math.random() * Math.min(pl.length, cap)); if (!pl[i].sot) pl[i] = q; } };
+        c.hgPuff = Math.max(0, (c.hgPuff || 0) - dt);
+        c.vE = Math.min(6, (c.vE || 0) + (c.hg && run ? 18 + (c.thr || 0) * 36 + (c.hgPuff > 0 ? 30 : 0) : 0) * dt * kq);
+        while (c.vE > 1) { c.vE -= 1; const g = 0.86 + Math.random() * 0.12, lz = -0.48, u = 1.4 + (c.thr || 0) * 2;
+          add({ sot: 0.85, x: c.x - ch * 2.38 - sh * lz, y: (c.y || 0) + (c.airY || 0) + 0.32, z: c.z - sh * 2.38 + ch * lz, vx: wvx * 0.8 - ch * u + (Math.random() - 0.5), vy: 0.6 + Math.random() * 0.8, vz: wvz * 0.8 - sh * u + (Math.random() - 0.5), life: 0, max: 1.8 + Math.random() * 1.4, s: 0.2 + Math.random() * 0.12, d: [g, g, g] }); }
+        c.aE = Math.min(6, (c.aE || 0) + ((c.radLeak ? 12 + 22 * hot : 0) + (c.isPlayer && c.temp > 112 ? 18 : 0)) * (in1 ? 0.6 : 1) * dt * kq);
+        while (c.aE > 1) { c.aE -= 1; const g = 0.84 + Math.random() * 0.12, sd = (Math.random() - 0.5) * 1.3, fx = 1.55 + Math.random() * 0.55;
+          add({ sot: in1 ? 0.12 : 0.75, x: c.x + ch * fx - sh * sd, y: (c.y || 0) + (c.airY || 0) + 0.85, z: c.z + sh * fx + ch * sd, vx: wvx * 0.92 + (Math.random() - 0.5) * 0.9, vy: 1.3 + Math.random() * 1.2, vz: wvz * 0.92 + (Math.random() - 0.5) * 0.9, life: 0, max: 1.1 + Math.random() * 1.2, s: 0.24 + Math.random() * 0.16, d: [g, g, g] }); }
+      }
+      const dm = Math.max(0, (c.dmg || 0) - 45);
+      if (dm > 0) { c.se = (c.se || 0) + dm * 0.09 * dt * (this.q ? 1 : 0.5); while (c.se > 1 && pl.length < 255) { c.se -= 1; const g = 0.18 + Math.random() * 0.12;
         pl.push({ x: c.x + Math.cos(c.h) * 1.6, y: (c.y || 0) + (c.airY || 0) + 1.0, z: c.z + Math.sin(c.h) * 1.6, vx: (Math.random() - 0.5) * 0.6 - c.vx * Math.cos(c.h) * 0.2, vy: 1.2 + Math.random(), vz: (Math.random() - 0.5) * 0.6 - c.vx * Math.sin(c.h) * 0.2, life: 0, max: 1.4 + Math.random(), s: 0.5 + Math.random() * 0.4, d: [g, g, g] }); } }
     }
     for (let i = pl.length - 1; i >= 0; i--) { const p = pl[i]; p.life += dt; if (p.life > p.max) { pl[i] = pl[pl.length - 1]; pl.pop(); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      if (p.stone) { p.vy -= 9.8 * dt; if (p.vy < 0 && p.y < this.trk.heightAt(p.x, p.z) + 0.02) p.life = p.max + 1; } else { p.s += dt * 1.65; p.vx *= 1 - dt * 0.9; p.vz *= 1 - dt * 0.9; p.vy *= 1 - dt * 0.6; } }
+      if (p.stone) { p.vy -= 9.8 * dt; if (p.vy < 0 && p.y < this.trk.heightAt(p.x, p.z) + 0.02) p.life = p.max + 1; } else { const dr = p.sot ? 1 - Math.min(0.5, dt * 2.6) : 1 - dt * 0.9; p.s += dt * (p.sot ? 0.45 + 2 * Math.exp(-p.life * 3) : 1.65); /* röken sväller fort närmast bilen och blir kvar i luften */ p.vx *= dr; p.vz *= dr; p.vy *= 1 - dt * 0.6; } }
   }
 
   render(dt) {
@@ -2244,7 +2290,7 @@ export class Race {
     // 5. Bränsle, Skick, Däck & Lisälenkki
     $('hFuelKg').textContent = fmt(p.fuelKg, 1) + ' kg';
     $('hHealthBar').style.width = Math.max(0, 100 - p.dmg) + '%';
-    $('hDmgTxt').textContent = `Skada ${Math.round(p.dmg)} % · ${p.radLeak ? 'Kylare läcker!' : 'Kylare OK'}${p.steerDmg >= 25 ? ' · Styrning sned' : ''}${p.gearLoss ? ' · Växellåda −' + p.gearLoss : ''}`;
+    $('hDmgTxt').textContent = `Skada ${Math.round(p.dmg)} % · ${p.hg ? 'Topplockspackning trasig!' : p.radLeak ? 'Kylare läcker!' : 'Kylare OK'}${p.steerDmg >= 25 ? ' · Styrning sned' : ''}${p.gearLoss ? ' · Växellåda −' + p.gearLoss : ''}`;
     $('hDbTxt').textContent = p.exhaustLoose ? '>110 dB LÖST!' : '≤110 dB OK';
     $('hDbTxt').style.color = p.exhaustLoose ? '#fb7185' : '#34d399';
     $('hWearF').textContent = Math.round(p.tireWearF) + ' %';

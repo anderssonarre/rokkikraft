@@ -24,13 +24,14 @@ export const PROFILER = {
   v6: { ...BAS, namn: 'V6', wob: 0.03, wobHz: 1.2, idle: 760, sub: 0.42, h2: 0.18, h3: 0.20, dist: 0.74, lp0: 340, lpR: 1900, lpL: 1950, form: [[92, 1.1, 8], [480, 1.5, 6]], hol: [155, 9], ins: 0.18, shift: 0.10, lim: 15, pops: 0.6, gain: 1.08 }, // mörkt, ojämnt morr med rasp i tre-takt
   v8: { ...BAS, namn: 'V8', wob: 0.045, wobHz: 0.9, idle: 700, sub: 0.55, h2: 0.10, h3: 0.08, dist: 0.72, lp0: 300, lpR: 1700, lpL: 1700, form: [[76, 1.1, 10], [340, 1.4, 6]], hol: [120, 10], ins: 0.18, shift: 0.11, lim: 13, pops: 0.9, gain: 0.85 },
   v8flat: { ...BAS, namn: 'V8 (högvarvig)', wob: 0.02, idle: 950, sub: 0.26, h2: 0.34, h3: 0.18, dist: 0.7, lp0: 520, lpR: 3100, lpL: 2500, form: [[120, 1, 5], [1100, 1.6, 6]], hol: [230, 7], lim: 20, pops: 0.7 },
+  dieselv6: { ...BAS, namn: 'Diesel-V6', wob: 0.035, wobHz: 1.1, idle: 760, sub: 0.52, h2: 0.28, h3: 0.12, dist: 0.85, lp0: 480, lpR: 1350, lpL: 1250, form: [[84, 1.1, 8], [1350, 2.0, 6]], hol: [145, 6], ins: 0.16, shift: 0.13, lim: 11, pops: 0, gain: 0.85, turbo: 0.95, bov: 0.3 }, // knackande, mörk och med tydligt turbovin
   diesel: { ...BAS, namn: 'Diesel', wob: 0.03, wobHz: 0.8, idle: 650, sub: 0.60, h2: 0.30, h3: 0.05, dist: 0.9, lp0: 520, lpR: 900, lpL: 900, form: [[70, 1.1, 9], [1250, 2.2, 6]], hol: [130, 5], ins: 0.12, shift: 0.16, lim: 9, pops: 0, gain: 0.66, turbo: 0.7, bov: 0.35 },
 };
 const NIV = { dack: 1.9, krock: 1.5 }; // grundbalans mellan bussarna när alla reglage står lika
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 export function motorTyp(s) {
   const n = `${s?.engName || ''} ${s?.engId || ''}`, k = soundKey(s);
-  if (/TDI|diesel|HDi|paccar|\bD5\b|dCi|CDI/i.test(n)) return 'diesel'; if (/boxer|pokseri|subaru|porsche/i.test(n)) return 'boxer4';
+  if (/TDI|diesel|HDi|paccar|\bD5\b|dCi|CDI/i.test(n)) return s?.sot ? 'dieselv6' : 'diesel'; if (/boxer|pokseri|subaru|porsche/i.test(n)) return 'boxer4';
   if (k !== 'r4') return k; if ((s?.boost || 0) > 0.3) return 'turbo4';
   return /volvo_b2|pinto|sierra_dohc|_cih_|rocam|_alt\b|nissan_a1|_cvh_|\b8V\b/i.test(n) || (s?.redline || 7000) <= 6100 ? 'gammal4' : 'modern4';
 }

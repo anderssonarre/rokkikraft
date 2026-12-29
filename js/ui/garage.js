@@ -105,25 +105,27 @@ const usedPanel = (open = true) => { const n = usedOffers().filter(o => !o.sold)
 // Fel på bilen (begagnade bilars dolda fel, trött motor, sliten koppling …): laga på verkstad eller själv
 export function conditionPanel() {
   const cs = activeCar(), F = cs?.faults || {};
-  const known = Object.entries(F).filter(([k, f]) => f.found && FAULTS[k]), open = known.filter(([, f]) => !f.fixed), hidden = Object.values(F).some(f => !f.found);
+  const known = Object.entries(F).filter(([k, f]) => f.found && FAULTS[k] && harDel(k)), open = known.filter(([, f]) => !f.fixed), hidden = Object.values(F).some(f => !f.found);
   return `<section class="panel" id="fel"><h2>Fel och reparationer</h2>${!known.length && !hidden ? '<p class="okbox">Inga kända fel – motor, låda, kylare och hjulupphängning är hela.</p>' : ''}
     ${known.length ? `<table class="stats">${known.map(([k, f]) => `<tr><td><b>${f.fixed ? '✓' : '⚠'} ${FAULTS[k].name}</b><br><small class="dim">${f.fixed ? 'Lagad' : FAULTS[k].desc}</small></td><td>${f.fixed ? '' : `<button class="btn small" data-act="fault-fix" data-arg="${k}" ${S.money >= FAULTS[k].fix ? '' : 'disabled'}>Verkstad ${eur(FAULTS[k].fix)}</button> <button class="btn small ghost" data-act="fault-diy" data-arg="${k}" ${S.money >= FAULTS[k].diy ? '' : 'disabled'}>Själv ${eur(FAULTS[k].diy)}</button>`}</td></tr>`).join('')}</table>
       <p class="dim">Verkstaden lagar alltid. Laga själv är billigare (bara delar) men lyckas inte alltid – då är delarna slut och du får försöka igen.</p>` : ''}
     ${hidden ? `<p>Bilen har inte undersökts ordentligt. Fel visar sig efter första loppet – eller låt en mekaniker kolla.</p><div class="row"><button class="btn small" data-act="fault-inspect" ${S.money >= 40 ? '' : 'disabled'}>🔍 Undersök bilen (40 €)</button></div>` : !open.length && known.length ? '<p class="okbox">Alla kända fel är lagade – bilen är i fint skick.</p>' : ''}</section>`;
 }
+// en turboskada räknas bara så länge bilen har en turbo
+const harDel = k => k !== 'turbo' || buildSpec(S.active, activeCar(), activeCar()?.tune).boost > 0;
 // ---- Bilens skick (egen flik i Garage): allt som är trasigt på bilen samlat – kaross, kända fel och tävlingsdagens skador ----
 export function skickState() {
   const cs = activeCar(), b = bodyOf(cs), F = cs?.faults || {}, ev = U.ev;
   const body = Math.round(Math.max(b?.dmg || 0, ev && !ev.cm ? ev.dmg || 0 : 0)), dents = b?.dents?.length || 0;
-  const open = Object.entries(F).filter(([k, f]) => f.found && !f.fixed && FAULTS[k]).map(([k]) => k), hidden = Object.values(F).some(f => !f.found);
+  const open = Object.entries(F).filter(([k, f]) => f.found && !f.fixed && FAULTS[k] && harDel(k)).map(([k]) => k), hidden = Object.values(F).some(f => !f.found);
   const P = ev?.parts || {}, evJobs = ev ? [ev.dmg > 1 && ev.cm ? `Skador ${Math.round(ev.dmg)} %` : '', ev.radLeak ? 'Kylaren läcker' : '', ev.exhaustLoose ? 'Avgasröret har lossnat' : '',
-    (P.steer || 0) > 2 ? `Styrningen ${Math.round(P.steer)} % sned` : '', (P.gear || 0) > 2 ? `Växellådan ${Math.round(P.gear)} % skadad` : '', ev.wear && ev.wear[0] + ev.wear[1] > 10 ? `Däckslitage ${Math.round(ev.wear[0])} / ${Math.round(ev.wear[1])} %` : ''].filter(Boolean) : [];
+    P.head ? 'Topplockspackningen är trasig' : '', (P.steer || 0) > 2 ? `Styrningen ${Math.round(P.steer)} % sned` : '', (P.gear || 0) > 2 ? `Växellådan ${Math.round(P.gear)} % skadad` : '', ev.wear && ev.wear[0] + ev.wear[1] > 10 ? `Däckslitage ${Math.round(ev.wear[0])} / ${Math.round(ev.wear[1])} %` : ''].filter(Boolean) : [];
   return { cs, body, dents, open, hidden, evJobs, fixAll: open.reduce((a, k) => a + FAULTS[k].fix, 0) };
 }
 export function skick() {
   const st = skickState(), car = carById(S.active), nm = esc(carNick(S.active) || car.name), ev = U.ev;
   const ok = !st.body && !st.dents && !st.open.length && !st.evJobs.length;
-  const evCost = ev ? Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9) : 0)) : 0;
+  const evCost = ev ? Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9 + (ev.parts.head ? 60 : 0)) : 0)) : 0;
   return tabBar('garage', 'skick') + `<section class="panel"><h1>Laga bilen</h1>
     <div class="pills"><div class="${st.body > 50 ? 'bad' : ''}"><span>Kaross</span><b>${st.body} %</b><small>${st.body || st.dents ? `skadad${st.dents ? ` · ${st.dents} ${st.dents === 1 ? 'buckla' : 'bucklor'}` : ''}` : 'raka plåtar'}</small></div>
       <div class="${st.open.length ? 'bad' : ''}"><span>Kända fel</span><b>${st.open.length}</b><small>${st.open.length ? 'att laga' : 'inga'}</small></div>

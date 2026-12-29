@@ -39,7 +39,7 @@ export function buildSpec(carId, cs, tune) {
     // fordonets yttermått (krockkropparna och kamerorna; bussen är 12 m lång), förarplatsens läge och hur långt hjulen kan styra
     len: c.len || 4.4, wid: c.wid || 1.75, camF: c.camF || 0, camY: c.camY || 0, lockK: c.lock || 1,
     // motorns egenskaper ur drivlineregistret (se js/drivlina.js)
-    heatK: eng?.heat || 1, engTough: eng?.robust ? 0.6 : 1, engRisk: eng?.risk || 0, resp: eng?.resp ? 1 : 0, trimMax: eng?.trimMax || 0,
+    heatK: eng?.heat || 1, engTough: eng?.robust ? 0.6 : 1, engRisk: eng?.risk || 0, resp: eng?.resp ? 1 : 0, trimMax: eng?.trimMax || 0, sot: eng?.sot || 0, // sot: dieselmotor som ryker svart på gas (js/race.js)
   };
   // växellåda ur drivlineregistret (bara bakhjulsdrivna bilar – framhjulsdrivna har lådan ihopbyggd med slutväxeln)
   const box = cs.box && drv !== 'fwd' ? GEARBOXES[cs.box] : null;
@@ -50,7 +50,7 @@ export function buildSpec(carId, cs, tune) {
     const fx = u.levels[lvl - 1].fx;
     if (fx.eta) s.etaPeak += fx.eta; if (fx.peak) s.peakRpm += fx.peak; if (fx.red) s.redline += fx.red; if (fx.low) s.low += fx.low;
     if (fx.pmep) s.pmepF = fx.pmep;
-    if (fx.boost) { s.boost = Math.max(s.boost, 0) + fx.boost; s.bs = Math.max(s.bs, fx.bs); s.bf = Math.max(s.bf, fx.bf); }
+    if (fx.boost) { s.boost = Math.max(s.boost, 0) + fx.boost; const kv = s.sot ? 0.5 : 1; /* dieseln varvar lågt: turbosatserna laddar tidigare */ s.bs = Math.max(s.bs, fx.bs * kv); s.bf = Math.max(s.bf, fx.bf * kv); }
     if (fx.ic) s.ic = Math.max(s.ic, fx.ic); if (fx.ignMax) s.ignMax = fx.ignMax; if (fx.knockCtl) s.knockCtl = 1;
     if (fx.cool) s.cool += fx.cool; if (fx.radSafe) s.radSafe = 1;
     if (fx.final) s.final *= fx.final; if (fx.shift) s.shift = fx.shift; if (fx.eff) s.eff += fx.eff;
@@ -103,7 +103,7 @@ export function buildSpec(carId, cs, tune) {
   if (F.hjul && !F.hjul.fixed) s.pull0 = F.hjul.sign * 0.035 || 0.035;
   if (F.kylare && !F.kylare.fixed) s.cool = (s.cool || 0) * 0.78;
   if (F.koppling && !F.koppling.fixed) s.clutchWear0 = 0.6;
-  if (F.turbo && !F.turbo.fixed) s.turboDmg0 = 0.5;
+  if (F.turbo && !F.turbo.fixed && s.boost > 0) s.turboDmg0 = 0.5;
   if (F.fjadring && !F.fjadring.fixed) s.suspDmg0 = { k: (F.fjadring.corner || 1) - 1, v: 0.6 };
   if (cs?.perks?.hpT) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= cs.perks.hpT / h0; if (cs.perks.hpT > 200) s.cool = Math.max(s.cool, 40 + cs.perks.hpT * 0.12); } // spec-bil: exakt effekt + kylning som räcker
   if (cs?.perks?.hp3000) { const h0 = curve(s).hp; if (h0 > 0) s.tqS *= 3000 / h0; }
@@ -185,7 +185,7 @@ export function engineAt(s, rpm) {
   let fLam = lam >= 1 ? 1 + 0.10 * Math.min(lam - 1, 0.15) - (lam > 1.15 ? 18 * (lam - 1.15) ** 2 : 0) : 1 - 2.5 * (1 - lam) ** 2;
   // knack
   const knockIdx = (ign) => s.rc * Math.pow(pi, 0.5) * Math.pow(Ti / 293, 1.3) * (1 + 0.022 * ign) * (lam < 1 ? 1 - 0.35 * (1 - lam) : 1 + 0.2 * (lam - 1));
-  let ign = s.ign, margin = f.knock - knockIdx(ign);
+  let ign = s.ign, margin = f.knock - knockIdx(ign); if (s.sot) margin = Math.max(margin, 1.5); // diesel tänder av trycket och knackar inte som bensin
   if (s.knockCtl && margin < 0) { while (margin < 0 && ign > -18) { ign -= 0.5; margin = f.knock - knockIdx(ign); } }
   const fTim = 1 - 0.0005 * ign * ign;
   const knockLoss = margin < 0 ? Math.max(0.7, 1 + 0.06 * margin) : 1;
