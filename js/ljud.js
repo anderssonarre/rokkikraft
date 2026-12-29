@@ -30,14 +30,14 @@ const NIV = { dack: 1.9, krock: 1.5 }; // grundbalans mellan bussarna när alla 
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 export function motorTyp(s) {
   const n = `${s?.engName || ''} ${s?.engId || ''}`, k = soundKey(s);
-  if (/TDI|diesel|HDi|PACCAR|\bD5\b|dCi|CDI/i.test(n)) return 'diesel'; if (/boxer|\bEJ\d|\bFA2\d/i.test(n)) return 'boxer4';
+  if (/TDI|diesel|HDi|paccar|\bD5\b|dCi|CDI/i.test(n)) return 'diesel'; if (/boxer|pokseri|subaru|porsche/i.test(n)) return 'boxer4';
   if (k !== 'r4') return k; if ((s?.boost || 0) > 0.3) return 'turbo4';
-  return /Rödblock|B2[13]0?\b|B230|Pinto|\bOHC\b|CIH|Kent|Rocam|\b8V\b|\bALT\b|OHV|1\.[0-6] ?8/i.test(n) || (s?.redline || 7000) <= 6100 ? 'gammal4' : 'modern4';
+  return /volvo_b2|pinto|sierra_dohc|_cih_|rocam|_alt\b|nissan_a1|_cvh_|\b8V\b/i.test(n) || (s?.redline || 7000) <= 6100 ? 'gammal4' : 'modern4';
 }
 // varje bil får sin egen variant av motortypen: avgassystem, tomgång och rasp skiljer lite efter bil och motor
 export function motorProfil(s) {
   const typ = motorTyp(s), P = PROFILER[typ] || PROFILER.modern4, h = hash((s?.id || '') + '|' + (s?.engId || '')), r = k => ((h >>> (k * 5)) & 31) / 31 * 2 - 1, vd = clamp((s?.Vd || 2) / (typ === 'diesel' ? 10 : typ.startsWith('v8') ? 4.3 : typ === 'v6' ? 2.8 : 2), 0.6, 1.5), f = Math.pow(vd, -0.28) * (1 + r(0) * 0.09);
-  const box = `${s?.boxName || ''}`, rak = /sekv|sequ|dog|rak|Sadev|Hewland|Quaife|Xtrac|Drenth|3MO|Samsonas/i.test(box) || /^rc_/.test(s?.engId || '') || (s?.shift || 1) <= 0.145; // rakskuren tävlingslåda
+  const box = `${s?.boxName || ''}`, rak = /sekv|sequ|dog|\brak|Sadev|Hewland|Quaife|Xtrac|Drenth|3MO|Samsonas/i.test(box) || /^rc_/.test(s?.engId || '') || (s?.shift || 1) <= 0.145; // rakskuren tävlingslåda
   return { ...P, typ, key: soundKey(s), cyl: s?.cyl || 4, wob: P.wob * (1 + r(1) * 0.3), wobHz: P.wobHz * (1 + r(2) * 0.2), idle: P.idle * (1 + r(3) * 0.05), h2: P.h2 * (1 + r(4) * 0.25), h3: P.h3 * (1 + r(1) * 0.3), lp0: P.lp0 * f, lpR: P.lpR * f, form: P.form.map(([a, q, g], i) => [a * f * (1 + r(i + 2) * 0.06), q, g + r(i + 3)]), hol: [P.hol[0] * f, P.hol[1]], rak,
     turbo: (s?.boost || 0) > 0 ? P.turbo || 0.8 : 0, bov: (s?.boost || 0) > 0 ? Math.max(P.bov, 0.5) : 0 };
 }

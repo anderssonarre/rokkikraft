@@ -224,7 +224,7 @@ const rng = a => a && a[0] != null ? (a[1] != null && a[1] !== a[0] ? `${fmt(a[0
 function engTraits(e) {
   const t = [];
   if (e.boost) t.push(`🌀 Turbo ${fmt(e.boost, 2)} bar – vaknar vid ${fmt(e.bs)} rpm, fullt tryck vid ${fmt(e.bf)} rpm${/Eftermonterad/.test(e.charge) ? ' (eftermonterad, större turbo)' : ''}. Bara tillåtet i Super.`);
-  if (e.vtec) t.push(`⚡ VTEC-kick: den vassa kamprofilen tar över vid ${fmt(e.vtec)} rpm – håll varvet uppe`);
+  if (e.vtec) t.push(`⚡ Kamkick: den vassa kamprofilen tar över vid ${fmt(e.vtec)} rpm – håll varvet uppe`);
   if (e.robust) t.push('🛡 Robust: tål överhettning och knack bättre (40 % mindre motorskada)');
   if (e.risk) t.push(`⚠ ${fmt(e.risk * 100, 1)} % risk per lopp att motorn blir trött (lagas i garaget)`);
   if (e.heat) t.push(`🌡 Blir varm: ${fmt((e.heat - 1) * 100)} % mer värme – kylning behövs`);
@@ -239,7 +239,7 @@ function boxInner(cs, car, s) {
   if (s.drv === 'fwd') return `<p class="dim">Framhjulsdrivna bilar har växellådan ihopbyggd med slutväxeln (transaxel). Lådbyte ur drivlineregistret går bara på bakhjulsdrivna bilar – här finns kort slutväxel och 2½-växel under Trimma motorn.</p>`;
   const cur = cs.box && GEARBOXES[cs.box] ? cs.box : '', owned = cs.ownedBoxes || [];
   const sNow = buildSpec(S.active, { ...cs, box: '' }, cs.tune), tqNow = curve(s).peakT.T;
-  let h = `<p class="dim">Lådan bestämmer utväxlingarna (slutväxeln i bakaxeln är kvar), vikten, växlingstiden och hur mycket vridmoment den tål. Ger motorn mer än lådan klarar (lite marginal finns) slits den sönder under loppet och växlar försvinner. Originallådan fungerar som förut. Utväxlingarna är ungefärliga och Nm-gränserna uppskattade ur modellbeteckningarna (Tremec TKX: angiven 813 Nm).</p>
+  let h = `<p class="dim">Lådan bestämmer utväxlingarna (slutväxeln i bakaxeln är kvar), vikten, växlingstiden och hur mycket vridmoment den tål. Ger motorn mer än lådan klarar (lite marginal finns) slits den sönder under loppet och växlar försvinner. Originallådan fungerar som förut. Utväxlingarna är ungefärliga och Nm-gränserna uppskattade ur modellbeteckningarna (Tremmeli: angiven 813 Nm).</p>
     <p><span>Motorn ger nu</span> <b>${fmt(tqNow)} Nm</b></p><p>${s.boxName ? `<span>Monterad låda:</span> <b>${esc(s.boxName)}</b>` : 'Originallådan sitter i.'}</p><div class="cards">`;
   h += `<div class="card own ${cur ? '' : 'sel'}"><div class="c-top"><span>${sNow.gears.length} VÄXLAR</span><b>${cur ? 'ÄGD' : 'MONTERAD'}</b></div><strong>Originallåda</strong><p>Bilens egen låda – som förut.</p><ul><li>${sNow.gears.map(g => fmt(g, 2)).join(' · ')}</li></ul><div class="row">${cur ? '<button class="btn small" data-act="box-pick" data-arg="">Sätt tillbaka originallådan</button>' : ''}</div></div>`;
   for (const b of Object.values(GEARBOXES)) {
@@ -265,8 +265,8 @@ function engInner(cs, car, insp, s) {
   const ids = c => c === 'bil'
     ? [...new Set([curEngId, ...baseEngs, ...supSwaps, ...ownedEngs, ...Object.values(ENGINES).filter(e => e.gen === 1 && e.id !== 'vw30_v6').map(e => e.id)])].filter(id => ENGINES[id])
     : REG.filter(e => inCat(e, c)).map(e => e.id);
-  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volvo 2,3 B230 + BMW-låda</b>, <b>BMW 3,0 M54 rak sexa</b>, <b>Cosworth-turbo</b> eller <b>4,4 V8</b>!</p>
-    <p class="dim"><b>Drivlineregistret:</b> ${REG.length} motorer och ${Object.keys(GEARBOXES).length} växellådor. Varje motor har effekt, vridmoment och vikt enligt registret och egenskaper efter sina för- och nackdelar (robust, värmekänslig, lång, gasrespons, VTEC, trimtak …). Värdena är uppskattningar – turbo är bara tillåtet i Super.</p>`
+  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volga Punakone 2.3 + Bemu-låda</b>, <b>Bemu 3,0 rak sexa</b>, <b>Kossi-turbo</b> eller <b>4,4 V8</b>!</p>
+    <p class="dim"><b>Drivlineregistret:</b> ${REG.length} motorer och ${Object.keys(GEARBOXES).length} växellådor. Varje motor har effekt, vridmoment och vikt enligt registret och egenskaper efter sina för- och nackdelar (robust, värmekänslig, lång, gasrespons, kamkick, trimtak …). Värdena är uppskattningar – turbo är bara tillåtet i Super.</p>`
     + CATS.map(([k, n]) => { const I = ids(k); return dd('mk-eng:' + k, n, () => `<div class="cards">${I.map(eid => engCard(eid, cs, curEngId, ownedEngs)).join('')}</div>`, { open: k === 'bil', sub: `${I.length} motorer${I.includes(curEngId) ? ' · din motor finns här' : ''}` }); }).join('');
 }
 // Trimdelar (Marknad → Trimdelar): en utfällbar rubrik per del, med nivåerna som kort

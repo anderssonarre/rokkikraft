@@ -4,44 +4,44 @@ import { CARS, PAINTS, UPG, BUILD } from './data.js';
 import { KEY, SIG, BAK, core, seal, sealed } from './lock.js';
 // 21.12.2026: alla bilar med 3D-modeller från Sketchfab togs bort; kvar finns bara Arvids egna (Tripo). Ägare får listpriset tillbaka.
 const REMOVED_21_12 = [
-  ['mazda626', 850, 'Mazda 626 1989'],
-  ['passat_rx', 1900, 'Volkswagen Passat 3.0 V6'],
-  ['mondeo_st', 2400, 'Ford Mondeo ST220'],
-  ['sunny', 850, 'Volvo S40 / V40 1.8–2.0'],
-  ['mazda3', 1500, 'Mazda 3 / Mazda 6 2.0–2.3'],
-  ['passat_vetari', 850, 'VW Passat B5 1.8 20V / 2.8 V6'],
-  ['civic', 850, 'Volvo 850 / S70 / V70 2.4–2.5 5-cyl'],
-  ['mondeo', 850, 'Ford Mondeo 2.0 / 2.5 V6 / ST220 3.0 V6'],
-  ['ka', 850, 'Ford Ka 1.3 Rocam 2006'],
-  ['corsa_b', 850, 'Opel Corsa B 1.4 16V 1998'],
-  ['racing_puma', 12000, 'Ford Racing Puma 1999'],
-  ['xsara_picasso', 850, 'Citroën Xsara Picasso 1.8 16V 2000'],
-  ['passat_variant', 850, 'Volkswagen Passat Variant B5.5 2.0 2001'],
-  ['mazda121', 300, 'Mazda 121 1.8 16V 1993'],
-  ['mini_cooper', 35000, 'Mini Cooper S 1275 1965'],
-  ['lancia_fulvia', 45000, 'Lancia Fulvia Coupé HF 1.6 1969'],
-  ['v343', 2500, 'Opel Kadett C / Ascona B (Kardaani)'],
-  ['sierra', 850, 'Ford Sierra 2.0 OHC Pinto / DOHC'],
-  ['passat_kardaani', 850, 'VW Passat B5 / Audi A4 2.8 V6 (RWD-ombyggd)'],
-  ['bmw325', 1600, 'BMW 3-serie E36 / E46 (M50 / M52 / M54)'],
-  ['lada2107', 850, 'Lada 2107 1.6 1995'],
-  ['corolla_dx', 3500, 'Toyota Corolla DX KE70 1981'],
-  ['bmw_e30', 12000, 'BMW 325i E30 1985'],
-  ['bmw_e90', 4500, 'BMW 320i E90 2006'],
-  ['bmw_m3_e30', 180000, 'BMW M3 E30 Gr. A 1988'],
-  ['fiat_131', 160000, 'Fiat 131 Abarth Rally 1978'],
-  ['escort_rs1800', 120000, 'Ford Escort RS1800 Mk2 1979'],
-  ['porsche_911', 300000, 'Porsche 911 SC RS 1984'],
-  ['alpine_a110', 120000, 'Alpine-Renault A110 1800 1973'],
-  ['lancia_stratos', 450000, 'Lancia Stratos HF 1975'],
-  ['saab9000', 7800, 'Ford Escort Mk2 Super (Motorbyte)'],
-  ['sierra_super', 12500, 'BMW E36 / Sierra Super Turbo'],
-  ['renault5_turbo', 350000, 'Renault 5 Maxi Turbo 1985'],
-  ['audi_quattro', 600000, 'Audi Sport quattro S1 E2 1985'],
-  ['lancia_s4', 600000, 'Lancia Delta S4 1986'],
-  ['ford_rs200', 450000, 'Ford RS200 Evolution 1986'],
-  ['lancia_delta', 80000, 'Lancia Delta HF Integrale 1992'],
-  ['toyota_celica', 35000, 'Toyota Celica GT-Four ST185 1993']];
+  ['mazda626', 850, 'Matsula Kuusikko 1989'],
+  ['passat_rx', 1900, 'Volkkari Passeli 3.0 V6'],
+  ['mondeo_st', 2400, 'Voortti Monteeri 220'],
+  ['sunny', 850, 'Volga Nelkku 1.8–2.0'],
+  ['mazda3', 1500, 'Matsula Kolmonen/Kutonen 2.0–2.3'],
+  ['passat_vetari', 850, 'Volkkari Passeli 1.8 20V / 2.8 V6'],
+  ['civic', 850, 'Volga Kasiviis / Veeseiska 2.4–2.5 5-cyl'],
+  ['mondeo', 850, 'Voortti Monteeri 2.0 / 2.5 V6 / 220 3.0 V6'],
+  ['ka', 850, 'Voortti Kaa 1.3 Rokkam 2006'],
+  ['corsa_b', 850, 'Oobeli Korssi 1.4 16V 1998'],
+  ['racing_puma', 12000, 'Voortti Racing Puuma 1999'],
+  ['xsara_picasso', 850, 'Sitikka Pikassu 1.8 16V 2000'],
+  ['passat_variant', 850, 'Volkkari Passeli Farmari B5.5 2.0 2001'],
+  ['mazda121', 300, 'Matsula Muna 1.8 16V 1993'],
+  ['mini_cooper', 35000, 'Minttu S 1275 1965'],
+  ['lancia_fulvia', 45000, 'Lansia Fulla Coupé HF 1.6 1969'],
+  ['v343', 2500, 'Oobeli Kadotti / Askoona (Kardaani)'],
+  ['sierra', 850, 'Voortti Sirkka 2.0 Pintti / DOHC'],
+  ['passat_kardaani', 850, 'Volkkari Passeli / Hauki Nelonen 2.8 V6 (RWD-ombyggd)'],
+  ['bmw325', 1600, 'Bemu Kolmonen'],
+  ['lada2107', 850, 'Latta 2107 1.6 1995'],
+  ['corolla_dx', 3500, 'Tojo Korilla DX KE70 1981'],
+  ['bmw_e30', 12000, 'Bemu Kolmonen 1985'],
+  ['bmw_e90', 4500, 'Bemu Kolmonen 2006'],
+  ['bmw_m3_e30', 180000, 'Bemu Kolmonen Kilpa Gr. A 1988'],
+  ['fiat_131', 160000, 'Viatti 131 Apartti Rally 1978'],
+  ['escort_rs1800', 120000, 'Voortti Eskari R18 Mk2 1979'],
+  ['porsche_911', 300000, 'Porsas 911 SC RS 1984'],
+  ['alpine_a110', 120000, 'Alppi-Renu A110 1800 1973'],
+  ['lancia_stratos', 450000, 'Lansia Ratos HF 1975'],
+  ['saab9000', 7800, 'Voortti Eskari Mk2 Super (Motorbyte)'],
+  ['sierra_super', 12500, 'Bemu Kolmonen / Sirkka Super Turbo'],
+  ['renault5_turbo', 350000, 'Renu 5 Maxi Turbo 1985'],
+  ['audi_nelikko', 600000, 'Hauki Nelikko S1 E2 1985'],
+  ['lancia_s4', 600000, 'Lansia Delta S4 1986'],
+  ['ford_rs200', 450000, 'Voortti RS200 Evolution 1986'],
+  ['lancia_delta', 80000, 'Lansia Telta Integraali 1992'],
+  ['toyota_celica', 35000, 'Tojo Seliika GT-Four ST185 1993']];
 // Startbilen: en slumpad vanlig bil ur 850 €-klassen (myyntiluokka), i gatskick – inte rensad, ingen bur, inget besiktningskort, inga trimdelar
 export const STARTERS = CARS.filter(c => c.price === 850 && c.cls !== 'super').map(c => c.id);
 function starterCar() {
@@ -87,10 +87,10 @@ function load() {
 function starters(st) {
   // Akaa körs sedan 7.12.2026 åt rätt håll (motsatt mot förut): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.akaaRev) { if (st.records) delete st.records.akaa; for (const k of Object.keys(st.ghosts || {})) if (k.includes('akaa')) delete st.ghosts[k]; st.akaaRev = 1; }
-  // Bilar som tagits bort ur spelet (Datsun 100A, Fiesta XR2i, Corolla RunX – 3D-modellernas licenser tillät inte försäljning):
+  // Bilar som tagits bort ur spelet (Tatsuni 100A, Viesti X2i, Korilla RunX – 3D-modellernas licenser tillät inte försäljning):
   // bilen tas ur garaget och ägaren får listpriset tillbaka; annonser på Marketplace för dem stängs
   const rm = [];
-  for (const [id, back, name] of [['datsun100a', 4500, 'Datsun 100A'], ['fiesta_xr2i', 3800, 'Ford Fiesta XR2i'], ['corolla_runx', 1200, 'Toyota Corolla RunX'], ...REMOVED_21_12]) {
+  for (const [id, back, name] of [['datsun100a', 4500, 'Tatsuni 100A'], ['fiesta_xr2i', 3800, 'Voortti Viesti X2i'], ['corolla_runx', 1200, 'Tojo Korilla RunX'], ...REMOVED_21_12]) {
     if (st.cars?.[id]) { delete st.cars[id]; st.money = (st.money || 0) + back; rm.push([name, back]); }
     for (const [aid, a] of Object.entries(st.mk?.ads || {})) if (a.model === id) delete st.mk.ads[aid];
     if (st.active === id) st.active = Object.keys(st.cars || {}).find(k => !st.cars[k].mkAd) || null;

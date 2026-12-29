@@ -57,7 +57,7 @@ export async function parseGlb(buf) { const l = await gltfLoader(); return new P
 // där karossen når marken fram och bak), tar bort hjulens trianglar och sparar var hjulen satt. applyVehicleModel
 // flyttar sedan spelets egna hjul dit, så att det aldrig blir två hjul på varandra.
 // Trianglar vars lindning pekar åt motsatt håll mot hörnens normaler: med dubbelsidigt material vänder three.js normalen
-// på baksidan, så de ytorna skuggas som om de pekade in i bilen och syns som svarta fläckar i lacken (t.ex. BMW 116).
+// på baksidan, så de ytorna skuggas som om de pekade in i bilen och syns som svarta fläckar i lacken (t.ex. Ykkönen).
 // Lindningen vänds så att den stämmer med normalerna.
 function fixWinding(geo) {
   const P = geo.attributes.position, N = geo.attributes.normal, I = geo.index; if (!P || !N || !I || geo.userData.wound) return 0; geo.userData.wound = 1;
@@ -356,7 +356,7 @@ async function applyOne(G, modelId, paint, full) {
   if (!o.paint && F.tint) root.traverse(m => { if (!m.isMesh || m.userData.glass) return; const sw = mt => { if (!mt || mt.name !== F.tint.mat || !mt.map) return mt; const c = mt.clone(); c.map = tintTexture(mt.map, F.tint.dom, paint); c.userData.paint = 1; return c; };
     m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
   if (o.paint && pick) root.traverse(m => { if (!m.isMesh) return; const sw = mt => mt === pick || (mt && pick.name && mt.name === pick.name) ? paintM : mt; /* laddaren kan klona samma material */ m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });
-  // material som ligger i samma plan som lacken (t.ex. BMW 116:s svarta lister under plåten) skjuts lite bakåt i djupbufferten,
+  // material som ligger i samma plan som lacken (t.ex. Ykkönen:s svarta lister under plåten) skjuts lite bakåt i djupbufferten,
   // annars blinkar de igenom lacken som svarta prickar (manifestets zBack: materialnamn)
   if (o.zBack?.length) root.traverse(m => { if (!m.isMesh) return; const sw = mt => { if (!mt || !o.zBack.includes(mt.name)) return mt; const c = mt.clone(); c.polygonOffset = true; c.polygonOffsetFactor = 2; c.polygonOffsetUnits = 6; return c; };
     m.material = Array.isArray(m.material) ? m.material.map(sw) : sw(m.material); });

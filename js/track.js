@@ -1,5 +1,5 @@
 // Bangeometri: sluten mittlinje samplad var 2:a meter, variabel bredd, blandat underlag (grus/asfalt)
-// samt autentisk Sakkolenkki / Lisälenkki för bl.a. Tammisaari (Grabbskogin Rata) och Rantasalmi (RUA).
+// samt autentisk Sakkolenkki / Lisälenkki för bl.a. Tammisaari och Rantasalmi.
 import { TRACKS, SURF } from './data.js';
 
 const DS = 2;

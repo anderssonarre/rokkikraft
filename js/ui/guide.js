@@ -14,7 +14,7 @@ const SV = {
   btnIntro: '🪪 Kör introduktionen', btnGarage: '🔧 Till garaget',
   ch: [
     ['start', '🚀', 'Kom igång', 'Från noll till första heatet', `
-      <p>Du börjar med <b>10 000 €</b> och en slumpad bil ur <b>850 €-klassen</b> (en vanlig bruksbil, till exempel en Mazda 626 eller en Volvo 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
+      <p>Du börjar med <b>10 000 €</b> och en slumpad bil ur <b>850 €-klassen</b> (en vanlig bruksbil, till exempel en Matsula Kuusikko eller en Volga 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
       <ol>
         <li><b>Inställningar:</b> skriv ditt förarnamn. Fyll gärna i ålder och kön – de styr vilka klasser du får köra (lämnar du dem tomma är alla klasser öppna).</li>
         <li><b>Kör introduktionen</b> (knapp i huvudmenyn och här nedanför): ett guidat övningsvarv om gas, broms, styrning, handbroms, kameror, lisälenkki och vad som händer utanför vägen. Den ger prestationen Körkort.</li>
@@ -98,7 +98,7 @@ const SV = {
         <li><b>Pris och poäng</b> efter slutplaceringen; mest för A-finalens vinnare. Under Mästerskapsinställningar väljer du förare per start, antal heat och AI-svårighet.</li>
         <li><b>Myyntivelvoite (850 €):</b> i myyntiluokat kan bilar som kommit långt i finalerna köpas av andra genom lottdragning. Köp egna lotter (20 €) för att skydda bilen – annars kan den säljas för 850 € och försvinna ur garaget.</li>
         <li><b>Sponsorer</b> betalar för varje karriärtävling och ger bonus när du klarar deras mål (kontrakt på 3 tävlingar).</li>
-        <li><b>Bilar:</b> kör med din egen bil eller en spec-bil (alla kör samma Mazda 626 Spec 1–5).</li>
+        <li><b>Bilar:</b> kör med din egen bil eller en spec-bil (alla kör samma Matsula Kuusikko Spec 1–5).</li>
       </ul>`],
     ['sasong', '📆', 'Säsongen', 'En vecka = ett år, mot alla spelare', `
       <ul>
@@ -153,7 +153,7 @@ const FI = {
   btnIntro: '🪪 Aja johdanto', btnGarage: '🔧 Talliin',
   ch: [
     ['start', '🚀', 'Pääse alkuun', 'Nollasta ensimmäiseen erään', `
-      <p>Aloitat <b>10 000 €</b>:lla ja satunnaisella katukuntoisella autolla <b>850 €:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Mazda 626 tai Volvo 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
+      <p>Aloitat <b>10 000 €</b>:lla ja satunnaisella katukuntoisella autolla <b>850 €:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Matsula Kuusikko tai Volga 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
       <ol>
         <li><b>Asetukset:</b> kirjoita kuljettajanimesi. Täytä myös ikä ja sukupuoli – ne ratkaisevat, missä luokissa saat ajaa (tyhjinä kaikki luokat ovat auki).</li>
         <li><b>Aja johdanto</b> (painike päävalikossa ja alla): opastettu harjoituskierros kaasusta, jarrusta, ohjauksesta, käsijarrusta, kameroista, lisälenkistä ja siitä, mitä tapahtuu tieltä ulos ajettaessa. Siitä saa saavutuksen Ajokortti.</li>
@@ -237,7 +237,7 @@ const FI = {
         <li><b>Palkinnot ja pisteet</b> loppusijoituksen mukaan; eniten A-finaalin voittajalle. Mestaruusasetuksista valitset kuljettajat per lähtö, erien määrän ja tekoälyn vaikeuden.</li>
         <li><b>Myyntivelvoite (850 €):</b> myyntiluokissa pitkälle finaaleissa päässeet autot voi joutua myymään arvonnassa. Osta omia arpoja (20 €) suojataksesi auton – muuten se voidaan myydä 850 €:lla ja se katoaa tallista.</li>
         <li><b>Sponsorit</b> maksavat jokaisesta urakilpailusta ja antavat bonuksen, kun saavutat niiden tavoitteen (3 kilpailun sopimus).</li>
-        <li><b>Autot:</b> aja omalla autollasi tai spec-autolla (kaikki ajavat samalla Mazda 626 Spec 1–5:llä).</li>
+        <li><b>Autot:</b> aja omalla autollasi tai spec-autolla (kaikki ajavat samalla Matsula Kuusikko Spec 1–5:llä).</li>
       </ul>`],
     ['sasong', '📆', 'Kausi', 'Viikko = vuosi, kaikkia pelaajia vastaan', `
       <ul>
@@ -292,7 +292,7 @@ const EN = {
   btnIntro: '🪪 Drive the introduction', btnGarage: '🔧 To the garage',
   ch: [
     ['start', '🚀', 'Getting started', 'From zero to your first heat', `
-      <p>You start with <b>€10,000</b> and a random road-going car from the <b>€850 class</b> (an ordinary everyday car, for example a Mazda 626 or a Volvo 240). It has to be built and inspected before it may race.</p>
+      <p>You start with <b>€10,000</b> and a random road-going car from the <b>€850 class</b> (an ordinary everyday car, for example a Matsula Kuusikko or a Volga 240). It has to be built and inspected before it may race.</p>
       <ol>
         <li><b>Settings:</b> enter your driver name. You can also fill in age and gender – they decide which classes you may drive (left empty, all classes are open).</li>
         <li><b>Drive the introduction</b> (button in the main menu and below): a guided practice lap covering throttle, brakes, steering, handbrake, cameras, the joker lap and what happens off the road. It earns the Driving licence achievement.</li>
@@ -376,7 +376,7 @@ const EN = {
         <li><b>Prize money and points</b> by final position; most for the A-final winner. Under Championship settings you choose drivers per start, number of heats and AI difficulty.</li>
         <li><b>Sales obligation (€850):</b> in the sales classes, cars that get far in the finals can be bought by others in a lottery. Buy your own lottery tickets (€20) to protect the car – otherwise it may be sold for €850 and disappear from your garage.</li>
         <li><b>Sponsors</b> pay for every career event and give a bonus when you meet their goal (3-event contract).</li>
-        <li><b>Cars:</b> race your own car or a spec car (everyone drives the same Mazda 626 Spec 1–5).</li>
+        <li><b>Cars:</b> race your own car or a spec car (everyone drives the same Matsula Kuusikko Spec 1–5).</li>
       </ul>`],
     ['sasong', '📆', 'The season', 'One week = one year, against all players', `
       <ul>

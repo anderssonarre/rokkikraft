@@ -241,7 +241,7 @@ export function online() {
     h += `<section class="panel"><h2>Värdens tävlingsinställningar</h2><p class="dim">Ställs in av ${esc(hm?.name || 'värden')} – uppdateras direkt när värden ändrar något.</p><table class="stats">
       <tr><td>Bana</td><td><b>${trk.name}</b> · ${SURF[trk.surface].name}</td></tr><tr><td>Väder</td><td>${(WEATHER.find(w => w[0] === cfg.weather) || WEATHER[0])[1]}</td></tr><tr><td>Tid på dygnet</td><td>${(TOD.find(w => w[0] === (cfg.tod || 'dag')) || TOD[1])[1]}</td></tr>
       <tr><td>Varv</td><td>${cfg.laps}</td></tr><tr><td>AI-motståndare</td><td>${cfg.ai} st · svårighet ${cfg.diff} %</td></tr>
-      <tr><td>Bilar</td><td>${cfg.cm ? `Alla: Mazda 626 Spec ${cfg.cm} (${SPEC_CARS[cfg.cm].hp} hk) · AI Spec ${aiSpec(cfg.cm)}` : cfg.hc ? `<b>Alla har värdens bil</b>${hm?.car ? ` – ${esc(hm.car.model)}, ${esc(hm.car.hp)} hk, med värdens inställningar` : ''} · AI +100 hk` : 'Egen bil från garaget'}</td></tr>
+      <tr><td>Bilar</td><td>${cfg.cm ? `Alla: Matsula Kuusikko Spec ${cfg.cm} (${SPEC_CARS[cfg.cm].hp} hk) · AI Spec ${aiSpec(cfg.cm)}` : cfg.hc ? `<b>Alla har värdens bil</b>${hm?.car ? ` – ${esc(hm.car.model)}, ${esc(hm.car.hp)} hk, med värdens inställningar` : ''} · AI +100 hk` : 'Egen bil från garaget'}</td></tr>
       <tr><td>Förare per start</td><td>${cfg.perStart}</td></tr><tr><td>Jokerlap</td><td>${cfg.joker ? 'PÅ' : 'AV'}</td></tr>
       <tr><td>Upplägg</td><td>${n} förare → ${n > cfg.perStart ? `mästerskap med ${Math.ceil(n / cfg.perStart)} alkuerä-heat` : 'ett heat'}</td></tr>
       <tr><td>Säsong</td><td>${cfg.season ? `${esc(cfg.season.name)} · omgång ${Math.min(cfg.season.done.length + 1, cfg.season.rounds)}/${cfg.season.rounds}` : '–'}</td></tr></table></section>

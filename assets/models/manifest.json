@@ -4,7 +4,7 @@
   "kadett": {
    "file": "kadett.glb",
    "full": "kadett_full.glb",
-   "name": "Opel Kadett E",
+   "name": "Oobeli Kadotti",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -14,7 +14,7 @@
   "v940": {
    "file": "v940.glb",
    "full": "v940_full.glb",
-   "name": "Volvo 240",
+   "name": "Volga 240",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -24,7 +24,7 @@
   "starlet_super": {
    "file": "starlet_super.glb",
    "full": "starlet_super_full.glb",
-   "name": "Toyota Starlet KP60",
+   "name": "Tojo Starkletti",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -34,7 +34,7 @@
   "ascona_super": {
    "file": "ascona_super.glb",
    "full": "ascona_super_full.glb",
-   "name": "Opel Ascona B",
+   "name": "Oobeli Askoona",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -44,7 +44,7 @@
   "volvo_v8_super": {
    "file": "v940.glb",
    "full": "v940_full.glb",
-   "name": "Volvo 240",
+   "name": "Volga 240",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -54,7 +54,7 @@
   "bmw116": {
    "file": "bmw116.glb",
    "full": "bmw116_full.glb",
-   "name": "BMW 116i E87",
+   "name": "Bemu Ykkönen",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -64,7 +64,7 @@
   "mazda626_gd": {
    "file": "mazda626_gd.glb",
    "full": "mazda626_gd_full.glb",
-   "name": "Mazda 626 GD",
+   "name": "Matsula Kuusikko",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -74,7 +74,7 @@
   "peugeot_205": {
    "file": "peugeot_205.glb",
    "full": "peugeot_205_full.glb",
-   "name": "Peugeot 205 T16",
+   "name": "Pösö Kakkosvitonen Turbo",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -84,7 +84,7 @@
   "escort_cosworth": {
    "file": "escort_cosworth.glb",
    "full": "escort_cosworth_full.glb",
-   "name": "Ford Escort RS Cosworth",
+   "name": "Voortti Eskari RS Kossi",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -94,7 +94,7 @@
   "subaru_impreza": {
    "file": "subaru_impreza.glb",
    "full": "subaru_impreza_full.glb",
-   "name": "Subaru Impreza WRC",
+   "name": "SBR Impressio Ralli",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -104,7 +104,7 @@
   "lancer_evo": {
    "file": "lancer_evo.glb",
    "full": "lancer_evo_full.glb",
-   "name": "Mitsubishi Lancer Evolution",
+   "name": "Mitsi Lanseri Eevo",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -114,7 +114,7 @@
   "peugeot_206": {
    "file": "peugeot_206.glb",
    "full": "peugeot_206_full.glb",
-   "name": "Peugeot 206 WRC",
+   "name": "Pösö Kakkoskutonen Ralli",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -123,7 +123,7 @@
   },
   "passat_k265": {
    "file": "vw_passat_265.glb",
-   "name": "VW Passat B5 (krockad)",
+   "name": "Volkkari Passeli (krockad)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -132,7 +132,7 @@
   },
   "volvo_j22": {
    "file": "volvo_j22.glb",
-   "name": "Volvo V70 flakbil",
+   "name": "Volga Veeseiska flakbil",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -141,7 +141,7 @@
   },
   "mondeo_j11": {
    "file": "ford_mondeo_j11.glb",
-   "name": "Ford Mondeo flakbil",
+   "name": "Voortti Monteeri flakbil",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -151,7 +151,7 @@
   "mazda3_v365": {
    "file": "mazda3_v365.glb",
    "full": "mazda3_v365_full.glb",
-   "name": "Mazda 3 (gul)",
+   "name": "Matsula Kolmonen (gul)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -161,7 +161,7 @@
   "passat_v65": {
    "file": "passat_v65.glb",
    "full": "passat_v65_full.glb",
-   "name": "VW Passat B5 (orange)",
+   "name": "Volkkari Passeli (orange)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -171,7 +171,7 @@
   "volvo_v215": {
    "file": "volvo_v215.glb",
    "full": "volvo_v215_full.glb",
-   "name": "Volvo V70 (svart med blixtar)",
+   "name": "Volga Veeseiska (svart med blixtar)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -181,7 +181,7 @@
   "passat_k165": {
    "file": "passat_k165.glb",
    "full": "passat_k165_full.glb",
-   "name": "VW Passat B5 Variant (bakhjulsdriven)",
+   "name": "Volkkari Passeli Farmari (bakhjulsdriven)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -191,7 +191,7 @@
   "golf_243": {
    "file": "golf_243.glb",
    "full": "golf_243_full.glb",
-   "name": "VW Golf III",
+   "name": "Volkkari Kolffi",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -201,7 +201,7 @@
   "passat_manda": {
    "file": "passat_manda.glb",
    "full": "passat_manda_full.glb",
-   "name": "VW Passat B5 Variant (silver)",
+   "name": "Volkkari Passeli Farmari (silver)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -211,7 +211,7 @@
   "ka_kaj": {
    "file": "ka_kaj.glb",
    "full": "ka_kaj_full.glb",
-   "name": "Ford Ka",
+   "name": "Voortti Kaa",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -221,7 +221,7 @@
   "sierra_215": {
    "file": "sierra_215.glb",
    "full": "sierra_215_full.glb",
-   "name": "Ford Sierra (svart)",
+   "name": "Voortti Sirkka (svart)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -231,7 +231,7 @@
   "omega_163": {
    "file": "omega_163.glb",
    "full": "omega_163_full.glb",
-   "name": "Opel Omega B Caravan",
+   "name": "Oobeli Oomeka Farmari",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -241,7 +241,7 @@
   "passat_ruinen": {
    "file": "passat_ruinen.glb",
    "full": "passat_ruinen_full.glb",
-   "name": "VW Passat B5 Variant (Super)",
+   "name": "Volkkari Passeli Farmari (Super)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -251,7 +251,7 @@
   "volvo740_s233": {
    "file": "volvo740_s233.glb",
    "full": "volvo740_s233_full.glb",
-   "name": "Volvo 740 (svart)",
+   "name": "Volga Seiskaneli (svart)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -261,7 +261,7 @@
   "flixbus": {
    "file": "flixbus.glb",
    "full": "flixbus_full.glb",
-   "name": "Turistbuss (VDL Futura)",
+   "name": "Turistbuss (Veetee Futuuri)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -271,7 +271,7 @@
   "mazda626_vit": {
    "file": "mazda626_vit.glb",
    "full": "mazda626_vit_full.glb",
-   "name": "Mazda 626 GD Coupé (vit)",
+   "name": "Matsula Kuusikko Coupé (vit)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -281,7 +281,7 @@
   "mazda626_coupe": {
    "file": "mazda626_coupe.glb",
    "full": "mazda626_coupe_full.glb",
-   "name": "Mazda 626 GD Coupé (röd)",
+   "name": "Matsula Kuusikko Coupé (röd)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -291,7 +291,7 @@
   "primera_p11": {
    "file": "primera_p11.glb",
    "full": "primera_p11_full.glb",
-   "name": "Nissan Primera P11",
+   "name": "Nissi Primula",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -301,7 +301,7 @@
   "primera_hatch": {
    "file": "primera_hatch.glb",
    "full": "primera_hatch_full.glb",
-   "name": "Nissan Primera P11 halvkombi (röd)",
+   "name": "Nissi Primula halvkombi (röd)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -311,7 +311,7 @@
   "audi_a6_v8": {
    "file": "audi_a6_v8.glb",
    "full": "audi_a6_v8_full.glb",
-   "name": "Audi A6 C6 Avant 4.2 V8",
+   "name": "Hauki Kuutonen Farmari 4.2 V8",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -394,7 +394,7 @@
  },
  "rim": {
   "file": "rim.glb",
-  "name": "Vakiofälgen (ur Lancer Evo, 11_1.glb)",
+  "name": "Vakiofälgen (ur Lanseri Evo, 11_1.glb)",
   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
   "info": "Fälgen på alla bilar (tools/modeller/falg.py): utskuren ur Arvids Lancer Evolution, i spelets hjulmått (axeln längs z, yttersidan mot +z, fälgkanten på radien 0,197 där däcket börjar). spoke0/badge0 nära, spoke1/badge1 på avstånd; badge = navkapseln utan logga."
  }

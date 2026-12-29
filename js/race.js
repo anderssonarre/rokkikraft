@@ -66,7 +66,7 @@ export function makeCar(def, trk, slot, isPlayer, gridRows = 2, totalCars = 6) {
     shiftT: 0, rev: false, slip: 0, radLeak: false, aids: isPlayer ? def.aids : { abs: 1, tc: 1, auto: 1 }, skill: def.skill || 1, slot,
     ai: isPlayer ? null : { jokerLap: 0, off: 0, stuck: 0, prof: null }, lastLapT: 0, bestLap: Infinity, laps: [],
     bodyPitch: 0, bodyRoll: 0, pitchVel: 0, rollVel: 0, bPitch: 0, bRoll: 0,
-    airY: 0, airVy: 0, suspY: 0, suspVy: 0, landImpact: 0, landAudio: 0, gVert: 1,
+    airY: 0, airVy: 0, suspY: 0, suspVy: 0, landImpact: 0, landHaukio: 0, gVert: 1,
     steerVis: 0, prevSteer: 0, steerVel: 0, wheelSpin: 0, wspin: 0,
     brakeGlow: 0, backfire: 0, backfireEv: 0, prevThr: 0, prevGear: 1, shiftEv: 0,
     fz: [s.mass * G * s.front * 0.5, s.mass * G * s.front * 0.5, s.mass * G * (1 - s.front) * 0.5, s.mass * G * (1 - s.front) * 0.5],
@@ -168,7 +168,7 @@ export function phys(c, dt, trk) {
         c.xpLand = impactV; // extrem fysik: hjulen tar emot landningen ett i taget
         suspVy = clamp(suspVy - impactV * 0.72, -3.5, 2.5);
         c.landImpact = Math.max(c.landImpact || 0, clamp(impactV / 4.2, 0, 1));
-        c.landAudio = Math.max(c.landAudio || 0, clamp(impactV / 4.0, 0, 1));
+        c.landHaukio = Math.max(c.landHaukio || 0, clamp(impactV / 4.0, 0, 1));
         c.pitchVel = (c.pitchVel || 0) - impactV * 0.14;
       }
     } else if (airY > 1.6) {
@@ -1142,7 +1142,7 @@ export class Race {
   resetCar(c, centre) { endValt(c); if (c.isPlayer) this.vakt?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
-    const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landAudio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
+    const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landHaukio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
   // BeamNG-läge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
   // intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret
   sbEffects(c) {
@@ -1290,7 +1290,7 @@ export class Race {
   }
 
   // allt ljud i loppet: motorprofiler, däck, smällar, vind och 3D-motståndare genom en mixer (js/ljud.js)
-  audioInit() { try { const vol = (this.cfg.settings?.vol ?? 50) / 100; if (!vol) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  audioInit() { try { const vol = (this.cfg.settings?.vol ?? 50) / 100; if (!vol) return; const AC = window.HaukioContext || window.webkitHaukioContext; if (!AC) return;
       const ac = this.ac = new AC(); this.vol = vol; this.ljud = new LoppLjud(ac, this.player.spec, this.cfg.settings); this.fx = this.ljud.fx; this.ljud.volym(vol * 1.5, 0.3);
       if (ac.state === 'suspended') ac.resume?.().catch?.(() => { }); } catch (e) { console.warn('Ljudet kunde inte startas:', e); } }
   // ---- spökbil i tidskörning: bästa varvet spelas in och körs bredvid dig som en halvgenomskinlig bil ----
@@ -1321,8 +1321,8 @@ export class Race {
     const roll = Math.min(1, v / 30);
     // Gamepad-rumble: grus, sladd, hjulspinn, bromslåsning, växlingsstöt & landning efter krön
     if (this.ctl?.rumble && !this.paused && this.state === 'run' && !c.finished && !c.retired && !c.auto) {
-      if ((c.landAudio || 0) > 0.12) {
-        this.ctl.rumble(clamp(0.45 + c.landAudio * 0.55, 0.45, 1), clamp(0.2 + c.landAudio * 0.35, 0.2, 0.65), 140);
+      if ((c.landHaukio || 0) > 0.12) {
+        this.ctl.rumble(clamp(0.45 + c.landHaukio * 0.55, 0.45, 1), clamp(0.2 + c.landHaukio * 0.35, 0.2, 0.65), 140);
       } else if ((c.airY || 0) <= 0.03 && v > 2.2) {
         const low = clamp((st === 'grus' ? 0.09 * roll : st === 'is' ? 0.05 * roll : 0.02 * roll) + (c.onSurf ? 0 : 0.24 * roll) + (c.lock ? 0.26 : 0) + (c.shiftEv ? 0.28 : 0), 0, 1);
         const high = clamp((st === 'grus' ? 0.18 : 0.12) * Math.min(1, slide) * roll + Math.min(0.28, (c.slip || 0) * 0.22) + (c.rpm > c.spec.redline * 0.92 ? 0.10 : 0) + Math.max(0, (c.drvUse || 0) - 0.45) * 0.3, 0, 1); // + framhjulen som drar i ratten
@@ -1337,9 +1337,9 @@ export class Race {
         bil: { x: u.x, z: u.z, h: u.h, rpm: u.rpm || 900, thr: u.thr || 0, redline: u.spec.redline, idle: u.spec.idle, bst, gear: u.rev ? 0 : u.gear, loose: !!u.exhaustLoose, dmg: u.dmg || 0, v: vu, st: stu, bottna: this.bottna || 0,
           fx: { speed: vu, vx: u.vx, vy: u.vy, rpm: u.rpm, redline: u.spec.redline, throttle: u.thr, gear: u.rev ? 0 : u.gear, surface: stu, onSurf: u.onSurf, slide: slu, slipAngle: same ? slipAngle : slu * 0.4, wheelSpin: u.slip || 0, lock: !!u.lock, airY: u.vh ? Math.max(u.airY || 0, u.valt?.air > 0.05 ? 0.2 : 0) : u.airY || 0, exhaustLoose: !!u.exhaustLoose, backfire: u.backfire || 0, autoBackfire: true } },
         andra: this.cars.filter(o => o !== lst && !(o.retired && !o.valt)).map(o => { const w = W(o); return { id: this.cars.indexOf(o), spec: o.spec, x: o.x, y: o.y || 0, z: o.z, vx: w[0], vz: w[1], rpm: o.rpm || 900, thr: o.thr || 0, gear: o.rev ? 0 : o.gear, v: Math.hypot(o.vx, o.vy), slide: Math.abs(o.vy) * 0.16 + (o.slip || 0) * 0.5, onSurf: o.onSurf, loose: !!o.exhaustLoose, dmg: o.dmg || 0 }; }) }, dt);
-      if ((c.landAudio || 0) > 0.15) this.fx.landing(c.landAudio, st === 'grus');
+      if ((c.landHaukio || 0) > 0.15) this.fx.landing(c.landHaukio, st === 'grus');
     }
-    this.bottna = 0; c.landAudio = 0; c.shiftEv = 0; c.backfireEv = 0;
+    this.bottna = 0; c.landHaukio = 0; c.shiftEv = 0; c.backfireEv = 0;
   }
   // Kör kontrollhändelser (tangenter / handkontroll / ratt) en gång per bildruta
   controlEvents() {
@@ -1664,8 +1664,8 @@ export class Race {
           if (Te > c.spec.boxCap * 1.05) { const before = c.gearLoss || 0; c.gearDmg = Math.min(100, (c.gearDmg || 0) + (Te / (c.spec.boxCap * 1.05) - 1) * 3.75 * dt); c.gearLoss = c.gearDmg >= 80 ? 2 : c.gearDmg >= 45 ? 1 : 0;
             if (!c.boxWarn && c.gearDmg > 12) { c.boxWarn = 1; this.msg(`VÄXELLÅDAN KNASTRAR<br><small>${c.spec.boxName} klarar ${c.spec.boxCap} Nm – motorn ger ${Math.round(Te)} Nm</small>`, 2.8, 'warn'); }
             if (c.gearLoss > before) this.msg(`VÄXELLÅDAN GAV VIKA<br><small>För mycket vridmoment – ${c.spec.gears.length - c.gearLoss + 1}:an går inte i längre</small>`, 2.8, 'warn'); } }
-        // Volvo M90: vissa lådor har problem med trean – den hoppar ibland ur under hård belastning
-        if (c.spec.pop3 && c.gear === 3 && c.thr > 0.85 && c.shiftT <= 0 && Math.random() < dt * 0.02) { c.shiftT = 0.55; this.msg('TREAN HOPPADE UR!<br><small>Känd svaghet hos Volvo M90</small>', 1.8, 'warn'); }
+        // Volga Ysikymppi: vissa lådor har problem med trean – den hoppar ibland ur under hård belastning
+        if (c.spec.pop3 && c.gear === 3 && c.thr > 0.85 && c.shiftT <= 0 && Math.random() < dt * 0.02) { c.shiftT = 0.55; this.msg('TREAN HOPPADE UR!<br><small>Känd svaghet hos Volga Ysikymppi</small>', 1.8, 'warn'); }
         // Däcktemp & bränsle
         const slideHeat = Math.abs(c.vy) * 0.8 + c.slip * 12;
         const tgtF = 55 + slideHeat + Math.abs(c.steer) * 8, tgtR = 52 + slideHeat + (c.spec.drv === 'rwd' ? c.thr * 10 : 3);

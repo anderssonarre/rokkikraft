@@ -56,7 +56,7 @@ export function carModeRow(act, cur, host) {
   if (cur === 'hc') return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${B('hc', 'Alla har värdens bil', host ? `${host.model} · ${host.hp} hk` : '')}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${fmt(SPEC_CARS[l].hp)} hk`)).join('')}</div>
     <p class="dim" style="margin:-4px 0 8px">Alla förare kör värdens bil${host ? ` (${esc(host.model)}, ${host.hp} hk)` : ''} med värdens inställningar. AI:n kör samma bil med 100 hk mer.</p>`;
   return `<div class="row"><span class="lbl">Bilar</span>${B(0, 'Egen bil')}${host ? B('hc', 'Alla har värdens bil', `${host.model} · ${host.hp} hk`) : ''}${[1, 2, 3, 4, 5].map(l => B(l, `Spec ${l} · ${fmt(SPEC_CARS[l].hp)} hk`)).join('')}</div>
-    ${cur ? `<p class="dim" style="margin:-4px 0 8px">Alla förare kör Mazda 626 Spec ${cur} (${SPEC_CARS[cur].hp} hk). AI:n kör Spec ${aiSpec(cur)} (${SPEC_CARS[aiSpec(cur)].hp} hk).</p>` : ''}`;
+    ${cur ? `<p class="dim" style="margin:-4px 0 8px">Alla förare kör Matsula Kuusikko Spec ${cur} (${SPEC_CARS[cur].hp} hk). AI:n kör Spec ${aiSpec(cur)} (${SPEC_CARS[aiSpec(cur)].hp} hk).</p>` : ''}`;
 }
 // Fast förarfält i en säsong: samma AI-förare (namn, färg, bil, form) i varje tävling med samma nyckel
 export function roster(rk, n, pool) {

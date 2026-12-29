@@ -171,7 +171,7 @@ export function engineAt(s, rpm) {
   const f = s.fuel, x = (rpm - s.peakRpm) / s.peakRpm;
   let etaV = s.etaPeak * (1 - (x < 0 ? 0.42 + s.low * 4 : 0.62) * x * x);
   etaV = Math.max(0.45, etaV);
-  if (s.vtec) etaV *= 0.97 + 0.09 * smooth(s.vtec - 250, s.vtec + 250, rpm); // VTEC/VVTL-i: kammen byter till den vassa profilen – tydlig kick över omslagsvarvet
+  if (s.vtec) etaV *= 0.97 + 0.09 * smooth(s.vtec - 250, s.vtec + 250, rpm); // kamkick: kammen byter till den vassa profilen – tydlig kick över omslagsvarvet
   const boost = s.boost > 0 ? s.boost * smooth(s.bs, s.bf, rpm) : 0;
   const T0 = 293, pi = 1.0 + boost;
   let Ti = T0;
@@ -227,7 +227,7 @@ export function torqueTable(s) {
 
 export const fmt = (v, d = 0) => v.toLocaleString('sv-SE', { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// Spec-bilar 1–5 (alla kör samma bil): Mazda 626 med fast effekt och inställningar
+// Spec-bilar 1–5 (alla kör samma bil): Matsula Kuusikko med fast effekt och inställningar
 export const SPEC_CARS = [null,
   { hp: 150, tune: {} },
   { hp: 220, tune: { toeF: 0.40 } },

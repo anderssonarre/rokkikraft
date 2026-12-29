@@ -1,6 +1,6 @@
 // Namnbyte och global topplista.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { TRACKS } from '../data.js';
+import { TRACKS, bilNamn } from '../data.js';
 import { fmt } from '../engine.js';
 import { S, save } from '../state.js';
 import { fmtTime } from '../race.js';
@@ -54,9 +54,9 @@ export function topView() {
   return tabBar('online', 'top') + `<section class="panel"><span class="kick">ALLA SPELARE</span><h1>Global topplista</h1>
     <p class="dim">${B && B.connected ? `Ansluten · ${list.length} spelare` : 'Ansluter till topplistan…'} ${tk ? '🛡 Varje varvtid är kontrollerad mot körlinjen. Dina nya rekord skickas automatiskt.' : 'Din statistik skickas automatiskt efter varje lopp.'}</p>
     <div class="chips">${[['sec', 'Speltid'], ['races', 'Antal lopp'], ['wins', 'Segrar']].map(([k, n]) => `<button class="chip s ${TOP.sort === k ? 'on' : ''}" data-act="top-sort" data-arg="${k}">${n}</button>`).join('')}
-      ${TRACKS.map(t => `<button class="chip s ${TOP.sort === 'trk:' + t.id ? 'on' : ''}" data-act="top-sort" data-arg="trk:${t.id}">⏱ ${t.name.split(' – ')[0].split(' (')[0]}${t.surface === 'is' ? ' ❄' : ''}</button>`).join('')}</div>
+      ${TRACKS.map(t => `<button class="chip s ${TOP.sort === 'trk:' + t.id ? 'on' : ''}" data-act="top-sort" data-arg="trk:${t.id}">⏱ ${t.name}</button>`).join('')}</div>
     <table class="stats"><tr><th>#</th><th>Förare</th><th>${tk ? 'Bästa varv' : 'Speltid'}</th>${tk ? '<th>Bil</th>' : '<th>Lopp</th><th>Segrar</th>'}</tr>
-    ${rows.slice(0, 100).map((e, i) => `<tr class="${e.id === me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${tk ? fmtTime(e.t) : hrs(e.sec)}</td>${tk ? `<td>${esc(e.car || '')}</td>` : `<td>${e.races}</td><td>${e.wins}</td>`}</tr>`).join('') || `<tr><td colspan="5">${tk ? 'Inget kontrollerat varv ännu – bli först!' : 'Inga spelare ännu.'}</td></tr>`}</table></section>`;
+    ${rows.slice(0, 100).map((e, i) => `<tr class="${e.id === me ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.name)}</td><td>${tk ? fmtTime(e.t) : hrs(e.sec)}</td>${tk ? `<td>${esc(bilNamn(e.car))}</td>` : `<td>${e.races}</td><td>${e.wins}</td>`}</tr>`).join('') || `<tr><td colspan="5">${tk ? 'Inget kontrollerat varv ännu – bli först!' : 'Inga spelare ännu.'}</td></tr>`}</table></section>`;
 }
 export const ACT_TOP = {
   'name-save'() { const v = clean((document.getElementById('setName') || document.getElementById('newName'))?.value.trim() || '', 18); if (v) { S.name = v; save(); pushBoard(); toast('Namnet är sparat.'); } }, // namnet byts under Inställningar
