@@ -51,7 +51,7 @@ export function statRows(s, k, k0) {
     <tr><td>Drivlinans karaktär</td><td>${DRV_TXT[s.drv] || DRV_TXT.rwd}</td></tr></table>`;
 }
 // Bilhandeln: alla bilmodeller med köp/välj (används i garaget och när man saknar bil)
-// ---- begagnatmarknaden (Nettiauto): bilar i originalskick, färdigbyggda rokkiautos och trimmade bilar – alla med dolda fel (My Summer Car-stil) ----
+// ---- begagnatmarknaden (Romutori): bilar i originalskick, färdigbyggda rokkiautos och trimmade bilar – alla med dolda fel (My Summer Car-stil) ----
 // Priset: bilens pris med ett avdrag för ålder och skick, plus en del av vad bygget och trimdelarna har kostat, ± slump.
 // Billiga bruksbilar dyker upp oftast; dyra samlarbilar är ovanliga (vikt ~ 1/√pris). Trimdelarna väljs så att bilen går igenom
 // besiktningen i sin klass (ingen turbo i en Vetari osv.).
@@ -101,7 +101,7 @@ function usedInner() {
         <em>”${esc(o.ad)}” – ${esc(o.seller)}</em>
         <p class="dim">Nypris ${eur(c.price)}. Okänt skick.</p>${o.sold ? '' : own ? '<p class="dim">Du äger redan en sådan.</p>' : `<button class="btn small" data-act="used-buy" data-arg="${o.id}" ${S.money >= o.price ? '' : 'disabled'}>Köp begagnad (${eur(o.price)})</button>`}</div>`; }).join('')}</div>`;
 }
-const usedPanel = (open = true) => { const n = usedOffers().filter(o => !o.sold).length; return ddPanel('mk-used', 'Begagnade bilar', usedInner, { open, ico: '🚗', sub: `Nettiauto · ${n} ${n === 1 ? 'annons' : 'annonser'} till salu` }); };
+const usedPanel = (open = true) => { const n = usedOffers().filter(o => !o.sold).length; return ddPanel('mk-used', 'Begagnade bilar', usedInner, { open, ico: '🚗', sub: `Romutori · ${n} ${n === 1 ? 'annons' : 'annonser'} till salu` }); };
 // Fel på bilen (begagnade bilars dolda fel, trött motor, sliten koppling …): laga på verkstad eller själv
 export function conditionPanel() {
   const cs = activeCar(), F = cs?.faults || {};

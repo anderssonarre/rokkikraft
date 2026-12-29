@@ -57,7 +57,7 @@ const SV = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): de fem obligatoriska punkterna som måste vara gjorda innan en bil får tävla. Alla nya bilar levereras i gatskick utan störtbur och måste byggas på samma sätt.</li>
         <li><b>Tävlingsklass:</b> varje bil har en klass (se kapitlet Klasserna). Besiktningen visar direkt om bilen uppfyller klassens regler och vad som saknas.</li>
-        <li><b>Uppgradera:</b> alla delar med vanliga ord och vad de ger. Den del som ger mest för pengarna är märkt. <b>Butik:</b> bilar, motorer, växellådor och delar med alla detaljer – nya bilar från 850 € och begagnade på Nettiauto. Byt aktiv bil under Mina bilar.</li>
+        <li><b>Uppgradera:</b> alla delar med vanliga ord och vad de ger. Den del som ger mest för pengarna är märkt. <b>Butik:</b> bilar, motorer, växellådor och delar med alla detaljer – nya bilar från 850 € och begagnade på Romutori. Byt aktiv bil under Mina bilar.</li>
         <li><b>Ställ in bilen för</b> grus, asfalt eller is med ett tryck. Under <b>Finjustera</b> finns alla reglage: däck, chassi och motor (lambda, tändläge och bränsle).</li>
         <li><b>Laga:</b> mekaniska fel kostar pengar, plåten riktas gratis.</li>
         <li><b>Marketplace:</b> sälj dina bilar till andra spelare – med pris och egen text, och med allt som är gjort på bilen – och köp deras. När någon köper din bil försvinner den ur garaget och pengarna kommer in.</li>
@@ -139,7 +139,7 @@ const SV = {
     ['instal', '⚙️', 'Inställningar, sparning och app', 'Grafik, realism, sparning och installation', `
       <ul>
         <li>Här i Inställningar ställer du in språk, förarnamn och team, ljud, kamera, grafik (Auto–Ultra), upplösning, pekskärm, kontroller och om dina lopp sänds live.</li>
-        <li><b>Realism:</b> mekaniska skador, BeamNG-läge (karossen deformeras), extrem bilfysik, formation före start, bestående hjulspår och en avancerad däckmodell.</li>
+        <li><b>Realism:</b> mekaniska skador, krockläge (karossen deformeras), extrem bilfysik, formation före start, bestående hjulspår och en avancerad däckmodell.</li>
         <li><b>Sparning:</b> allt sparas i webbläsaren på den här enheten. Med Exportera och Importera flyttar du sparningen till en annan dator eller mobil.</li>
         <li><b>Installera som app:</b> Rokkikraft som app → Installera Rokkikraft (Chrome eller Edge på datorn, Android). På iPhone: Dela → Lägg till på hemskärmen.</li>
       </ul>`],
@@ -196,7 +196,7 @@ const FI = {
       <ul>
         <li><b>Alkukatsastus</b> (Talli): viisi pakollista kohtaa, jotka on tehtävä ennen kuin autolla saa kilpailla. Kaikki uudet autot toimitetaan katukuntoisina ilman turvakaaria, ja ne rakennetaan samalla tavalla.</li>
         <li><b>Kilpailuluokka:</b> jokaisella autolla on luokka (katso luku Luokat). Katsastus näyttää heti, täyttääkö auto luokan säännöt ja mitä puuttuu.</li>
-        <li><b>Päivitä:</b> kaikki osat tavallisilla sanoilla ja mitä ne antavat. Parhaan vastineen rahalle antava osa on merkitty. <b>Kauppa:</b> autot, moottorit, vaihteistot ja osat kaikkine tietoineen – uudet autot alkaen 850 € ja käytetyt Nettiautosta. Vaihda aktiivinen auto kohdassa Omat autot.</li>
+        <li><b>Päivitä:</b> kaikki osat tavallisilla sanoilla ja mitä ne antavat. Parhaan vastineen rahalle antava osa on merkitty. <b>Kauppa:</b> autot, moottorit, vaihteistot ja osat kaikkine tietoineen – uudet autot alkaen 850 € ja käytetyt Romutorilta. Vaihda aktiivinen auto kohdassa Omat autot.</li>
         <li><b>Säädä auto</b> soralle, asfaltille tai jäälle yhdellä painalluksella. Kohdassa <b>Hienosäätö</b> ovat kaikki säätimet: renkaat, alusta ja moottori (lambda, sytytysennakko ja polttoaine).</li>
         <li><b>Korjaa:</b> mekaaniset viat maksavat, pellit oikaistaan ilmaiseksi.</li>
         <li><b>Marketplace:</b> myy autojasi muille pelaajille – omalla hinnalla ja tekstillä, kaikkine autolle tehtyine töineen – ja osta heidän autojaan. Kun joku ostaa autosi, se katoaa tallista ja rahat tulevat sinulle.</li>
@@ -278,7 +278,7 @@ const FI = {
     ['instal', '⚙️', 'Asetukset, tallennus ja sovellus', 'Grafiikka, realismi, tallennus ja asennus', `
       <ul>
         <li>Täällä asetuksissa valitset kielen, kuljettajanimen ja tiimin, äänet, kameran, grafiikan (Auto–Ultra), resoluution, kosketusohjaimet, ohjaimet ja sen, lähetetäänkö ajosi livenä.</li>
-        <li><b>Realismi:</b> mekaaniset vauriot, BeamNG-tila (kori muotoutuu), äärimmäinen autofysiikka, muodostelma ennen lähtöä, pysyvät renkaanjäljet ja edistynyt rengasmalli.</li>
+        <li><b>Realismi:</b> mekaaniset vauriot, kolaritila (kori muotoutuu), äärimmäinen autofysiikka, muodostelma ennen lähtöä, pysyvät renkaanjäljet ja edistynyt rengasmalli.</li>
         <li><b>Tallennus:</b> kaikki tallentuu tämän laitteen selaimeen. Vie- ja Tuo-toiminnoilla siirrät tallennuksen toiselle tietokoneelle tai puhelimelle.</li>
         <li><b>Asenna sovellukseksi:</b> Rokkikraft sovelluksena → Asenna Rokkikraft (Chrome tai Edge tietokoneella, Android). iPhonessa: Jaa → Lisää Koti-valikkoon.</li>
       </ul>`],
@@ -335,7 +335,7 @@ const EN = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): the five mandatory items that must be done before a car may race. All new cars are delivered road-going without a roll cage and must be built the same way.</li>
         <li><b>Racing class:</b> every car has a class (see the Classes chapter). The inspection shows at once whether the car meets the class rules and what is missing.</li>
-        <li><b>Upgrade:</b> every part in plain words and what it gives. The part that gives most for the money is marked. <b>Shop:</b> cars, engines, gearboxes and parts with all details – new cars from €850 and used ones on Nettiauto. Switch active car under My cars.</li>
+        <li><b>Upgrade:</b> every part in plain words and what it gives. The part that gives most for the money is marked. <b>Shop:</b> cars, engines, gearboxes and parts with all details – new cars from €850 and used ones on Romutori. Switch active car under My cars.</li>
         <li><b>Set up the car</b> for gravel, asphalt or ice with one tap. Under <b>Fine-tune</b> you find every slider: tyres, chassis and engine (lambda, ignition timing and fuel).</li>
         <li><b>Repair:</b> mechanical faults cost money, body panels are straightened for free.</li>
         <li><b>Marketplace:</b> sell your cars to other players – with your own price and text, and with everything done to the car – and buy theirs. When someone buys your car it leaves your garage and the money comes in.</li>
@@ -417,7 +417,7 @@ const EN = {
     ['instal', '⚙️', 'Settings, saving and app', 'Graphics, realism, saving and installing', `
       <ul>
         <li>Here in Settings you set language, driver name and team, sound, camera, graphics (Auto–Ultra), resolution, touch controls, controls and whether your races are broadcast live.</li>
-        <li><b>Realism:</b> mechanical damage, BeamNG mode (the body deforms), extreme car physics, formation before the start, lasting tyre ruts and an advanced tyre model.</li>
+        <li><b>Realism:</b> mechanical damage, crash mode (the body deforms), extreme car physics, formation before the start, lasting tyre ruts and an advanced tyre model.</li>
         <li><b>Saving:</b> everything is saved in the browser on this device. Use Export and Import to move your save to another computer or phone.</li>
         <li><b>Install as an app:</b> Rokkikraft as an app → Install Rokkikraft (Chrome or Edge on a computer, Android). On iPhone: Share → Add to Home Screen.</li>
       </ul>`],

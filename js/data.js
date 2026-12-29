@@ -312,7 +312,7 @@ export const ENGINES = {
   s40_20: { id: 's40_20', name: 'Volga 2.0 16V', Vd: 2.0, cyl: 4, redline: 6700, rc: 10.0, etaPeak: 0.89, peakRpm: 4500, price: 160, kg: 4,
     desc: '' },
   mzr_20: { id: 'mzr_20', name: 'Matsula Mutteri 2.0 16V', Vd: 2.0, cyl: 4, redline: 6800, rc: 10.0, etaPeak: 0.90, peakRpm: 4700, price: 0, kg: 0,
-    desc: 'Bekräftad i Matsula Kolmonen Rokkirallibygge på Nettiauto. Kvick 2,0-liters aluminiumfyra.' },
+    desc: 'Bekräftad i Matsula Kolmonen Rokkirallibygge på Romutori. Kvick 2,0-liters aluminiumfyra.' },
   mzr_23: { id: 'mzr_23', name: 'Matsula Mutteri 2.3 16V', Vd: 2.3, cyl: 4, redline: 6800, rc: 10.0, etaPeak: 0.91, peakRpm: 4600, price: 220, kg: 6,
     desc: 'Större 2,3-liters Mutteri-fyra från Matsula Kolmonen/Kutonen – betydligt starkare ut ur grushårnålarna.' },
   opel_20_16v: { id: 'opel_20_16v', name: 'Oobeli Tuplanokka 2.0 16V', Vd: 2.0, cyl: 4, redline: 7000, rc: 10.2, etaPeak: 0.91, peakRpm: 5000, price: 0, kg: 0,
@@ -415,7 +415,7 @@ export const ENGINES = {
   volvo_b230: { id: 'volvo_b230', name: 'Volga Punakone 2.3 8V', Vd: 2.3, cyl: 4, redline: 6200, rc: 9.8, etaPeak: 0.89, peakRpm: 4100, price: 0, kg: 0,
     desc: '2,3-liters Volga Punakone – odödlig klassiker i Kaksneli / Seiskaneli / Ysineli.' },
   volvo_b230_folkrace: { id: 'volvo_b230_folkrace', name: 'Volga Punakone 2.3 Viritetty', Vd: 2.3, cyl: 4, redline: 6900, rc: 10.5, etaPeak: 0.93, peakRpm: 5100, price: 260, kg: 0,
-    desc: 'Portad topp, vass kam och Weber/extraktor på 2,3-liters Punakone.' },
+    desc: 'Portad topp, vass kam och dubbelförgasare och extraktor på 2,3-liters Punakone.' },
   volvo_b230_bmwbox: { id: 'volvo_b230_bmwbox', name: 'Motorbyte: Volga Punakone 2.3 + Bemu-låda', Vd: 2.3, cyl: 4, redline: 6900, rc: 10.2, etaPeak: 0.93, peakRpm: 5000, price: 320, kg: 8, shift: 0.16,
     desc: 'Dokumenterad kombination i bl.a. Askoona och Sirkka: 2,3-liters Volga Punakone ihopsatt med en tätstegad Bemu-växellåda!' },
   bmw_m50b20: { id: 'bmw_m50b20', name: 'Bemu 2.0 R6', Vd: 2.0, cyl: 6, redline: 6900, rc: 10.5, etaPeak: 0.90, peakRpm: 5000, price: 0, kg: -8,
@@ -1279,9 +1279,9 @@ export const TEAMS = ['Team Sorakuoppa', 'Hitsipilli Racing', 'Peräkylän Bensa
 // Däcktyper (gratis att byta). grip = friktionsfaktor, wear = slitagefaktor
 export const TYRES = {
   std: { id: 'std', name: 'Standarddäck', price: 240, grip: 0.86, wear: 1.0, desc: 'Billiga standarddäck – lågt grepp.' },
-  westlake: { id: 'westlake', name: 'Westlake', price: 260, grip: 1.02, wear: 1.1, desc: 'Lite sämre än CrossClimate, men mycket bättre än standarddäcken.' },
-  cc: { id: 'cc', name: 'CrossClimate', price: 380, grip: 1.10, wear: 0.9, desc: 'Mycket högt grepp på alla underlag.' },
-  ccplus: { id: 'ccplus', name: 'CrossClimate Plus', price: 420, grip: 1.13, wear: 0.85, desc: 'Ännu lite mer grepp och längre livslängd än CrossClimate.' },
+  westlake: { id: 'westlake', name: 'Länsilampi', price: 260, grip: 1.02, wear: 1.1, desc: 'Lite sämre än Kelikumi, men mycket bättre än standarddäcken.' },
+  cc: { id: 'cc', name: 'Kelikumi', price: 380, grip: 1.10, wear: 0.9, desc: 'Mycket högt grepp på alla underlag.' },
+  ccplus: { id: 'ccplus', name: 'Kelikumi Plus', price: 420, grip: 1.13, wear: 0.85, desc: 'Ännu lite mer grepp och längre livslängd än Kelikumi.' },
 };
 
 // ---- Begagnade bilar: dolda fel (upptäcks efter första loppet eller vid undersökning, lagas på verkstad eller själv) ----
@@ -1305,10 +1305,10 @@ export const USED_SELLERS = ['Pena från Joutsa', 'Bilfirma Mäkinen', 'Raili, 7
 export const SPONSORS = [
   { id: 'konepaja', name: 'Kiviniemen Konepaja', base: 120, bonus: 450, goal: 'top3', text: 'Sluta topp 3 i tävlingen' },
   { id: 'lakka', name: 'Lahden Lakka & Lack', base: 90, bonus: 380, goal: 'clean', text: 'Kör utan att skadan någon gång går över 25 %' },
-  { id: 'teboil', name: 'Turbo-Teboil', base: 140, bonus: 300, goal: 'heatwin', text: 'Vinn minst ett heat' },
+  { id: 'teboil', name: 'Turbo-Löpö', base: 140, bonus: 300, goal: 'heatwin', text: 'Vinn minst ett heat' },
   { id: 'rengas', name: 'Rengas-Rauno', base: 100, bonus: 420, goal: 'beat', text: 'Placera dig före sponsorns rival' },
   { id: 'sauna', name: 'Saunamaailma Oy', base: 160, bonus: 600, goal: 'final', text: 'Kör A-finalen' },
   { id: 'grilli', name: 'Grilli-Kioski Nakki', base: 70, bonus: 250, goal: 'finish', text: 'Gå i mål i alla dina heat' },
 ];
-// Resultat från före namnbytet (30.12.2026) kan bära en bils gamla namn: visas då utan bilnamn
-export const bilNamn = n => !n || CARS.some(c => c.name.slice(0, 30) === String(n).slice(0, 30)) ? String(n || '') : '';
+// Resultat från före namnbytet (30.12.2026) kan bära en bils gamla namn: de visas utan bilnamn (egna smeknamn visas som vanligt)
+export const bilNamn = n => /^(Opel|Volvo|Ford|Mazda|VW|Nissan|BMW|Toyota|Audi|VDL|Peugeot|Subaru|Mitsubishi) /.test(n || '') ? '' : String(n || '');

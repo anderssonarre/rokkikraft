@@ -535,7 +535,7 @@ export function addDent(c, wx, wz, mag) {
   const near = D.find(d => d.ux * ux + d.uz * uz > 0.93);
   if (near) near.m = Math.min(0.26, near.m + depth * 0.6); else { D.push({ ux, uz, m: depth }); if (D.length > 10) D.shift(); }
   c.dentV = (c.dentV || 0) + 1;
-  if (c.sb) c.sb.impact(ux, uz, mag); // mjukkroppsfysik (BeamNG-läge)
+  if (c.sb) c.sb.impact(ux, uz, mag); // mjukkroppsfysik (krockläge)
 }
 // krockkroppen: cirklar längs bilens mittlinje – två för en bil, fler för långa fordon (bussen) så att hela längden tar emot smällar
 const COL_CAR = [1.15, -1.15];
@@ -897,7 +897,7 @@ export class Race {
       if (this.R) c.obj = this.view.addCar(c.spec.body, c.paint, { model: c.spec.id, liv: c.liv, full: c.isPlayer && !(cfg.settings?.softBody && !cfg.replay), bars: c.spec.dmg < 1, mirrors: needMirrors, bw: c.bw, num: c.isPlayer ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98) });
       if (c.isPlayer && c.obj && cfg.player?.fx?.neon) neonUnder(c.obj, cfg.player.fx.neon);
       c.y = trk.heightAt(c.x, c.z); c.wspin = 0;
-      if (cfg.settings?.softBody && !cfg.replay) c.sb = new SoftBody(c.obj?.userData.halfL || 2.2, c.obj?.userData.halfW || 0.86); // BeamNG-läge: nod-balk-kaross
+      if (cfg.settings?.softBody && !cfg.replay) c.sb = new SoftBody(c.obj?.userData.halfL || 2.2, c.obj?.userData.halfW || 0.86); // Krockläge: nod-balk-kaross
       if (c.ai) {
         // svårighet 1–100 %: 1 % kör ca 4–5 km/h-krypfart med vingliga linjer (≈5 min/varv), 100 % pressar däcken till gränsen
         aiSetup(c, trk);
@@ -1143,7 +1143,7 @@ export class Race {
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
     const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landHaukio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
-  // BeamNG-läge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
+  // Krockläge: hur nätet har deformerats styr mekaniken – sneda hjul drar bilen åt det skadade hållet,
   // intryckt front ger kylarläcka och motorskada, intryckt bak kan slita loss avgasröret
   sbEffects(c) {
     const st0 = c.sb.state(), b = c.sbBase; c.sbState = st0; // sbBase: deformation som bilen hade med sig från tidigare lopp räknas inte som ny skada

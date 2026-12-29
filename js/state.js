@@ -1,6 +1,6 @@
 // Sparning i webbläsaren (localStorage). Allt är inkapslat i try/catch så spelet fungerar även utan lagring.
 import { defaultTune } from './engine.js';
-import { CARS, PAINTS, UPG, BUILD } from './data.js';
+import { CARS, PAINTS, UPG, BUILD, SPONSORS } from './data.js';
 import { KEY, SIG, BAK, core, seal, sealed } from './lock.js';
 // 21.12.2026: alla bilar med 3D-modeller från Sketchfab togs bort; kvar finns bara Arvids egna (Tripo). Ägare får listpriset tillbaka.
 const REMOVED_21_12 = [
@@ -99,6 +99,8 @@ function starters(st) {
     : `${rm.map(r => r[0]).join(', ')} har tagits bort ur spelet. Du har fått tillbaka ${rm.reduce((a, r) => a + r[1], 0).toLocaleString('sv-SE')} €.`);
   // utan bil i garaget (alla ens bilar var borttagna): en ny startbil
   if (!st.active || !st.cars?.[st.active]) { if (!Object.keys(st.cars || {}).length) { const [id, car] = starterCar(); st.cars = { [id]: car }; } st.active = Object.keys(st.cars).find(k => !st.cars[k].mkAd) || Object.keys(st.cars)[0]; }
+  // sponsornas namn hämtas alltid ur listan (en sponsor bytte namn 30.12.2026)
+  for (const sp of [st.sponsor, ...(Array.isArray(st.spOffers?.list) ? st.spOffers.list : [])]) { const d = sp && SPONSORS.find(x => x.id === sp.id); if (d) sp.name = d.name; }
   // Karstula körs sedan 16.12.2026 åt motsatt håll (norrut från mål): gamla varvrekord och spöken därifrån gäller inte längre
   if (!st.karstulaRev) { if (st.records) delete st.records.karstula; for (const k of Object.keys(st.ghosts || {})) if (k.includes('karstula')) delete st.ghosts[k]; st.karstulaRev = 1; }
   // 28.12.2026: koderna för dubbelt och 10× grepp är borttagna – även från bilar som redan hade dem

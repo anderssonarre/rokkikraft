@@ -2,7 +2,7 @@
 // Varje klass har sin färg. Varje heat är en ruta: heatnummer och bokstav överst, startordningen till vänster, resultatet
 // till höger och straffkoden bredvid. Säsongens Data visar alla förares tävlingsdagar i lördags- eller söndagstävlingen
 // (SessionBoard i js/net.js) och dagens resultat där pokalerna delas ut: placering först, sedan snabbaste totaltid.
-import { TRACKS, CLASSES } from '../data.js';
+import { TRACKS, CLASSES, bilNamn } from '../data.js';
 import { S } from '../state.js';
 import { U, esc, toast } from './core.js';
 import { fmtTime } from '../race.js';
@@ -70,8 +70,8 @@ export function dataView() {
   else {
     h += `<div class="sh-sec"><div class="sh-title" style="--cc:${COL[cls]}">${esc(CLASSES[cls])} – dagens resultat${D.key && !closed ? ' (preliminärt – pokalerna delas ut när tävlingen stängt)' : ''}</div>
       <table class="sh-res"><tr><th>Pokal</th><th>Förare</th><th>Team</th><th>Bil</th><th>Nr</th><th>Final</th><th>Plats</th><th>Totaltid</th><th>Poäng</th></tr>
-      ${L.map((e, i) => `<tr class="${e.id === kid() ? 'me' : ''}"><td>${D.key ? `${pl[i]} ${medal(pl[i])}` : '–'}</td><td>${esc(e.name)}</td><td>${esc(e.team || '–')}</td><td>${esc(e.car || '–')}</td><td><b>${esc(e.num)}</b></td><td>${e.final === 'out' ? 'Last Call' : e.final + '-finaali'}</td><td>${e.pos}${e.of ? ' / ' + e.of : ''}</td><td>${e.time != null ? fmtTime(e.time) : 'K'}</td><td>${e.pts}</td></tr>`).join('')}</table></div>`;
-    for (const e of L) h += `<div class="sh-driver"><div class="sh-dh" style="--cc:${COL[cls]}"><b>${esc(e.name)}</b>${e.team ? ` · ${esc(e.team)}` : ''}${e.car ? ` · ${esc(e.car)}` : ''} · #${esc(e.num)} — sija ${e.pos}${e.final !== 'out' ? ` (${e.final}-finaali)` : ''}${e.time != null ? ` · ${fmtTime(e.time)}` : ''}</div>${sheetHtml(e)}</div>`;
+      ${L.map((e, i) => `<tr class="${e.id === kid() ? 'me' : ''}"><td>${D.key ? `${pl[i]} ${medal(pl[i])}` : '–'}</td><td>${esc(e.name)}</td><td>${esc(e.team || '–')}</td><td>${esc(bilNamn(e.car) || '–')}</td><td><b>${esc(e.num)}</b></td><td>${e.final === 'out' ? 'Last Call' : e.final + '-finaali'}</td><td>${e.pos}${e.of ? ' / ' + e.of : ''}</td><td>${e.time != null ? fmtTime(e.time) : 'K'}</td><td>${e.pts}</td></tr>`).join('')}</table></div>`;
+    for (const e of L) h += `<div class="sh-driver"><div class="sh-dh" style="--cc:${COL[cls]}"><b>${esc(e.name)}</b>${e.team ? ` · ${esc(e.team)}` : ''}${bilNamn(e.car) ? ` · ${esc(bilNamn(e.car))}` : ''} · #${esc(e.num)} — sija ${e.pos}${e.final !== 'out' ? ` (${e.final}-finaali)` : ''}${e.time != null ? ` · ${fmtTime(e.time)}` : ''}</div>${sheetHtml(e)}</div>`;
     h += `<div class="sh-legend"><span><i class="dnf"></i>bröt / ej i mål</span><span><i class="pen"></i>straff (röd siffra)</span><span><i class="fast"></i>snabbaste varvet i heatet</span><span><i class="me"></i>förarens egen bil</span><span>K = keskeytys · Li = tjuvstart · EL = ej ajanut lisälenkki · KK = keila kaatui · A1–B9 = varningskoder</span></div>`;
   }
   return h + '</div>';

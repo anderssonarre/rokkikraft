@@ -73,7 +73,7 @@ export function makeOpps(n, li, diff, cls, boostHp, specLvl, rk, ids) {
     return names.map((name, i) => { const f = fixed?.[i], d = Math.max(0.01, Math.min(1, diff + (f ? f.dOff : (Math.random() - 0.5) * 0.08)));
       return { name, paint: f ? f.paint : pick(PAINTS.filter(p => p.id !== mine)).rgb, bw: f ? f.bw : Math.random() < 0.35 ? 'bw' : 'wb', diff: d, skill: 0.6 + 0.4 * d, spec: sp, powScale: 1 }; }); }
   const names = fixed ? fixed.map(x => x.name) : aiNames(n), mine = activeCar().paint, full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 };
-  const ps = spec(), php = curve(ps).hp; boostHp ??= php + 500; const tune = { ...defaultTune(), ...activeCar().tune, tyre: 'ccplus' }; // alla AI kör på bästa däcken (CrossClimate Plus)
+  const ps = spec(), php = curve(ps).hp; boostHp ??= php + 500; const tune = { ...defaultTune(), ...activeCar().tune, tyre: 'ccplus' }; // alla AI kör på bästa däcken (Kelikumi Plus)
   const poolKey = cls === 'super' || cls === 'supersenior' ? 'super' : cls === 'kardaani' ? 'kardaani' : 'vetari';
   const pool = [...AI_POOL[poolKey][Math.max(0, Math.min(3, li))]];
   return names.map((name, i) => { const f = fixed?.[i];

@@ -2,7 +2,7 @@
 // - Procedurgenererad himmel med sol, horisontglöd och moln
 // - Blinn-Phong + Fresnel-lackshader med solreflektioner, skuggor och ambient occlusion
 // - Detaljerade 3D-rokkirallibilar med runda 16-kantiga hjul, fälgar, bromsskivor, skärmbreddare, störtbur & Nascar-verkko
-// - Autentisk 3D In-Car rally-/rokkirallikupé med flockad bräda, störtbur, sidospeglar, Monit-trippmätare och roterande mockaratt
+// - Autentisk 3D In-Car rally-/rokkirallikupé med flockad bräda, störtbur, sidospeglar, trippmätare och roterande mockaratt
 import { SURF } from './data.js';
 
 export const M4 = {
@@ -526,7 +526,7 @@ export function cockpitMesh({ driverView = false } = {}) {
   m.box(0.179, 0.58, 0.10, 0.016, 0.044, 0.026, [0.86, 0.48, 0.10, 1]); // Orange relä/indikator nere till höger (foto 4)
   m.tube([0.20, 0.71, 0.08], [0.34, 0.77, 0.10], 0.006, 0.006, alu, 6); // Stag upp till brädan
 
-  // 5. VIT PASSAGERARSKYLT ("MATKUSTAJA" / "Eventtec" med svart ram på höger sida av brädan som i foto 1 & 4!) + Monit-box (foto 3)
+  // 5. VIT PASSAGERARSKYLT ("MATKUSTAJA" / "Eventtec" med svart ram på höger sida av brädan som i foto 1 & 4!) + box (foto 3)
   // Brädans framsida mot kameran ligger vid x = 0.30, så skylten placeras vid x = 0.292!
   m.box(0.295, 0.635, 0.29, 0.016, 0.115, 0.21, [0.95, 0.96, 0.97, 1]);
   m.box(0.289, 0.643, 0.29, 0.012, 0.098, 0.19, [0.14, 0.15, 0.18, 1]);
@@ -573,9 +573,9 @@ export function cockpitMesh({ driverView = false } = {}) {
   m.box(0.28, 1.07, -0.02, 0.028, 0.060, 0.22, dark);
   m.box(0.264, 1.074, -0.02, 0.008, 0.050, 0.204, mirrorGlass);
 
-  // 9. FÖRARENS HJÄLM (med vit Sparco-skärmkant uppe till vänster!) & SVARTA RACINGOVERALL-ARMAR (foto 1 & 2!)
+  // 9. FÖRARENS HJÄLM (med vit skärmkant uppe till vänster!) & SVARTA RACINGOVERALL-ARMAR (foto 1 & 2!)
   // GoPro-kameran sitter vid [-0.62, 1.06, 0.02], så hjälmen vid x = -0.34, y = 1.04, z = -0.38 ligger perfekt i vänster bildkant!
-  const suitBlack = [0.10, 0.11, 0.13, 1], suitFold = [0.15, 0.16, 0.19, 1], sparcoBlue = [0.12, 0.38, 0.78, 1];
+  const suitBlack = [0.10, 0.11, 0.13, 1], suitFold = [0.15, 0.16, 0.19, 1], hjalmBla = [0.12, 0.38, 0.78, 1];
   // Hjälmskal (vit/mörk rallyhjälm med mörkt visir och skärm uppe till vänster som i foto 1 & 2!)
   // Föraren (hjälm, kropp och överarmar) ritas med runda former i view3.js (roundDriver)
   return m.data();

@@ -89,7 +89,7 @@ for (const car of D.CARS) {
 console.log('Spec-bilar');
 for (let l = 1; l <= 5; l++) { const k = E.curve(E.specCar(l)); Math.abs(k.hp - E.SPEC_CARS[l].hp) < 2 ? good() : bad(`Spec ${l}: ${k.hp} hk, väntat ${E.SPEC_CARS[l].hp}`); }
 
-console.log('Mjukkropp (BeamNG-läge)');
+console.log('Mjukkropp (krockläge)');
 { const { SoftBody } = await import('../js/softbody.js');
   const crush = v => { const sb = new SoftBody(); sb.impact(1, 0, v); for (let i = 0; i < 480 && sb.awake > 0; i++) sb.step(1 / 240); return sb.state(); };
   const a = crush(5).front, b = crush(12).front; (a > 0.02 && b > a * 2 && b < 0.8) ? good() : bad(`frontkrock ger orimlig intryckning: 5 m/s ${a.toFixed(2)}, 12 m/s ${b.toFixed(2)}`);

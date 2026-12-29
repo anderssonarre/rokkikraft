@@ -1,4 +1,4 @@
-// Mjukkroppsfysik (BeamNG-inspirerad) för karossen: ett nät av noder och balkar ("node-beam") i bilens egna koordinater
+// Mjukkroppsfysik (nod-balk) för karossen: ett nät av noder och balkar ("node-beam") i bilens egna koordinater
 // (x framåt, y upp, z åt sidan). Smällar ger noderna fart, balkarna fjädrar emot och böjs PERMANENT när de töjs över
 // sträckgränsen (plastisk deformation). Bilens grafik deformeras efter nodernas förskjutning, och deformationen kring
 // hjulen och motorrummet påverkar bilen mekaniskt (styrning drar, hjulinställning, kylare, motor).
