@@ -23,6 +23,8 @@ function liveryRow(cs) {
     ${LIVS?.length ? `<optgroup label="Dekor från en annan bil">${LIVS.filter(l => l.id !== S.active).map(l => o(l.id, l.name)).join('')}</optgroup>` : ''}</select></div>`;
 }
 import { marketplace } from './marketplace.js';
+import { fxRow } from './handelse.js';
+import { barsPanel, readyPanel, snabbRad } from './enkelt.js';
 const PAY = nyckel('sponsor', 20000), PAY_KOD = nyckel('kod', 300000), BIL = bilnyckel('garage');
 
 // ---------- garage ----------
@@ -110,7 +112,7 @@ export function conditionPanel() {
     ${hidden ? `<p>Bilen har inte undersökts ordentligt. Fel visar sig efter första loppet – eller låt en mekaniker kolla.</p><div class="row"><button class="btn small" data-act="fault-inspect" ${S.money >= 40 ? '' : 'disabled'}>🔍 Undersök bilen (40 €)</button></div>` : !open.length && known.length ? '<p class="okbox">Alla kända fel är lagade – bilen är i fint skick.</p>' : ''}</section>`;
 }
 // ---- Bilens skick (egen flik i Garage): allt som är trasigt på bilen samlat – kaross, kända fel och tävlingsdagens skador ----
-function skickState() {
+export function skickState() {
   const cs = activeCar(), b = bodyOf(cs), F = cs?.faults || {}, ev = U.ev;
   const body = Math.round(Math.max(b?.dmg || 0, ev && !ev.cm ? ev.dmg || 0 : 0)), dents = b?.dents?.length || 0;
   const open = Object.entries(F).filter(([k, f]) => f.found && !f.fixed && FAULTS[k]).map(([k]) => k), hidden = Object.values(F).some(f => !f.found);
@@ -118,17 +120,11 @@ function skickState() {
     (P.steer || 0) > 2 ? `Styrningen ${Math.round(P.steer)} % sned` : '', (P.gear || 0) > 2 ? `Växellådan ${Math.round(P.gear)} % skadad` : '', ev.wear && ev.wear[0] + ev.wear[1] > 10 ? `Däckslitage ${Math.round(ev.wear[0])} / ${Math.round(ev.wear[1])} %` : ''].filter(Boolean) : [];
   return { cs, body, dents, open, hidden, evJobs, fixAll: open.reduce((a, k) => a + FAULTS[k].fix, 0) };
 }
-// kort rad på Garage-fliken när bilen behöver lagas
-function skickNote() {
-  const st = skickState(), bits = [st.body > 0 || st.dents ? `${st.body} % karosskador` : '', st.open.length ? `${st.open.length} ${st.open.length === 1 ? 'känt fel' : 'kända fel'}` : '', st.evJobs.length ? 'skador från tävlingsdagen' : ''].filter(Boolean);
-  if (!bits.length) return '';
-  return `<section class="panel"><div class="warnbox skick-note"><span>🛠️ Bilen behöver lagas: ${bits.map(b => `<b>${b}</b>`).join(' · ')}</span><button class="btn small" data-act="go" data-arg="skick">Bilens skick →</button></div></section>`;
-}
 export function skick() {
   const st = skickState(), car = carById(S.active), nm = esc(carNick(S.active) || car.name), ev = U.ev;
   const ok = !st.body && !st.dents && !st.open.length && !st.evJobs.length;
   const evCost = ev ? Math.ceil(ev.dmg * 1.0 + (ev.radLeak ? 20 : 0) + (ev.exhaustLoose ? 15 : 0) + (ev.parts ? Math.round((ev.parts.steer || 0) * 0.6 + (ev.parts.gear || 0) * 0.9) : 0)) : 0;
-  return tabBar('garage', 'skick') + `<section class="panel"><span class="kick">GARAGE · VERKSTAD OCH PLÅTSLAGARE</span><h1>Bilens skick – ${nm}</h1>
+  return tabBar('garage', 'skick') + `<section class="panel"><h1>Laga bilen</h1>
     <div class="pills"><div class="${st.body > 50 ? 'bad' : ''}"><span>Kaross</span><b>${st.body} %</b><small>${st.body || st.dents ? `skadad${st.dents ? ` · ${st.dents} ${st.dents === 1 ? 'buckla' : 'bucklor'}` : ''}` : 'raka plåtar'}</small></div>
       <div class="${st.open.length ? 'bad' : ''}"><span>Kända fel</span><b>${st.open.length}</b><small>${st.open.length ? 'att laga' : 'inga'}</small></div>
       <div><span>Undersökt</span><b>${st.hidden ? 'Nej' : 'Ja'}</b><small>${st.hidden ? 'kan ha dolda fel' : 'inga dolda fel'}</small></div>
@@ -269,7 +265,7 @@ function engInner(cs, car, insp, s) {
   const ids = c => c === 'bil'
     ? [...new Set([curEngId, ...baseEngs, ...supSwaps, ...ownedEngs, ...Object.values(ENGINES).filter(e => e.gen === 1 && e.id !== 'vw30_v6').map(e => e.id)])].filter(id => ENGINES[id])
     : REG.filter(e => inCat(e, c)).map(e => e.id);
-  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volvo 2,3 B230 + BMW-låda</b>, <b>BMW 3,0 M54 rak sexa</b>, <b>Cosworth-turbo</b> eller <b>4,4 V8</b>! <button class="btn small ghost" data-act="komp-open" data-arg="bilar" style="margin-left:6px">📘 Översikt: Bilar & Motorer →</button></p>
+  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volvo 2,3 B230 + BMW-låda</b>, <b>BMW 3,0 M54 rak sexa</b>, <b>Cosworth-turbo</b> eller <b>4,4 V8</b>!</p>
     <p class="dim"><b>Drivlineregistret:</b> ${REG.length} motorer och ${Object.keys(GEARBOXES).length} växellådor. Varje motor har effekt, vridmoment och vikt enligt registret och egenskaper efter sina för- och nackdelar (robust, värmekänslig, lång, gasrespons, VTEC, trimtak …). Värdena är uppskattningar – turbo är bara tillåtet i Super.</p>`
     + CATS.map(([k, n]) => { const I = ids(k); return dd('mk-eng:' + k, n, () => `<div class="cards">${I.map(eid => engCard(eid, cs, curEngId, ownedEngs)).join('')}</div>`, { open: k === 'bil', sub: `${I.length} motorer${I.includes(curEngId) ? ' · din motor finns här' : ''}` }); }).join('');
 }
@@ -285,7 +281,7 @@ function upgInner(cs, insp, s) {
       const blockedFwd = u.needsDriven === 'rear' && s.drv === 'fwd';
       return `<div class="card ${own ? 'own' : ''} ${lvl === n ? 'sel' : ''}"><div class="c-top"><span>NIVÅ ${n}</span><b>${own ? 'MONTERAD' : eur(L.price)}</b></div><strong>${L.name}</strong><p>${L.desc}</p>
         <div class="row">${own ? `<button class="btn small ghost" data-act="unmount" data-arg="${u.id}">Plocka av</button>` : needTurbo ? '<span class="lock">KRÄVER TURBO</span>' : blockedFwd ? '<span class="lock">BARA BAKHJULS-/FYRHJULSDRIFT</span>' : blockedByCls ? '<span class="lock">KRÄVER SUPER-UTRUSTNING / SUPER ROCK</span>' : blockedFwdDiff ? '<span class="lock">ENDAST TAKAVETO ELLER SUPER ROCK</span>' : next ? `<button class="btn small" data-act="buy" data-arg="${u.id}" ${S.money >= L.price ? '' : 'disabled'}>Köp (${eur(L.price)})</button>` : `<span class="lock">KRÄVER NIVÅ ${i}</span>`}
-        ${own ? '' : `<button class="btn small ghost" data-act="pv" data-arg="${u.id}:${n}">Förhandsvisa</button>`}<button class="btn small ghost" data-act="komp-open" data-arg="${u.komp}">Regel & teori</button></div></div>`;
+        ${own ? '' : `<button class="btn small ghost" data-act="pv" data-arg="${u.id}:${n}">Förhandsvisa</button>`}</div></div>`;
     }).join('')}</div>`;
     return dd('mk-upg:' + u.id, u.name, cards, { sub: lvl ? `<i>✓</i> <span>${u.levels[lvl - 1].name}</span>${u.levels.length > 1 ? ` <span>nivå ${lvl}/${u.levels.length}</span>` : ''}` : `Ej monterad · från ${eur(u.levels[0].price)}` });
   }).join('');
@@ -351,7 +347,7 @@ function drvInner(cs, insp, s) {
       : `<button class="btn small" data-act="drv-set" data-arg="${d}" ${S.money >= cost ? '' : 'disabled'}>${d === 'awd' ? (kit ? 'Montera (gratis)' : `Köp och montera (${eur(cost)})`) : cost ? `${orig ? 'Bygg tillbaka' : 'Bygg om'} (${eur(cost)})` : 'Byt (gratis)'}</button>`;
     return `<div class="card ${on ? 'sel own' : ''}"><div class="c-top"><span>${{ fwd: 'ETUVETO', rwd: 'TAKAVETO', awd: 'NELIVETO' }[d]}${orig ? ' · ORIGINAL' : ''}</span><b>${tag}</b></div><strong>${name}</strong><p>${txt}</p>
       <ul><li><span>Klass:</span> <b>${d === 'awd' ? CLASSES.super : sup ? CLASSES[car.cls] : cls}</b></li><li><span>Vikt</span> ${fmt(c2.mass - 75)} kg</li><li><span>Vikt på framaxeln</span> ${fmt(c2.front * 100)} %</li></ul>
-      <div class="row">${btn}<button class="btn small ghost" data-act="komp-open" data-arg="drivning">Regel & teori</button></div></div>`; };
+      <div class="row">${btn}</div></div>`; };
   return `<p class="dim">Välj vilka hjul motorn driver. Med framhjulsdrift tävlar bilen i <b>${CLASSES.vetari}</b>, med bakhjulsdrift (kardanaxel och stel bakaxel) i <b>${CLASSES.kardaani}</b>${sup ? ' – Super-bilar stannar i Super-klassen' : ''}. Fyrhjulsdrift är bara tillåten i <b>${CLASSES.super}</b>. Ombyggnad fram ↔ bak kostar varje gång; fyrhjulsdriftens kit ligger kvar i förrådet om du byter tillbaka.</p>
     <div class="cards">${card('fwd', 'Framhjulsdrift', CLASSES.vetari, 'Motorn driver framhjulen via transaxeln. Bilen drar sig ur kurvorna och understyr när man överdriver.')}${card('rwd', 'Bakhjulsdrift', CLASSES.kardaani, 'Kardanaxel till en stel bakaxel. Bakvagnen släpper med gasen – sladda med gaspedalen.')}${card('awd', 'Fyrhjulsdrift med mittdiff (40/60)', CLASSES.super, AWD_UPG().levels[0].desc)}</div>`;
 }
@@ -369,44 +365,43 @@ function garageTab() {
     const s2 = buildSpec(S.active, c2, cs.tune);
     pv = { s: s2, k: curve(s2), u: UPG.find(u => u.id === uid), lvl };
   }
-  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>${paintRow(cs)}` + myCars() + `
-  ${ddPanel('g-card', `Katsastuskortti #${cs.katsastusNo || 104} – ${esc(carNick(S.active) || car.name)}`, () => `<div class="g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
+  let h = `<section class="panel showroom"><div id="showroom"></div><div class="sr-label"><b>${esc(carNick(S.active) || car.name)}</b><span>${carNick(S.active) ? car.name + ' · ' : ''}#${numStr} · ${insp.rules.name}</span></div></section>${paintRow(cs)}` + readyPanel() + barsPanel() + snabbRad() + myCars();
+  const pro = !!S.settings.proffs;
+  if (pro || pv) h += `${ddPanel('g-card', `Katsastuskortti #${cs.katsastusNo || 104} – ${esc(carNick(S.active) || car.name)}`, () => `<div class="g-top"><div class="g-info"><span class="kick">${insp.rules.name.toUpperCase()} · #${numStr} · KATSASTUSKORTTI #${cs.katsastusNo || 104}</span><h1>${esc(carNick(S.active) || car.name)}</h1>${carNick(S.active) ? `<p class="dim" style="margin-top:-6px">${car.name}</p>` : ''}
       <div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"><span class="dim">Varje bil har ett eget namn${S.team ? ` · Team ${esc(S.team)}` : ''}</span></div>
       <p class="dim">${car.tag}. ${ok ? '<b class="okb">✓ KATSASTETTU & GODKÄND FÖR ' + insp.rules.short.toUpperCase() + '</b>' : '<b class="nob">✗ EJ GODKÄND I BESIKTNINGEN</b>'}</p>
       ${!ok ? `<div class="warnbox" style="margin:8px 0">${insp.issues.map(x => `• ${x}`).join('<br>')}</div>` : ''}
       ${pv ? `<div class="pvbox">Förhandsvisar <b>${pv.u.levels[pv.lvl - 1].name}</b> <button class="btn small ghost" data-act="pv-off">Stäng</button></div>` : ''}
       ${statRows(pv ? pv.s : s, pv ? pv.k : k, pv ? k : null)}
-      <div class="row"><button class="btn" data-act="go" data-arg="setup">⚙️ Bilinställningar →</button><button class="btn ghost" data-act="go" data-arg="dack">🛞 Däck →</button><button class="btn ghost" data-act="go" data-arg="trim">Trimma motorn →</button><button class="btn ghost" data-act="komp-open" data-arg="kaaret">Ritning: Turvakaaret →</button></div></div>
+      <div class="row"><button class="btn" data-act="go" data-arg="setup">⚙️ Bilinställningar →</button><button class="btn ghost" data-act="go" data-arg="dack">🛞 Däck →</button><button class="btn ghost" data-act="go" data-arg="trim">Trimma motorn →</button></div></div>
     <div class="g-curve"><canvas id="curve" width="640" height="380" data-pv="${pv ? '1' : ''}"></canvas><div class="legend"><span><i class="l1"></i>Moment (Nm)</span><span><i class="l2"></i>Effekt (kW)</span><span><i class="l3"></i>${pv ? 'Före' : 'Original'}</span></div></div></div>`,
     { ico: '🪪', sub: `${insp.rules.name} · #${numStr} · ${fmt(k.hp)} hk · ${ok ? '✓ Godkänd i besiktningen' : '✗ Ej godkänd – fäll ut för att se vad som saknas'}`, cls: 'gcard' })}`;
 
   // Klassväljare
-  h += `<section class="panel"><h2>Tävlingsklass (Luokka)</h2>
-    <div class="chips">${clsChips(`Bilens standardklass (${CLASSES[s.cls] || CLASSES[car.cls]})`)}</div>${drvNote()}
-    <p class="dim" style="margin-top:8px">${insp.rules.desc}</p></section>`;
-  h += skickNote();
+  h += ddPanel('g-cls', 'Tävlingsklass', () => `<div class="chips">${clsChips(`Bilens standardklass (${CLASSES[s.cls] || CLASSES[car.cls]})`)}</div>${drvNote()}
+    <p class="dim" style="margin-top:8px">${insp.rules.desc}</p>`, { ico: '🏷️', sub: insp.rules.name });
   // Bygget (Alkukatsastus) – utfällt tills alla punkter är klara
   const nb = BUILD.filter(b => cs.build[b.id]).length;
-  h += ddPanel('g-build', 'Alkukatsastus – obligatoriska punkter (Sääntökirja 2026)', () => `<div class="cards">${BUILD.map(b => {
+  if (pro) h += ddPanel('g-build', 'Alkukatsastus – obligatoriska punkter (Sääntökirja 2026)', () => `<div class="cards">${BUILD.map(b => {
     const done = cs.build[b.id], lock = b.req && !cs.build[b.req];
     return `<div class="card ${done ? 'own' : ''}"><div class="c-top"><span>KATSASTUS</span><b>${done ? 'GODKÄND ✓' : b.price ? eur(b.price) : 'GRATIS'}</b></div><strong>${b.name}</strong><p>${b.desc}</p><small>${b.kg ? (b.kg > 0 ? '+' : '−') + Math.abs(b.kg) + ' kg' : ''}</small>
       ${done ? '' : lock ? `<span class="lock">KRÄVER ${BUILD.find(x => x.id === b.req).name.toUpperCase()}</span>` : `<button class="btn small" data-act="build" data-arg="${b.id}" ${S.money >= b.price ? '' : 'disabled'}>${b.price ? 'Köp & svetsa/montera' : 'Utför i garaget'}</button>`}</div>`;
   }).join('')}</div>`, { open: nb < BUILD.length, ico: '📋', sub: nb === BUILD.length ? `✓ Alla ${BUILD.length} punkter godkända` : `${nb}/${BUILD.length} punkter klara` });
   // Lack & Tävlingsnummer (Kilpailunumerot s. 8)
-  h += ddPanel('g-paint', 'Lack & Kilpailunumerot (Takasivulasi ≥ 20 cm, fram-/bakruta ≥ 10 cm)', () => `<p class="dim">Enligt Sääntökirja s. 8 måste siffrorna vara <b>svarta på vit botten</b> eller <b>vita på svart botten</b> (inga undantag!) och placeras i <b>bakre sidorutorna</b> (nummer på dörren är förbjudet!). Super har <b>S</b>, Junior <b>J</b> och Lady <b>L</b> framför numret. På tävlingskontoret kostar stora siffror 2 €/st och små 1 €/st.</p>
+  h += ddPanel('g-paint', 'Färg, nummer och namn', () => `<div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"></div>${pro ? `<p class="dim">Enligt Sääntökirja s. 8 måste siffrorna vara <b>svarta på vit botten</b> eller <b>vita på svart botten</b> (inga undantag!) och placeras i <b>bakre sidorutorna</b> (nummer på dörren är förbjudet!). Super har <b>S</b>, Junior <b>J</b> och Lady <b>L</b> framför numret. På tävlingskontoret kostar stora siffror 2 €/st och små 1 €/st.</p>` : ''}
     <p class="dim">Tryck på en färg så lackas hela bilen om. Ränder och tryck i andra färger blir kvar.</p>
     <div class="row wrap">${LIVIDS.has(S.active) ? `<button class="chip s ${liveryOf(cs) ? '' : 'on'}" data-act="liv-own">Originalfärg</button>` : ''}${PAINTS.map(p => (p.ev ? !S.evPaint?.[p.id] : p.lvl && xpLevel() < p.lvl) ? `<button class="swatch locked" style="--c:${hex(p.rgb)}" disabled title="${p.name} – ${p.ev ? `låses upp i ${byEv(p.ev).name}` : `låses upp på nivå ${p.lvl}`}">🔒</button>` : `<button class="swatch ${cs.paint === p.id && (liveryOf(cs) === 'paint' || !LIVIDS.has(S.active)) ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}${p.ev ? ' (event)' : p.lvl ? ' (nivå ' + p.lvl + ')' : ''}"></button>`).join('')}
     <span class="lbl">Nummer (${ CLASS_RULES[insp.cls]?.prefix || '1–999' })</span><input class="num" type="number" min="1" max="999" value="${cs.num}" data-in="num">
     <button class="chip s ${cs.bw !== 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="wb">Svart på vit botten</button>
-    <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div>${liveryRow(cs)}`, { ico: '🎨', sub: `${esc(paintOf(cs.paint).name)} · #${numStr}` });
-  h += glbPanel(S.active, car.name);
-  return h;
+    <button class="chip s ${cs.bw === 'bw' ? 'on' : ''}" data-act="num-bw" data-arg="bw">Vit på svart botten</button></div>${liveryRow(cs)}${fxRow()}`, { ico: '🎨', sub: `${esc(paintOf(cs.paint).name)} · #${numStr}` });
+  if (pro) h += glbPanel(S.active, car.name);
+  return h + `<section class="panel proffs"><div><b>Visa alla detaljer</b><small>Besiktningskort, effektkurva, regler och egen 3D-modell</small></div><button class="sw ${pro ? 'on' : ''}" data-act="proffs" role="switch" aria-checked="${pro}" aria-label="Visa alla detaljer"></button></section>`;
 }
 // Marknad-fliken: allt som går att köpa. Motorer, lådor och trimdelar monteras i den valda bilen (går att byta här uppe).
 function market() {
   const cs = activeCar(), car = carById(S.active), insp = currentInsp(), s = insp.spec, ids = Object.keys(S.cars);
   const nu = UPG.filter(u => cs.upg[u.id]).length, REG = Object.values(ENGINES).filter(e => e.reg).length, fwd = s.drv === 'fwd';
-  return `<section class="panel mk-top"><span class="kick">MARKNAD</span><h1>Marknad</h1><p class="dim">Allt som går att köpa: bilar, motorer, växellådor och trimdelar. Fäll ut en rubrik för att se utbudet. Motorer, lådor och trimdelar monteras i bilen du har valt.</p>
+  return `<section class="panel mk-top"><h1>Butik</h1><p class="dim">Bilar, motorer, växellådor och delar. Tryck på en rubrik för att se utbudet. Delarna monteras i bilen du har valt.</p>
       <div class="row wrap"><span class="lbl">Monteras i</span>${ids.map(id => `<button class="chip s ${id === S.active ? 'on' : ''}" data-act="car-pick" data-arg="${id}">${esc(carById(id).name)}</button>`).join('')}</div></section>`
     + usedPanel(true) + carsPanel(false)
     + ddPanel('mk-eng', 'Motorer', () => engInner(cs, car, insp, s), { ico: '⚙️', sub: `${REG} motorer i registret + bilmodellens egna · monteras i ${car.name}` })
@@ -438,7 +433,7 @@ export function trim() {
   const cs = activeCar(), t = cs.tune, s = spec(), k = curve(s), rpm = k.peakP.rpm, e = engineAt(s, rpm), f = s.fuel, hasBias = (cs.upg.broms || 0) > 0;
   const bar = (name, v, tot, cls) => `<div class="mep"><span>${name}</span><div><i class="${cls}" style="width:${Math.max(1, Math.abs(v) / tot * 100)}%"></i></div><b>${fmt(v, 2)} bar · ${fmt(v / tot * 100, 1)} %</b></div>`;
   const topV = () => s.redline / (s.gears[s.gears.length - 1] * s.final) / 9.5493 * s.rw * 3.6;
-  return tabBar('garage', 'trim') + `<section class="panel"><span class="kick">MOTORSTYRNING</span><h1>Trimningsbänken</h1><p class="dim">Värdena nedan gäller vid effekttoppen ${fmt(rpm)} rpm. Ändringarna sparas direkt på ${carById(S.active).name}.</p>
+  return tabBar('garage', 'trim') + `<section class="panel"><h1>Finjustera motorn</h1><p>Välj ett läge så ställs motorn in åt dig. Vill du experimentera drar du i reglagen.</p><p class="dim">Värdena nedan gäller vid effekttoppen ${fmt(rpm)} rpm. Ändringarna sparas direkt på ${carById(S.active).name}.</p>
     <div class="row wrap"><button class="btn small nocaps" data-act="preset" data-arg="power">🔥 Max effekt (λ 0,90 · +3°)</button><button class="btn small ghost nocaps" data-act="preset" data-arg="race">🏁 Balanserad (λ 0,95 · 0°)</button>
       <button class="btn small ghost nocaps" data-act="preset" data-arg="eco">🌱 Snål (λ 1,08 · +2°)</button><button class="btn small ghost nocaps" data-act="preset" data-arg="safe">🛡 Knacksäker (λ 0,86 · −5°)</button></div>
     <div class="sliders">
@@ -450,18 +445,17 @@ export function trim() {
     return `<div class="card ${t.fuel === x.id ? 'sel own' : own ? 'own' : ''}"><div class="c-top"><span>${x.short}</span><b>${t.fuel === x.id ? 'AKTIV' : own ? 'ÄGD' : eur(x.price)}</b></div><strong>${x.name}</strong><p>${x.desc}</p>
       <ul><li>Knackgräns ${fmt(x.knock, 1)}</li><li>LHV ${fmt(x.lhv, 1)} MJ/kg · (A/F)s ${fmt(x.afs, 1)}</li><li>Förångningskylning −${x.cool} K</li></ul>
       ${t.fuel === x.id ? '' : own ? `<button class="btn small" data-act="fuel" data-arg="${x.id}">Tanka</button>` : `<button class="btn small" data-act="fuel-buy" data-arg="${x.id}" ${S.money >= x.price ? '' : 'disabled'}>Lås upp (${eur(x.price)})</button>`}</div>`; }).join('')}</div></section>
-  <section class="panel g-top"><div class="g-info"><h2>Telemetri vid ${fmt(rpm)} rpm</h2>
+  ${ddPanel('t-tel', 'Mätvärden från motorn', () => `<div class="g-top"><div class="g-info"><h2>Telemetri vid ${fmt(rpm)} rpm</h2>
       <div class="tiles"><div><span>Effekt</span><b>${fmt(e.P, 1)} kW</b><small>${fmt(e.P * 1.36)} hk</small></div><div><span>Moment</span><b>${fmt(e.T)} Nm</b></div>
         <div><span class="nocaps">Verkningsgrad ηb</span><b>${fmt(e.etab * 100, 1)} %</b></div><div class="${e.margin < 0 ? 'bad' : ''}"><span>Knackmarginal</span><b>${fmt(e.margin, 2)}</b><small>lägsta ${fmt(k.minMargin, 2)}</small></div>
         <div><span>BSFC</span><b>${fmt(e.bsfc)} g/kWh</b></div><div><span>Faktisk A/F</span><b>${fmt(e.af, 1)}</b><small>stök. ${fmt(f.afs, 1)}</small></div>
         <div><span>Laddtryck · Ti</span><b>${e.boost > 0.01 ? fmt(e.boost, 2) + ' bar' : 'Sug'}</b><small>${fmt(e.Ti)} °C · ηV ${fmt(e.etaV * 100)} %</small></div>
         <div class="${k.maxCool > s.cool * 1.25 ? 'bad' : ''}"><span>Kylbehov</span><b>${fmt(k.maxCool)} kW</b><small>kylare ${fmt(s.cool)} kW</small></div></div>
       <p class="${k.minMargin < 0 ? 'warnbox' : 'okbox'}">${f.name} (knackgräns ${fmt(f.knock, 1)}): ${k.minMargin < 0 ? (s.knockCtl ? '⚠ Knackregleringen får backa tändningen – du tappar effekt.' : '⚠ Motorn knackar. Den tappar effekt och tar skada under heatet. Kör fetare, senare tändning eller bättre bränsle.') : '✓ Ingen knack i hela registret.'}</p></div>
-    <div class="g-curve"><canvas id="curve" width="640" height="380"></canvas><div class="legend"><span><i class="l1"></i>Moment (Nm)</span><span><i class="l2"></i>Effekt (kW)</span><span><i class="l3"></i>Original</span></div></div></section>
-  <section class="panel"><h2>Energiflödet (MEP-kedjan)</h2>
+    <div class="g-curve"><canvas id="curve" width="640" height="380"></canvas><div class="legend"><span><i class="l1"></i>Moment (Nm)</span><span><i class="l2"></i>Effekt (kW)</span><span><i class="l3"></i>Original</span></div></div></div><h2>Energiflödet (MEP-kedjan)</h2>
     ${bar('Bränsle (FUELMEP)', e.fuelmep, e.fuelmep, 'f1')}${bar('Förbränt (QMEP)', e.qmep, e.fuelmep, 'f2')}${bar('Oförbränt (CLMEP)', e.clmep, e.fuelmep, 'f6')}${bar('Avgas (ExMEP)', e.exmep, e.fuelmep, 'f3')}${bar('Kylvatten (HTMEP)', e.htmep, e.fuelmep, 'f4')}
     ${bar('Indikerat (IMEPg)', e.imep, e.fuelmep, 'f2')}${bar('Pumpning (PMEP)', e.pmep, e.fuelmep, 'f6')}${bar('Friktion (FMEP)', e.fmep, e.fuelmep, 'f6')}${bar('Broms (BMEP)', e.bmep, e.fuelmep, 'f5')}
-    <p class="dim">FUELMEP ${fmt(e.fuelmep, 1)} → QMEP ${fmt(e.qmep, 1)} → IMEPg ${fmt(e.imep, 1)} → BMEP ${fmt(e.bmep, 1)} bar</p></section>`;
+    <p class="dim">FUELMEP ${fmt(e.fuelmep, 1)} → QMEP ${fmt(e.qmep, 1)} → IMEPg ${fmt(e.imep, 1)} → BMEP ${fmt(e.bmep, 1)} bar</p>`, { ico: '📈', sub: 'Effekt, knackning, kylning och energiflöde' })}`;
 }
 // ---------- bilinställningar (justeringar gratis; däck och fälgar kostar) ----------
 export const TYRE_KEYS = ['press', 'rim', 'width']; // visas under fliken Däck
@@ -486,7 +480,7 @@ export const SETUP_UI = [
 export function setup() {
   const cs = activeCar(), t = cs.tune, s = spec(), k = curve(s), car = carById(S.active), chip = (cs.upg.chip || 0) > 0;
   const top = s.redline / (s.gears[s.gears.length - 1] * s.final) / 9.5493 * s.rw * 3.6;
-  return tabBar('garage', 'setup') + `<section class="panel"><span class="kick">GARAGE · JUSTERINGARNA ÄR GRATIS</span><h1>Bilinställningar – ${car.name}</h1>
+  return tabBar('garage', 'setup') + snabbRad() + `<section class="panel"><h1>Finjustera chassit</h1><p class="dim">Alla justeringar är gratis.</p>
     <div class="pills"><div><span>Effekt</span><b>${fmt(k.hp)} hk</b><small>${s.engName}</small></div><div><span>Vikt</span><b>${fmt(s.mass - 75)} kg</b><small>${fmt(k.kgHp, 1)} kg/hk</small></div>
       <div><span>0–100 km/h</span><b>${fmt(acc(s), 1)} s</b><small>asfalt</small></div><div><span>Greppbegränsad till</span><b>${fmt(spinTo(s, 1.0))} km/h</b><small>på grus – därefter avgör effekten</small></div><div><span>Fart vid varvstopp i högsta</span><b>${fmt(top)} km/h</b></div><div><span>Grepp fram / bak</span><b>${fmt(s.muF * 100)} / ${fmt(s.muR * 100)} %</b><small>${s.tyre}</small></div></div>
     <p class="dim">Fart vid varvstopp per växel (i utväxlingsordning): ${s.gears.map((g, i) => `<b>${s.gearLabels?.[i] ?? i + 1}${s.gearLabels?.[i] === '5' && s.halfGear ? ' (2½)' : ''}:</b> ${fmt(s.redline / (g * s.final) / 9.5493 * s.rw * 3.6)} km/h`).join(' · ')}. Maxeffekt vid ca ${fmt(k.peakP ? k.peakP.rpm : s.redline * 0.85)} rpm.
@@ -499,7 +493,7 @@ export function setup() {
 // Däck och fälgar: däcksatserna (kostar), tryck, fälgdiameter och däckbredd
 export function dack() {
   const cs = activeCar(), t = cs.tune, s = spec(), car = carById(S.active);
-  return tabBar('garage', 'dack') + `<section class="panel"><span class="kick">GARAGE · DÄCKSATSER OCH FÄLGAR KOSTAR, TRYCKET ÄR GRATIS</span><h1>Däck – ${car.name}</h1>
+  return tabBar('garage', 'dack') + `<section class="panel"><h1>Däck</h1>
     <p class="dim">Monterade: <b>${esc(TYRES[t.tyre || 'std']?.name || '')}</b>. Köpta satser ligger kvar i förrådet och kan bytas gratis.</p></section>
   <section class="panel"><h2>Däck</h2><div class="cards">${Object.values(TYRES).map(x => `<div class="card ${t.tyre === x.id ? 'sel own' : ''}"><div class="c-top"><span>GREPP ${fmt(x.grip * 100)} %</span><b>${t.tyre === x.id ? 'MONTERADE' : (cs.tyres || []).includes(x.id) ? 'I FÖRRÅDET' : eur(x.price) + '/sats'}</b></div><strong>${x.name}</strong><p>${x.desc}</p>${t.tyre === x.id ? '' : `<button class="btn small" data-act="tyre" data-arg="${x.id}">Montera</button>`}</div>`).join('')}</div></section>
   <section class="panel"><h2>Tryck, fälgar och däckbredd</h2><div class="sliders">${SETUP_UI.filter(r => (!r[7] || r[7] === s.drv) && TYRE_KEYS.includes(r[1])).map(([n, key, lo, hi, st, f, d]) => `<label><span>${n} <b>${f(t[key] ?? (key === 'awdSplit' ? 45 : lo))}</b></span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[key] ?? (key === 'awdSplit' ? 45 : lo)}" data-in="su:${key}"><small>${d}</small></label>`).join('')}</div></section>`;

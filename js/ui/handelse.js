@@ -1,15 +1,21 @@
 // Eventsidan: pågående event (bana, uppdrag, belöningar, topplista), eventkalendern och kortet på huvudmenyn.
 // Data och datum: js/events.js · tema: js/theme.js · 3D: js/event3d.js. Framsteg sparas i S.evt[key], lacker i S.evPaint, titlar i S.evTitles.
 import { TRACKS, PAINTS } from '../data.js';
-import { S, save, nyckel } from '../state.js';
+import { S, save, activeCar } from '../state.js';
 import { EventBoard } from '../net.js';
 import { EVENTS, PT, TIERS, addRace, byEv, dayPlan, finDay, freshProg, goalVal, iso, occAt, upcoming } from '../events.js';
 import { activeEvent, poster, setPeek, themeOn } from '../theme.js';
-import { U, currentInsp, esc, eur, hex, toast, TOD_EV, WEATHER } from './core.js';
+import { U, currentInsp, esc, hex, toast, TOD_EV, WEATHER } from './core.js';
 import { makeOpps, startRace } from './tavling.js';
 import { kid } from '../identity.js';
 import { render } from '../ui.js';
-const PAY = nyckel('event', 10000);
+// däckrök och neonljus som man har låst upp: S.evFx = { rok: { eventid: 1 }, neon: { … } }. Den som redan hade nått nivåerna får dem direkt.
+const give = (id, k) => { ((S.evFx ||= {})[k] ||= {})[id] = 1; };
+for (const [key, P] of Object.entries(S.evt || {})) { const id = key.replace(/-\d+$/, ''); if (byEv(id)) TIERS.forEach(([, k], i) => { if ((k === 'rok' || k === 'neon') && P?.tiers > i) give(id, k); }); }
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+export const fxOf = cs => { const o = {}; for (const k of ['rok', 'neon']) { const id = cs?.fx?.[k], ev = id && S.evFx?.[k]?.[id] ? byEv(id) : null; if (ev) o[k] = rgb(ev.c.hi); } return o; };
+export function fxRow() { const cs = activeCar(), R = ['rok', 'neon'].map(k => { const ids = Object.keys(S.evFx?.[k] || {}).filter(byEv); if (!ids.length) return ''; return `<div class="row wrap"><span class="lbl">${k === 'rok' ? 'Däckrök' : 'Neonljus'}</span><button class="chip s ${cs.fx?.[k] ? '' : 'on'}" data-act="fx-set" data-arg="${k}:">Av</button>${ids.map(id => `<button class="swatch ${cs.fx?.[k] === id ? 'on' : ''}" data-c="${byEv(id).c.hi}" data-act="fx-set" data-arg="${k}:${id}" title="${byEv(id).name}" aria-label="${byEv(id).name}"></button>`).join('')}</div>`; }).join('');
+  return R || '<p class="dim">Däckrök och neonljus i olika färger låser du upp i eventen.</p>'; }
 
 const DAY = 864e5, MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const tName = id => (TRACKS.find(t => t.id === id)?.name || id).split(/\s[–-]\s/)[0], lbl = (L, id) => (L.find(x => x[0] === id) || L[0])[1];
@@ -22,7 +28,8 @@ export const paintOpen = p => !!S.evPaint?.[p.id];
 const left = o => { const n = Math.round((o.to - finDay()) / DAY); return n <= 0 ? 'sista dagen i dag' : n === 1 ? '1 dag kvar' : `${n} dagar kvar`; };
 const inDays = o => { const n = Math.round((o.from - finDay()) / DAY); return n === 1 ? 'börjar i morgon' : `börjar om ${n} dagar`; };
 const paint = ev => PAINTS.find(p => p.id === ev.paint);
-const tierTxt = (ev, i) => ({ money: eur(TIERS[i][2]), paint: `Lack: ${paint(ev)?.name}`, title: `Titeln ${ev.title} + ${eur(TIERS[i][2])}` })[TIERS[i][1]];
+const tierTxt = (ev, i) => ({ rok: 'Färgad däckrök', neon: 'Neonljus under bilen', paint: `Lack: ${paint(ev)?.name}`, title: `Titeln ${ev.title}` })[TIERS[i][1]];
+export const prizeTxt = tierTxt, evDaysLeft = o => left(o), evInDays = o => inDays(o);
 const GOAL = { items: (n, ev) => `Samla ${n} ${ev.item[1]}`, wins: n => `Vinn ${n} eventheat`, races: n => `Kör ${n} eventlopp`, days: n => `Kör eventet ${n} olika dagar`, clean: n => `Vinn ${n} heat med under 10 % skador`, gold: (n, ev) => `Hitta ${ev.gold} ${n} gånger`, podium: n => `Kom topp 3 i ${n} eventheat`, weeks: n => `Kör alla ${n} veckornas bana` };
 
 // ---------- topplistan ----------
@@ -30,19 +37,10 @@ const B = { b: null, key: '' };
 function board(o) { if (o.test) return null; if (B.key !== o.key) { try { B.b?.close(); } catch (e) { } B.key = o.key; try { B.b = new EventBoard(o.key, () => { if (U.view === 'handelse') render(); }); } catch (e) { B.b = null; } publish(o); } return B.b; }
 function publish(o) { const P = prog(o); if (!o.test && B.b && P.pts > 0) B.b.publish({ id: kid(), name: myName(), team: S.team || '', pts: P.pts, items: P.items, wins: P.wins }); }
 
-// ---------- kortet på huvudmenyn ----------
-export function eventCard() {
-  const o = activeEvent();
-  if (!o) { const n = upcoming(finDay(), 1)[0]; return n ? `<button class="ev-next" data-act="ev-open"><span class="en-ico">${n.ev.ico}</span><span class="en-t"><b>${n.ev.name}</b><small>${inDays(n)}</small></span><span class="en-go">Eventkalender ›</span></button>` : ''; }
-  const ev = o.ev, P = prog(o), i = Math.min(P.tiers, TIERS.length - 1), goal = TIERS[i][0], done = P.tiers >= TIERS.length;
-  return `<button class="ev-card" data-act="ev-open"><img class="ec-img" src="${poster(ev.id)}" alt="" loading="lazy"><span class="ec-shade"></span><span class="ec-in"><span class="ec-kick">${ev.ico} <i>${ev.kick}</i><em>${left(o)}</em></span><strong>${ev.name}</strong>
-    <span class="ec-bar"><i data-w="${done ? 100 : Math.min(100, Math.round(P.pts / goal * 100))}"></i></span><span class="ec-sub"><span>${done ? 'Alla belöningar hämtade 🎉' : `${P.pts} / ${goal} p`}</span><span>${done ? '' : `🎁 <span>${tierTxt(ev, i)}</span>`}</span></span></span><span class="ec-go">KÖR ›</span></button>`;
-}
-
 // ---------- sidan ----------
 const calendar = cur => { const L = upcoming(finDay(), EVENTS.length); return `<section class="panel"><h2>Eventkalender</h2><p class="dim">Tryck på ett event så byter hela menyn tema och du ser vad som väntar.</p><div class="ev-cal">${L.map(o => `<button class="ev-tile ${cur === o.ev.id ? 'on' : ''}" data-act="ev-peek" data-arg="${o.ev.id}"><img src="${poster(o.ev.id, 't')}" alt="" loading="lazy"><span class="et-t"><b>${o.ev.ico} <span>${o.ev.name}</span></b><small>${span(o)} · <span>${inDays(o)}</span></small></span></button>`).join('')}</div></section>`; };
 const head = (ev, kick, extra) => `<section class="ev-hero"><img src="${poster(ev.id)}" alt=""><div class="eh-shade"></div><div class="eh-in"><span class="kick">${kick}</span><h1>${ev.ico} <span>${ev.name}</span></h1><p>${ev.text}</p>${extra}</div></section>`;
-const rewards = (ev, P) => { const pc = hex(paint(ev)?.rgb || [1, 1, 1]); return `<div class="ev-tiers">${TIERS.map(([p, k], i) => `<div class="ev-tier ${P.tiers > i ? 'got' : ''}"><span class="t-p">${p} p</span><span class="t-i"${k === 'paint' ? ` data-c="${pc}"` : ''}>${{ money: '💶', paint: '🎨', title: '👑' }[k]}</span><b>${tierTxt(ev, i)}</b>${P.tiers > i ? '<small>✓ Hämtad</small>' : ''}</div>`).join('')}</div>`; };
+const rewards = (ev, P) => { const pc = hex(paint(ev)?.rgb || [1, 1, 1]); return `<div class="ev-tiers">${TIERS.map(([p, k], i) => `<div class="ev-tier ${P.tiers > i ? 'got' : ''}"><span class="t-p">${p} p</span><span class="t-i"${k === 'paint' ? ` data-c="${pc}"` : k !== 'title' ? ` data-c="${ev.c.hi}"` : ''}>${{ rok: '💨', neon: '💡', paint: '🎨', title: '👑' }[k]}</span><b>${tierTxt(ev, i)}</b>${P.tiers > i ? '<small>✓ Hämtad</small>' : ''}</div>`).join('')}</div>`; };
 const badges = () => S.evTitles?.length ? `<section class="panel"><h2>Dina eventtitlar</h2><div class="ev-badges">${S.evTitles.map(t => { const e = byEv(t.id); return e ? `<span class="ev-badge" data-c="${e.c.a}">${e.ico} <b>${e.title}</b> <i>${esc(String(t.key).split('-').pop())}</i></span>` : ''; }).join('')}</div></section>` : '';
 
 function preview(ev) {
@@ -68,11 +66,12 @@ export function evAfter() { for (const e of document.querySelectorAll('[data-w]'
 
 function done(o, r, solo, day) {
   if (r) { const P = prog(o), res = { items: r.ev?.items || 0, gold: r.ev?.gold || 0, pos: r.pos, finished: !!(r.finished && !r.flag), solo, dmg: r.dmg || 0 }, out = addRace(o, P, res, day);
-    for (const i of out.tiers) { const [, k, m] = TIERS[i]; if (o.test) continue; if (m) PAY(m); if (k === 'paint') (S.evPaint ||= {})[o.ev.paint] = 1; if (k === 'title') (S.evTitles ||= []).push({ id: o.ev.id, key: o.key, t: Date.now() }); }
+    for (const i of out.tiers) { const k = TIERS[i][1]; if (o.test) continue; if (k === 'rok' || k === 'neon') { give(o.ev.id, k); const cs = activeCar(); if (cs) (cs.fx ||= {})[k] = o.ev.id; } if (k === 'paint') (S.evPaint ||= {})[o.ev.paint] = 1; if (k === 'title') (S.evTitles ||= []).push({ id: o.ev.id, key: o.key, t: Date.now() }); }
     U.evRes = { key: o.key, r: res, out }; save(); publish(o); toast(out.tiers.length ? `🎁 Ny belöning i ${o.ev.name}!` : `${o.ev.ico} +${out.pts} eventpoäng`); }
   U.view = 'handelse'; window.scrollTo(0, 0); render();
 }
 export const ACT_EVENT = {
+  'fx-set'(a) { const [k, id] = a.split(':'), cs = activeCar(); if (!cs || (id && !S.evFx?.[k]?.[id])) return; (cs.fx ||= {})[k] = id || null; save(); },
   'ev-open'() { U.evPeek = null; setPeek(null); U.view = 'handelse'; window.scrollTo(0, 0); },
   'ev-peek'(a) { U.evPeek = a || null; setPeek(a || null); U.view = 'handelse'; window.scrollTo(0, 0); },
   'ev-theme'() { S.settings.evTheme = !themeOn(); save(); },

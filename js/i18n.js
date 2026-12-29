@@ -79,7 +79,7 @@ function trText(node) {
   done.set(node, out); node.nodeValue = out;
 }
 function trEl(el) {
-  for (const a of ATTRS) { const v = el.getAttribute?.(a); if (v && !el.dataset['i18n' + a]) { const t = tr(norm(v)); if (t != null) { el.setAttribute(a, t); el.dataset['i18n' + a] = 1; } } }
+  for (const a of ATTRS) { const v = el.getAttribute?.(a); if (v && !el.dataset['i18n' + a.replace('-', '')]) { const t = tr(norm(v)); if (t != null) { el.setAttribute(a, t); el.dataset['i18n' + a.replace('-', '')] = 1; } } }
 }
 export function translateTree(root) {
   if (lang === 'sv' || !root) return;

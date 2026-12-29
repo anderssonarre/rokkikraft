@@ -11,7 +11,7 @@ export const paintOf = id => (PAINTS.find(p => p.id === id) || PAINTS[0]);
 export const hex = rgb => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export const U = { view: 'menu', kompOpen: null, quick: { track: 'tammisaari', laps: 3, opp: 5, ai: 75, joker: 1 }, ev: null, task: null, taskDiff: 1, taskMsg: '', preview: null, race: null, toast: '' };
+export const U = { view: 'menu', quick: { track: 'tammisaari', laps: 3, opp: 5, ai: 75, joker: 1 }, ev: null, preview: null, race: null, toast: '' };
 // Hastighet upp till vilken drivhjulen spinner (greppbegränsat) – över den begränsas accelerationen av effekten: v = P·η / (μ·Fz_drivaxel)
 export const spinTo = (sp, mu) => { const k = curve(sp), d = DRV[sp.drv] || DRV.rwd, axle = (sp.drv === 'awd' ? 1 : sp.drv === 'fwd' ? sp.front : 1 - sp.front) * d.trac, g = (sp.drv === 'awd' ? Math.min(sp.muF, sp.muR) : sp.drv === 'fwd' ? sp.muF : sp.muR) || 1;
   return Math.round(k.hp * 735.5 * 0.88 * d.drive / (mu * g * sp.mass * 9.81 * axle * 0.9) * 3.6); };
@@ -66,11 +66,12 @@ export function dd(key, title, body, { open = false, sub = '', ico = '' } = {}) 
   return `<div class="dd ${o ? 'open' : ''}"><button class="dd-h" data-act="dd" data-arg="${key}" aria-expanded="${o}">${ico ? `<span class="dd-i">${ico}</span>` : ''}<span class="dd-t"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span><i class="dd-c" aria-hidden="true"></i></button>${o ? `<div class="dd-b">${typeof body === 'function' ? body() : body}</div>` : ''}</div>`;
 }
 export const ddPanel = (key, title, body, o = {}) => `<section class="panel ddp ${o.cls || ''}"${o.id ? ` id="${o.id}"` : ''}>${dd(key, title, body, o)}</section>`;
-// Flikar överst i vyer som hör ihop (Spela, Garage, Motorskola). Varje flik är en egen vy, så knapparna navigerar med 'go'.
+// Flikar överst i vyer som hör ihop (Garage, Säsong, Online). Varje flik är en egen vy, så knapparna navigerar med 'go'.
 export const TABS = {
-  play: () => [['play', '🏁', 'Snabbstart', 'Välj bana, varv, väder och AI'], ['karriar', '🏆', 'Karriär', 'Mästerskap med kval, heat och finaler'], ['dag', '📅', 'Dagens utmaning', 'Samma bana, bil och väder för alla'], ['nu', '📡', 'Race just nu', 'Titta live på dem som kör – eller flyg fritt']],
-  garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🔧', 'Garage', `${n} ${n === 1 ? 'bil' : 'bilar'} och deras delar`], ['marknad', '🛒', 'Marknad', 'Bilar, motorer, lådor och delar'], ['trim', '🔥', 'Trimning', 'λ, tändläge och bränsle'], ['setup', '⚙️', 'Bilinställningar', 'Fjädring, växellåda och bromsar'], ['dack', '🛞', 'Däck', 'Däcksatser, tryck och fälgar'], ['skick', '🛠️', 'Bilens skick', 'Laga fel och rikta plåtarna'], ['mplace', '🤝', 'Marketplace', 'Köp och sälj bilar med andra spelare']]; },
+  garage: () => { const n = Object.keys(S.cars).length; return [['garage', '🚗', 'Min bil', `${n} ${n === 1 ? 'bil' : 'bilar'} i garaget`], ['uppgradera', '⬆️', 'Uppgradera', 'Gör bilen snabbare'], ['skick', '🔧', 'Laga', 'Skador och fel'], ['marknad', '🛒', 'Butik', 'Bilar, motorer och lådor']]; },
   sasong: () => [['sasong', '📆', 'Säsongen', 'Lördag 12–18 · söndag 18–24 varje dag'], ['sastab', '📊', 'Poängställning', 'Alla spelares poäng per klass'], ['pokaler', '🏆', 'Pokaler', `${(S.trophies || []).length} st i hyllan`]],
-  skola: () => [['skola', '🎓', 'Motorskola', 'Övningar, lektioner och provläge'], ['komp', '📘', 'Kompendium & Regler', 'Sääntökirja 2026 och teori'], ['dyno', '🧮', 'Räknebänken', 'Räkneuppgifter som ger pengar']],
+  online: () => [['online', '🌐', 'Rum', 'Kör mot kompisar'], ['top', '🌍', 'Topplista', 'Speltid, segrar och banrekord för alla']],
 };
-export const tabBar = (group, cur) => { const T = TABS[group](); return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>`; };
+// garagets finjusteringar ligger i en mindre rad under huvudflikarna
+const SUB = { garage: [['dack', 'Däck'], ['setup', 'Chassi'], ['trim', 'Motor'], ['mplace', 'Spelarmarknad']] };
+export const tabBar = (group, cur) => { const T = TABS[group](), S2 = SUB[group]; return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>${S2 ? `<nav class="subtabs"><span>Finjustera</span>${S2.map(([a, n]) => `<button class="${cur === a ? 'on' : ''}" data-act="go" data-arg="${a}">${n}</button>`).join('')}</nav>` : ''}`; };

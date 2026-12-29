@@ -11,29 +11,28 @@ const SV = {
   title: 'Instruktioner – så spelar du Rokkikraft',
   sub: 'Allt om spelet för nya spelare, kapitel för kapitel',
   intro: 'Rokkikraft är ett spel om <b>rokkiralli</b> – finsk folkrace där man bygger billiga bilar enligt regelboken (Rokkiralli ry Sääntökirja 2026) och kör korta heat på grus-, asfalt- och isbanor, flera bilar samtidigt. Öppna ett kapitel i taget.',
-  btnIntro: '🪪 Kör introduktionen', btnKomp: '📘 Kompendium & Regler', btnGarage: '🔧 Till garaget',
+  btnIntro: '🪪 Kör introduktionen', btnGarage: '🔧 Till garaget',
   ch: [
     ['start', '🚀', 'Kom igång', 'Från noll till första heatet', `
       <p>Du börjar med <b>10 000 €</b> och en slumpad bil ur <b>850 €-klassen</b> (en vanlig bruksbil, till exempel en Mazda 626 eller en Volvo 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
       <ol>
         <li><b>Inställningar:</b> skriv ditt förarnamn. Fyll gärna i ålder och kön – de styr vilka klasser du får köra (lämnar du dem tomma är alla klasser öppna).</li>
         <li><b>Kör introduktionen</b> (knapp i huvudmenyn och här nedanför): ett guidat övningsvarv om gas, broms, styrning, handbroms, kameror, lisälenkki och vad som händer utanför vägen. Den ger prestationen Körkort.</li>
-        <li><b>Garage → Alkukatsastus:</b> gör de fem punkterna i ordning – rensning 40 €, störtbur 450 €, stol och bälten 280 €, Nascar-nät 45 €, besiktning och nummer 50 € (totalt 865 €). Sedan står det <b>✓ Katsastettu</b> i huvudmenyn.</li>
-        <li><b>Spela → Snabbstart:</b> välj bana och tryck <b>Starta träningsheat</b>. När du känner dig säker: <b>Karriär</b> för en hel tävlingsdag med kval och finaler.</li>
+        <li><b>Garage → Fixa allt:</b> ett tryck köper störtbur, stol, bälten, nät och besiktning (865 € för en ny bil). Sedan står det <b>✓ Redo</b> vid bilen på startsidan.</li>
+        <li><b>Tävla → Snabbstart:</b> välj bana och tryck <b>Starta heat</b>. När du känner dig säker: <b>Karriär</b> för en hel tävlingsdag med kval och finaler. Kortet <b>Nästa steg</b> på startsidan visar alltid vad du kan göra härnäst.</li>
       </ol>
       <p>Går en knapp inte att trycka på står orsaken i den gula rutan ovanför – oftast att bilen inte är besiktad.</p>`],
     ['meny', '🧭', 'Huvudmenyn', 'Vad som finns var', `
       <ul>
-        <li><b>Spela:</b> Snabbstart, Karriär, Dagens utmaning och Race just nu.</li>
+        <li><b>Tävla:</b> här väljer du läge. <b>Karriär</b> – klättra genom fyra serier och få bildelar och pengar. <b>Event</b> – samla föremål och lås upp däckrök, neonljus, lack och titlar som bara finns där. <b>Säsong</b> – tävla mot andra spelare om pokaler och stora prispengar. Här finns också Snabbstart, Dagens utmaning och Titta live.</li>
         <li><b>Säsong:</b> en veckolång säsong mot alla som spelar – poäng, pokaler och prispengar.</li>
         <li><b>Online:</b> kör mot kompisar i ett eget rum med rumskod.</li>
-        <li><b>Garage:</b> dina bilar, marknaden, trimning, bilinställningar, däck och bilens skick.</li>
-        <li><b>Global topplista:</b> speltid, lopp, segrar och bästa varv för alla spelare.</li>
+        <li><b>Garage:</b> dina bilar, uppgraderingar, reparationer, butiken och finjustering.</li>
+        <li><b>Topplista</b> (under Online): speltid, lopp, segrar och bästa varv för alla spelare.</li>
         <li><b>Prestationer:</b> mål som ger pengar, till exempel att vinna rent eller köra alla banor.</li>
-        <li><b>Motorskola:</b> lektioner i motorteknik, <b>Kompendium & Regler</b> (hela regelboken) och Räknebänken.</li>
         <li><b>Inställningar:</b> namn, språk, kontroller, ljud, grafik, sparning – och de här instruktionerna.</li>
       </ul>
-      <p>Överst i menyn ser du aktiv bil, klass, effekt, vikt per hästkraft (under 5 kg/hk är bra) och om bilen är besiktad. Längre ner finns din erfarenhetsnivå och körstatistik.</p>`],
+      <p>Raden längst ner tar dig till Hem, Tävla, Garage, Online och Inställningar. Knappen Tillbaka går ett steg upp.</p>`],
     ['kontroll', '🎮', 'Kontroller', 'Tangentbord, handkontroll, ratt och pekskärm', `
       <table class="gk"><tr><th>Funktion</th><th>Tangentbord</th><th>PS4-kontroll</th></tr>
         <tr><td>Gas</td><td>${K('↑')} / ${K('W')}</td><td>R2</td></tr>
@@ -58,9 +57,9 @@ const SV = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): de fem obligatoriska punkterna som måste vara gjorda innan en bil får tävla. Alla nya bilar levereras i gatskick utan störtbur och måste byggas på samma sätt.</li>
         <li><b>Tävlingsklass:</b> varje bil har en klass (se kapitlet Klasserna). Besiktningen visar direkt om bilen uppfyller klassens regler och vad som saknas.</li>
-        <li><b>Marknad:</b> köp bilar, motorer, växellådor och delar. Nya bilar kostar vad de är värda – vanliga bruksbilar 850 €, samlarbilar och klassiska rallybilar mycket mer. På Nettiauto (begagnade bilar) finns bilar i originalskick, färdigbyggda rokkiautos och trimmade bilar. Byt aktiv bil under Mina bilar.</li>
-        <li><b>Trimning:</b> lambda, tändläge och bränsle. <b>Bilinställningar</b> (gratis): fjädring, dämpare, camber, toe, höjder, växellåda, slutväxel och bromsar. <b>Däck:</b> däcksatser, tryck, fälgar och bredd.</li>
-        <li><b>Bilens skick:</b> laga mekaniska fel och rikta karossen efter krockar. Det kostar pengar.</li>
+        <li><b>Uppgradera:</b> alla delar med vanliga ord och vad de ger. Den del som ger mest för pengarna är märkt. <b>Butik:</b> bilar, motorer, växellådor och delar med alla detaljer – nya bilar från 850 € och begagnade på Nettiauto. Byt aktiv bil under Mina bilar.</li>
+        <li><b>Ställ in bilen för</b> grus, asfalt eller is med ett tryck. Under <b>Finjustera</b> finns alla reglage: däck, chassi och motor (lambda, tändläge och bränsle).</li>
+        <li><b>Laga:</b> mekaniska fel kostar pengar, plåten riktas gratis.</li>
         <li><b>Marketplace:</b> sälj dina bilar till andra spelare – med pris och egen text, och med allt som är gjort på bilen – och köp deras. När någon köper din bil försvinner den ur garaget och pengarna kommer in.</li>
         <li><b>Lack och startnummer:</b> fler färger låses upp med erfarenhet. Du kan också ladda upp en egen 3D-modell (.glb) av bilen.</li>
         <li>Grafen visar motorns effekt och vridmoment; förhandsvisa en del innan du köper den.</li>
@@ -72,7 +71,7 @@ const SV = {
         <li><b>Super Rock</b> (18+): de starkaste bilarna – turbo och fyrhjulsdrift tillåtna, ingen viktgräns, kräver Super-bur, 6-punktsbälte och sidospeglar. Start från ett led, minst 3 varv plus lisälenkki, sidokontakt förbjuden, ingen myyntivelvoite.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (kvinnor 18+), <b>Senior Rock</b> och <b>Super Senior Rock</b> (50+): ett led, minst 3 varv plus lisälenkki.</li>
       </ul>
-      <p>Anmälningsavgiften är 0–60 € per tävlingsdag beroende på klass. Detaljerna står i Kompendium & Regler.</p>`],
+      <p>Anmälningsavgiften är 0–60 € per tävlingsdag beroende på klass.</p>`],
     ['heat', '🏁', 'Så går ett heat till', 'Start, varv, lisälenkki och målgång', `
       <ol>
         <li><b>Formation:</b> bilarna kör från depån fram till startrutorna. Tryck valfri knapp för att hoppa direkt till starten.</li>
@@ -88,10 +87,9 @@ const SV = {
         <li><b>Ordningen i resultatet:</b> felfria förare först, sedan <b>Li</b> (lisälenkki missad eller felkörd), <b>Vi</b> (tjuvstart), brutna (<b>K</b>) och rullade (<b>KA</b>), sedan förare med varning och sist de som inte startade (<b>P</b>).</li>
         <li><b>Varningar A1–A8</b> gäller kontakt: knuff i bakhörnet, påkörning, sidokontakt där det är förbjudet, att kila sig in eller pressa, knuffa bakifrån, filbyte i starten och att köra ut från lisälenkki framför någon. <b>B1–B9</b> gäller gul flagg, STOP-skylten, körning efter målflaggan, flaggade hinder, vårdslös körning och säkerhet.</li>
         <li><b>Gul flagg:</b> när en bil står stilla på banan – sänk farten med minst 20 km/h innan du når den och kör inte om inom 30 m.</li>
-        <li><b>Tre varningar</b> ger Hylky (dagens poäng nollas) och <b>lippumiespesti</b>: du måste göra en dag som flaggvakt (knapp under Spela) innan du får tävla igen. Varningarna försvinner när du kör en hel tävling rent.</li>
+        <li><b>Tre varningar</b> ger Hylky (dagens poäng nollas) och <b>lippumiespesti</b>: du måste göra en dag som flaggvakt (knappen Nästa steg på startsidan) innan du får tävla igen. Varningarna försvinner när du kör en hel tävling rent.</li>
         <li><b>Fusk:</b> genar du lisälenkkin över udden mellan in- och utfartsbenet på Tammisaari bryts heatet (K) och du skickas ut till inloggningen – åtkomstkoden måste skrivas igen.</li>
-      </ul>
-      <p>Hela regelboken med alla koder finns i Motorskola → Kompendium & Regler.</p>`],
+      </ul>`],
     ['karriar', '🏆', 'Tävlingsdagen och karriären', 'Kval, heat, finaler, service och försäljning', `
       <ul>
         <li><b>Karriären</b> har fyra nivåer – Kevätkausi, Kesäpörssi, Talvipörssi och Mestaruussarja – med tävlingsdagar på riktiga banor. Poäng låser upp nästa nivå.</li>
@@ -131,7 +129,7 @@ const SV = {
       </ul>`],
     ['tips', '🛞', 'Körtips', 'Drift, grepp, väder och däck', `
       <ul>
-        <li><b>Förarhjälpmedel</b> (under Spela och Karriär): ABS, Antispinn och Automatväxling.</li>
+        <li><b>Förarhjälpmedel</b> (under Snabbstart och Karriär): ABS, Antispinn och Automatväxling.</li>
         <li><b>Antispinn PÅ fungerar som driftläge:</b> motorn stryps inte när bilen glider, och antispinnen hindrar att den snurrar. Styr in i kurvan för större vinkel (upp mot 70–80°), rakt eller motstyrning för mindre. Släpper du gasen greppar bilen igen. <b>Antispinn AV:</b> du doserar gasen själv.</li>
         <li><b>Handbromsen</b> kastar ut bakvagnen i snäva kurvor – ge sedan gas och motstyr för att hålla driften.</li>
         <li>Framhjulsdrift drar bilen genom kurvorna, bakhjulsdrift är snabbast på raka och fyrhjulsdrift (bara Super) ligger mittemellan.</li>
@@ -152,26 +150,25 @@ const FI = {
   title: 'Ohjeet – näin pelaat Rokkikraftia',
   sub: 'Kaikki pelistä uudelle pelaajalle, luku kerrallaan',
   intro: 'Rokkikraft on peli <b>rokkirallista</b> – suomalaisesta jokamiehenluokan kilpailusta, jossa rakennetaan edullisia autoja sääntökirjan (Rokkiralli ry Sääntökirja 2026) mukaan ja ajetaan lyhyitä eriä sora-, asfaltti- ja jääradoilla monta autoa kerrallaan. Avaa yksi luku kerrallaan.',
-  btnIntro: '🪪 Aja johdanto', btnKomp: '📘 Kompendium & Säännöt', btnGarage: '🔧 Talliin',
+  btnIntro: '🪪 Aja johdanto', btnGarage: '🔧 Talliin',
   ch: [
     ['start', '🚀', 'Pääse alkuun', 'Nollasta ensimmäiseen erään', `
       <p>Aloitat <b>10 000 €</b>:lla ja satunnaisella katukuntoisella autolla <b>850 €:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Mazda 626 tai Volvo 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
       <ol>
         <li><b>Asetukset:</b> kirjoita kuljettajanimesi. Täytä myös ikä ja sukupuoli – ne ratkaisevat, missä luokissa saat ajaa (tyhjinä kaikki luokat ovat auki).</li>
         <li><b>Aja johdanto</b> (painike päävalikossa ja alla): opastettu harjoituskierros kaasusta, jarrusta, ohjauksesta, käsijarrusta, kameroista, lisälenkistä ja siitä, mitä tapahtuu tieltä ulos ajettaessa. Siitä saa saavutuksen Ajokortti.</li>
-        <li><b>Talli → Alkukatsastus:</b> tee viisi kohtaa järjestyksessä – riisuminen 40 €, turvakaaret 450 €, istuin ja vyöt 280 €, Nascar-verkko 45 €, katsastus ja numerot 50 € (yhteensä 865 €). Sen jälkeen päävalikossa lukee <b>✓ Katsastettu</b>.</li>
-        <li><b>Pelaa → Pikakisa:</b> valitse rata ja paina <b>Aloita harjoituserä</b>. Kun olet valmis: <b>Ura</b> eli kokonainen kilpailupäivä karsintoineen ja finaaleineen.</li>
+        <li><b>Talli → Korjaa kaikki:</b> yksi painallus ostaa turvakaaret, istuimen, vyöt, verkon ja katsastuksen (865 € uuteen autoon). Sen jälkeen etusivulla auton kohdalla lukee <b>✓ Valmis</b>.</li>
+        <li><b>Kilpaile → Pikakisa:</b> valitse rata ja paina <b>Aloita erä</b>. Kun olet valmis: <b>Ura</b> eli kokonainen kilpailupäivä karsintoineen ja finaaleineen. Etusivun kortti <b>Seuraava askel</b> näyttää aina, mitä voit tehdä seuraavaksi.</li>
       </ol>
       <p>Jos painiketta ei voi painaa, syy lukee sen yläpuolella olevassa keltaisessa laatikossa – yleensä auto ei ole katsastettu.</p>`],
     ['meny', '🧭', 'Päävalikko', 'Mitä löytyy mistäkin', `
       <ul>
-        <li><b>Pelaa:</b> Pikakisa, Ura, Päivän haaste ja Race nyt.</li>
+        <li><b>Kilpaile:</b> täällä valitset pelitavan. <b>Ura</b> – nouse neljän sarjan läpi ja saat auton osia ja rahaa. <b>Tapahtuma</b> – kerää esineitä ja avaa rengassavu, neonvalot, maali ja tittelit, joita saa vain sieltä. <b>Kausi</b> – kilpaile muita pelaajia vastaan pokaaleista ja isoista rahapalkinnoista. Täällä ovat myös Pikakisa, Päivän haaste ja Katso livenä.</li>
         <li><b>Kausi:</b> viikon mittainen kausi kaikkia pelaajia vastaan – pisteitä, pokaaleja ja palkintorahaa.</li>
         <li><b>Online:</b> aja kavereita vastaan omassa huoneessa huonekoodilla.</li>
-        <li><b>Talli:</b> autosi, kauppa, viritys, auton säädöt, renkaat ja auton kunto.</li>
-        <li><b>Globaali tulostaulu:</b> peliaika, lähdöt, voitot ja parhaat kierrokset kaikilta pelaajilta.</li>
+        <li><b>Talli:</b> autosi, päivitykset, korjaukset, kauppa ja hienosäätö.</li>
+        <li><b>Tulostaulu</b> (Online-kohdassa): peliaika, lähdöt, voitot ja parhaat kierrokset kaikilta pelaajilta.</li>
         <li><b>Saavutukset:</b> tavoitteita, joista saa rahaa, esimerkiksi puhdas voitto tai kaikkien ratojen ajaminen.</li>
-        <li><b>Moottorikoulu:</b> moottoritekniikan oppitunnit, <b>Kompendium & Säännöt</b> (koko sääntökirja) sekä laskupenkki.</li>
         <li><b>Asetukset:</b> nimi, kieli, ohjaimet, äänet, grafiikka, tallennus – ja nämä ohjeet.</li>
       </ul>
       <p>Valikon ylälaidassa näkyvät aktiivinen auto, luokka, teho, kiloa per hevosvoima (alle 5 kg/hv on hyvä) ja onko auto katsastettu. Alempana ovat kokemustasosi ja ajotilastosi.</p>`],
@@ -190,7 +187,7 @@ const FI = {
         <tr><td>Tuulilasinpyyhin</td><td>${K('V')}</td><td>L3</td></tr></table>
       <ul>
         <li>Pidä hiiren oikeaa painiketta pohjassa ja vedä, niin voit katsella auton ympärille.</li>
-        <li>Jos haluat vaihtaa itse: kytke <b>Automaattivaihteet</b> pois kohdasta Ajoavut (Pelaa tai Ura).</li>
+        <li>Jos haluat vaihtaa itse: kytke <b>Automaattivaihteet</b> pois kohdasta Ajoavut (Pikakisa tai Ura).</li>
         <li>Myös ratti ja polkimet toimivat. Kaikki näppäimet voi vaihtaa kohdassa <b>Asetukset → Ohjaimet</b>.</li>
         <li>Valikoita voi ohjata peliohjaimella: ristiohjain tai vasen tatti siirtää valintaa, ✕ valitsee, ○ palaa takaisin ja oikea tatti vierittää.</li>
         <li>Puhelimessa ja tabletilla on näyttöpainikkeet (Asetukset → Kosketusnäytön ohjaimet).</li>
@@ -199,9 +196,9 @@ const FI = {
       <ul>
         <li><b>Alkukatsastus</b> (Talli): viisi pakollista kohtaa, jotka on tehtävä ennen kuin autolla saa kilpailla. Kaikki uudet autot toimitetaan katukuntoisina ilman turvakaaria, ja ne rakennetaan samalla tavalla.</li>
         <li><b>Kilpailuluokka:</b> jokaisella autolla on luokka (katso luku Luokat). Katsastus näyttää heti, täyttääkö auto luokan säännöt ja mitä puuttuu.</li>
-        <li><b>Kauppa:</b> osta autoja, moottoreita, vaihteistoja ja osia. Uudet autot maksavat sen, mitä ne ovat arvoisia – tavalliset käyttöautot 850 €, keräilyautot ja klassiset ralliautot paljon enemmän. Nettiautossa (käytetyt autot) on alkuperäiskuntoisia autoja, valmiita rokkiautoja ja viritettyjä autoja. Vaihda aktiivinen auto kohdassa Omat autot.</li>
-        <li><b>Viritys:</b> lambda, sytytysennakko ja polttoaine. <b>Auton säädöt</b> (ilmaisia): jousitus, iskunvaimentimet, camber, toe, korkeudet, vaihteisto, loppuvälitys ja jarrut. <b>Renkaat:</b> rengassarjat, paineet, vanteet ja leveys.</li>
-        <li><b>Auton kunto:</b> korjaa mekaaniset viat ja oikaise kori kolarien jälkeen. Se maksaa rahaa.</li>
+        <li><b>Päivitä:</b> kaikki osat tavallisilla sanoilla ja mitä ne antavat. Parhaan vastineen rahalle antava osa on merkitty. <b>Kauppa:</b> autot, moottorit, vaihteistot ja osat kaikkine tietoineen – uudet autot alkaen 850 € ja käytetyt Nettiautosta. Vaihda aktiivinen auto kohdassa Omat autot.</li>
+        <li><b>Säädä auto</b> soralle, asfaltille tai jäälle yhdellä painalluksella. Kohdassa <b>Hienosäätö</b> ovat kaikki säätimet: renkaat, alusta ja moottori (lambda, sytytysennakko ja polttoaine).</li>
+        <li><b>Korjaa:</b> mekaaniset viat maksavat, pellit oikaistaan ilmaiseksi.</li>
         <li><b>Marketplace:</b> myy autojasi muille pelaajille – omalla hinnalla ja tekstillä, kaikkine autolle tehtyine töineen – ja osta heidän autojaan. Kun joku ostaa autosi, se katoaa tallista ja rahat tulevat sinulle.</li>
         <li><b>Maali ja kilpailunumero:</b> lisää värejä aukeaa kokemuksen myötä. Voit myös ladata autostasi oman 3D-mallin (.glb).</li>
         <li>Käyrä näyttää moottorin tehon ja vääntömomentin; esikatsele osaa ennen kuin ostat sen.</li>
@@ -213,7 +210,7 @@ const FI = {
         <li><b>Super Rock</b> (18+): vahvimmat autot – turbo ja neliveto sallittu, ei painorajaa, vaatii Super-kaaret, 6-pistevyön ja sivupeilit. Lähtö yhdestä rivistä, vähintään 3 kierrosta ja lisälenkki, kylkikosketus kielletty, ei myyntivelvoitetta.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (naiset 18+), <b>Senior Rock</b> ja <b>Super Senior Rock</b> (50+): yksi rivi, vähintään 3 kierrosta ja lisälenkki.</li>
       </ul>
-      <p>Osallistumismaksu on luokasta riippuen 0–60 € kilpailupäivältä. Yksityiskohdat ovat kohdassa Kompendium & Säännöt.</p>`],
+      <p>Osallistumismaksu on luokasta riippuen 0–60 € kilpailupäivältä.</p>`],
     ['heat', '🏁', 'Näin erä ajetaan', 'Lähtö, kierrokset, lisälenkki ja maali', `
       <ol>
         <li><b>Muodostelma:</b> autot ajavat varikolta lähtöruutuihin. Paina mitä tahansa näppäintä, niin siirryt suoraan lähtöön.</li>
@@ -229,10 +226,9 @@ const FI = {
         <li><b>Järjestys tuloksissa:</b> virheettömät kuljettajat ensin, sitten <b>Li</b> (lisälenkki ajamatta tai väärin ajettu), <b>Vi</b> (vilppilähtö), keskeyttäneet (<b>K</b>) ja kaatuneet (<b>KA</b>), sitten varoituksen saaneet ja viimeisinä ne, jotka eivät lähteneet (<b>P</b>).</li>
         <li><b>Varoitukset A1–A8</b> koskevat kosketuksia: takakulmatyöntö, päälleajo, kylkikosketus siellä missä se on kielletty, eteenkiilaus tai painaminen, töniminen takaa, kaistanvaihto lähdössä ja lisälenkiltä eteen ajaminen. <b>B1–B9</b> koskevat keltaista lippua, STOP-merkkiä, ajamista ruutulipun jälkeen, liputettuja esteitä, holtitonta ajoa ja turvallisuutta.</li>
         <li><b>Keltainen lippu:</b> kun auto seisoo radalla – hidasta vähintään 20 km/h ennen kuin saavutat sen, äläkä ohita 30 metrin matkalla.</li>
-        <li><b>Kolme varoitusta</b> tuo hylkäyksen (päivän pisteet nollataan) ja <b>lippumiespestin</b>: sinun on toimittava lippumiehenä yhden päivän (painike kohdassa Pelaa) ennen kuin saat kilpailla uudelleen. Varoitukset poistuvat, kun ajat kokonaisen kilpailun puhtaasti.</li>
+        <li><b>Kolme varoitusta</b> tuo hylkäyksen (päivän pisteet nollataan) ja <b>lippumiespestin</b>: sinun on toimittava lippumiehenä yhden päivän (etusivun painike Seuraava askel) ennen kuin saat kilpailla uudelleen. Varoitukset poistuvat, kun ajat kokonaisen kilpailun puhtaasti.</li>
         <li><b>Huijaus:</b> jos oikaiset lisälenkin niemen yli tulo- ja lähtöhaaran välistä Tammisaaressa, erä keskeytetään (K) ja sinut heitetään kirjautumiseen – pääsykoodi on kirjoitettava uudelleen.</li>
-      </ul>
-      <p>Koko sääntökirja kaikkine koodeineen on kohdassa Moottorikoulu → Kompendium & Säännöt.</p>`],
+      </ul>`],
     ['karriar', '🏆', 'Kilpailupäivä ja ura', 'Karsinnat, erät, finaalit, huolto ja myynti', `
       <ul>
         <li><b>Urassa</b> on neljä tasoa – Kevätkausi, Kesäpörssi, Talvipörssi ja Mestaruussarja – ja niissä kilpailupäiviä oikeilla radoilla. Pisteet avaavat seuraavan tason.</li>
@@ -272,7 +268,7 @@ const FI = {
       </ul>`],
     ['tips', '🛞', 'Ajovinkit', 'Drifti, pito, sää ja renkaat', `
       <ul>
-        <li><b>Ajoavut</b> (Pelaa ja Ura): ABS, luistonesto ja automaattivaihteet.</li>
+        <li><b>Ajoavut</b> (Pikakisa ja Ura): ABS, luistonesto ja automaattivaihteet.</li>
         <li><b>Luistonesto PÄÄLLÄ toimii drift-tilana:</b> moottoria ei kuristeta auton liukuessa, ja luistonesto estää spinnin. Ohjaa mutkaan päin saadaksesi suuremman kulman (jopa 70–80°), suoraan tai vastaohjaten pienemmän. Kun nostat kaasun, auto saa taas pidon. <b>Luistonesto POIS:</b> annostelet kaasun itse.</li>
         <li><b>Käsijarru</b> heittää perän ulos tiukoissa mutkissa – anna sitten kaasua ja ohjaa vastaan pitääksesi driftin.</li>
         <li>Etuveto vetää auton mutkien läpi, takaveto on nopein suorilla ja neliveto (vain Super) on siltä väliltä.</li>
@@ -293,26 +289,25 @@ const EN = {
   title: 'Instructions – how to play Rokkikraft',
   sub: 'Everything about the game for new players, chapter by chapter',
   intro: 'Rokkikraft is a game about <b>rokkiralli</b> – Finnish grassroots folkrace where you build cheap cars to the rulebook (Rokkiralli ry Sääntökirja 2026) and race short heats on gravel, tarmac and ice tracks, several cars at a time. Open one chapter at a time.',
-  btnIntro: '🪪 Drive the introduction', btnKomp: '📘 Compendium & Rules', btnGarage: '🔧 To the garage',
+  btnIntro: '🪪 Drive the introduction', btnGarage: '🔧 To the garage',
   ch: [
     ['start', '🚀', 'Getting started', 'From zero to your first heat', `
       <p>You start with <b>€10,000</b> and a random road-going car from the <b>€850 class</b> (an ordinary everyday car, for example a Mazda 626 or a Volvo 240). It has to be built and inspected before it may race.</p>
       <ol>
         <li><b>Settings:</b> enter your driver name. You can also fill in age and gender – they decide which classes you may drive (left empty, all classes are open).</li>
         <li><b>Drive the introduction</b> (button in the main menu and below): a guided practice lap covering throttle, brakes, steering, handbrake, cameras, the joker lap and what happens off the road. It earns the Driving licence achievement.</li>
-        <li><b>Garage → Alkukatsastus:</b> complete the five items in order – stripping €40, roll cage €450, seat and harness €280, Nascar net €45, inspection and numbers €50 (€865 in total). The main menu then shows <b>✓ Scrutineered</b>.</li>
-        <li><b>Play → Quick race:</b> pick a track and press <b>Start practice heat</b>. When you feel ready: <b>Career</b> for a full race day with qualifying and finals.</li>
+        <li><b>Garage → Fix everything:</b> one tap buys the roll cage, seat, belts, net and inspection (€865 for a new car). The start page then shows <b>✓ Ready</b> next to your car.</li>
+        <li><b>Race → Quick race:</b> pick a track and press <b>Start heat</b>. When you feel ready: <b>Career</b> for a full race day with qualifying and finals. The <b>Next step</b> card on the start page always shows what you can do next.</li>
       </ol>
       <p>If a button can't be pressed, the reason is shown in the yellow box above it – usually that the car isn't inspected.</p>`],
     ['meny', '🧭', 'The main menu', 'What is where', `
       <ul>
-        <li><b>Play:</b> Quick race, Career, Daily challenge and Racing now.</li>
+        <li><b>Race:</b> choose a mode here. <b>Career</b> – climb through four series and earn car parts and money. <b>Event</b> – collect items and unlock tyre smoke, neon lights, paint and titles found nowhere else. <b>Season</b> – race other players for trophies and big prize money. Quick race, Daily challenge and Watch live are here too.</li>
         <li><b>Season:</b> a week-long season against everyone who plays – points, trophies and prize money.</li>
         <li><b>Online:</b> race your friends in your own room with a room code.</li>
         <li><b>Garage:</b> your cars, the market, tuning, car setup, tyres and car condition.</li>
-        <li><b>Global leaderboard:</b> playtime, races, wins and best laps for all players.</li>
+        <li><b>Leaderboard</b> (under Online): playtime, races, wins and best laps for all players.</li>
         <li><b>Achievements:</b> goals that pay money, such as winning clean or driving every track.</li>
-        <li><b>Engine school:</b> engine technology lessons, the <b>Compendium & Rules</b> (the whole rulebook) and the maths bench.</li>
         <li><b>Settings:</b> name, language, controls, sound, graphics, saving – and these instructions.</li>
       </ul>
       <p>The top of the menu shows your active car, class, power, kilograms per horsepower (under 5 kg/hp is good) and whether the car is inspected. Further down are your experience level and driving statistics.</p>`],
@@ -340,9 +335,9 @@ const EN = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): the five mandatory items that must be done before a car may race. All new cars are delivered road-going without a roll cage and must be built the same way.</li>
         <li><b>Racing class:</b> every car has a class (see the Classes chapter). The inspection shows at once whether the car meets the class rules and what is missing.</li>
-        <li><b>Market:</b> buy cars, engines, gearboxes and parts. New cars cost what they are worth – ordinary everyday cars €850, collector cars and classic rally cars much more. Nettiauto (used cars) has cars in original condition, ready-built rokki cars and tuned cars. Switch your active car under My cars.</li>
-        <li><b>Tuning:</b> lambda, ignition timing and fuel. <b>Car setup</b> (free): springs, dampers, camber, toe, ride heights, gearbox, final drive and brakes. <b>Tyres:</b> tyre sets, pressures, rims and width.</li>
-        <li><b>Car condition:</b> fix mechanical faults and straighten the body after crashes. It costs money.</li>
+        <li><b>Upgrade:</b> every part in plain words and what it gives. The part that gives most for the money is marked. <b>Shop:</b> cars, engines, gearboxes and parts with all details – new cars from €850 and used ones on Nettiauto. Switch active car under My cars.</li>
+        <li><b>Set up the car</b> for gravel, asphalt or ice with one tap. Under <b>Fine-tune</b> you find every slider: tyres, chassis and engine (lambda, ignition timing and fuel).</li>
+        <li><b>Repair:</b> mechanical faults cost money, body panels are straightened for free.</li>
         <li><b>Marketplace:</b> sell your cars to other players – with your own price and text, and with everything done to the car – and buy theirs. When someone buys your car it leaves your garage and the money comes in.</li>
         <li><b>Paint and racing number:</b> more colours unlock with experience. You can also upload your own 3D model (.glb) of the car.</li>
         <li>The graph shows engine power and torque; preview a part before you buy it.</li>
@@ -354,7 +349,7 @@ const EN = {
         <li><b>Super Rock</b> (18+): the strongest cars – turbo and four-wheel drive allowed, no weight limit, requires a Super roll cage, 6-point harness and side mirrors. One-row start, at least 3 laps plus the joker lap, side contact forbidden, no sales obligation.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (women 18+), <b>Senior Rock</b> and <b>Super Senior Rock</b> (50+): one row, at least 3 laps plus the joker lap.</li>
       </ul>
-      <p>The entry fee is €0–60 per race day depending on the class. The details are in the Compendium & Rules.</p>`],
+      <p>The entry fee is €0–60 per race day depending on the class.</p>`],
     ['heat', '🏁', 'How a heat works', 'Start, laps, joker lap and finish', `
       <ol>
         <li><b>Formation:</b> the cars drive from the paddock to the grid. Press any key to skip straight to the start.</li>
@@ -372,8 +367,7 @@ const EN = {
         <li><b>Yellow flag:</b> when a car stands still on the track – slow down by at least 20 km/h before you reach it and don't overtake within 30 m.</li>
         <li><b>Three warnings</b> mean disqualification (the day's points are wiped) and <b>flag marshal duty</b>: you must serve one day as a flag marshal (button under Play) before you may race again. The warnings disappear when you drive a whole competition clean.</li>
         <li><b>Cheating:</b> if you cut the joker lap across the island between its entry and exit legs at Tammisaari, the heat is stopped (K) and you are sent back to the login – the access code must be entered again.</li>
-      </ul>
-      <p>The full rulebook with every code is in Engine school → Compendium & Rules.</p>`],
+      </ul>`],
     ['karriar', '🏆', 'Race day and career', 'Qualifying, heats, finals, service and sale', `
       <ul>
         <li><b>The career</b> has four levels – Kevätkausi, Kesäpörssi, Talvipörssi and Mestaruussarja – with race days on real tracks. Points unlock the next level.</li>
@@ -435,7 +429,7 @@ const TXT = { sv: SV, fi: FI, en: EN };
 export function guidePanel() {
   const T = TXT[getLang()] || SV;
   const body = () => `<p>${T.intro}</p>
-    <div class="row"><button class="btn small" data-act="intro-run">${T.btnIntro}</button><button class="btn small ghost" data-act="go" data-arg="komp">${T.btnKomp}</button><button class="btn small ghost" data-act="go" data-arg="garage">${T.btnGarage}</button></div>
+    <div class="row"><button class="btn small" data-act="intro-run">${T.btnIntro}</button><button class="btn small ghost" data-act="go" data-arg="garage">${T.btnGarage}</button></div>
     ${T.ch.map(([id, ico, t, s, h]) => dd('g-' + id, t, h, { ico, sub: s })).join('')}`;
   return `<section class="panel ddp guide" data-noi18n>${dd('s-guide', T.title, body, { ico: '📖', sub: T.sub })}</section>`;
 }

@@ -2,12 +2,9 @@
 // Vissa låses upp av händelser (achieve('id')), andra räknas fram ur sparad statistik (checkAch()).
 import { TRACKS, baseTrack } from '../data.js';
 import { S, save, nyckel } from '../state.js';
-import { LESSONS } from '../motorskola.js';
 import { U, eur, stats } from './core.js';
 const PAY = nyckel('prestation', 2000);
 
-const SK_GOAL = 5;
-const skOk = () => LESSONS.reduce((a, l) => a + (S.skola?.[l.id]?.ok || 0), 0);
 // [id, ikon, namn, beskrivning, belöning €, (valfritt) framsteg () => [nu, mål]]
 export const ACH = [
   ['intro', '🪪', 'Körkort', 'Klara introduktionen för nya förare', 100],
@@ -26,9 +23,6 @@ export const ACH = [
   ['daytop', '⚡', 'Dagens snabbaste', 'Ligg 1:a på dagens topplista (minst 3 förare)', 500],
   ['online1', '🌐', 'Online-debut', 'Kör ett race online', 100],
   ['season', '🏅', 'Säsongsmästare', 'Vinn en online-säsong', 600],
-  ['skola5', '🎓', 'Plugghäst', '5 rätt i Motorskolan', 150, () => [skOk(), 5]],
-  ['skolaAll', '📐', 'Motoringenjör', `${SK_GOAL} rätt i alla ${LESSONS.length} lektioner`, 800, () => [LESSONS.filter(l => (S.skola?.[l.id]?.ok || 0) >= SK_GOAL).length, LESSONS.length]],
-  ['exam', '📝', 'Godkänd', 'Minst 5 av 6 rätt i provläget', 300, () => [S.skola?.best || 0, 5]],
   ['rich', '💰', 'Tjock plånbok', 'Ha 10 000 € på kontot', 200, () => [Math.floor(S.money), 10000]],
 ];
 const byId = Object.fromEntries(ACH.map(a => [a[0], a]));

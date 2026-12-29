@@ -477,33 +477,33 @@ export const BUILD = [
 ];
 
 export const UPG = [
-  { id: 'chip', name: 'Chiptrimning', komp: 'fyllnadsgrad', levels: [
+  { id: 'chip', name: 'Chiptrimning', levels: [
     { name: 'Chiptrim (motorstyrning)', price: 329, fx: { tq: 0.12 }, desc: 'Omprogrammerad motorstyrning: ca +12 % vridmoment och effekt i hela registret.' } ] },
-  { id: 'superkit', name: 'Super-luokan utrustning (krävs för Super)', komp: 'kaaret', levels: [
+  { id: 'superkit', name: 'Super-luokan utrustning (krävs för Super)', levels: [
     { name: 'Super-kaaret, 6-punktsbälte & sidospeglar', price: 1100, fx: { superReady: 1, kg: 8, dmg: 0.92 },
       desc: 'Uppgraderar buren till Super-luokan kaaret: stolpar fästa på 8 ställen à ≥50 mm (9), takkryss (kattoristikko, 7) och hörntrianglar (11). 6-punktsbälte med grenbälteshål i stolen, sidospeglar på båda sidor, representativ kaross (siisti) och S framför numret.' } ] },
-  { id: 'insug', name: 'Insug', komp: 'fyllnadsgrad', levels: [
+  { id: 'insug', name: 'Insug', levels: [
     { name: 'Öppet sportfilter', price: 60, fx: { eta: 0.025 }, desc: 'Mindre strypning före spjället. Fyllnadsgraden ηV stiger ett par procent i hela registret. Tillåtet i alla klasser.' },
     { name: 'Portat insug & större spjällhus', price: 350, fx: { eta: 0.055, peak: 250 }, desc: 'Slipade kanaler och större spjällhus. ηV +5,5 % och toppen flyttas 250 rpm uppåt. Tillåtet i alla klasser (viritysaste vapaa).' } ] },
-  { id: 'kam', name: 'Kamaxel', komp: 'fyllnadsgrad', levels: [
+  { id: 'kam', name: 'Kamaxel', levels: [
     { name: 'Sportkam', price: 300, fx: { eta: 0.02, peak: 600, red: 400 }, desc: 'Längre öppettider flyttar ηV-toppen +600 rpm och höjer varvgränsen 400 rpm. P = T·ω ökar på höga varv.' },
     { name: 'Racekam & hårdare ventilfjädrar', price: 650, fx: { eta: 0.04, peak: 1100, red: 800, low: 0.05 }, desc: 'ηV-toppen +1 100 rpm och varvgränsen +800 rpm. Viktigaste effektvägen i Vetari och Kardaani där turbo är förbjudet!' } ] },
-  { id: 'avgas', name: 'Avgassystem (max 110 dB @ 4 500 rpm)', komp: 'pumpforlust', levels: [
+  { id: 'avgas', name: 'Avgassystem (max 110 dB @ 4 500 rpm)', levels: [
     { name: '2,5" rör bakom B-stolpen & fullflödesdämpare', price: 180, fx: { pmep: 0.6, eta: 0.015 },
       desc: 'Enligt reglerna måste avgasröret gå förbi B-stolpen och klara max 110 dB vid 4 500 rpm (mätt 50 cm höjd, 45° vinkel, 50 cm avstånd). Sänker mottrycket pe och PMEP.' },
     { name: 'Extraktorgrenrör 4-2-1 & dämpare (≤110 dB)', price: 450, fx: { pmep: 0.4, eta: 0.035 },
       desc: 'Avstämda rörlängder hjälper till att tömma cylindern samtidigt som ljudgränsen 110 dB hålls under hela tävlingsdagen.' } ] },
-  { id: 'turbo', name: 'Turbo (endast tillåtet i Super Rock!)', komp: 'turbo', onlySuper: true, levels: [
+  { id: 'turbo', name: 'Turbo (endast tillåtet i Super Rock!)', onlySuper: true, levels: [
     { name: 'Skrotturbo 0,4 bar', price: 400, fx: { boost: 0.4, bs: 2800, bf: 4000 }, desc: 'ENDASТ SUPER-LUOKKA (i myyntiluokat är turbo och lustgas förbjudna!). Högre insugstryck pi ger tätare luft och större FUELMEP.' },
     { name: 'Större turbo 0,8 bar', price: 900, fx: { boost: 0.8, bs: 3200, bf: 4400 }, desc: 'ENDAST SUPER-LUOKKA. Dubbla laddtrycket. Laddluften blir het (T2) – intercooler och fetare blandning behövs för knackmarginalen.' },
     { name: 'Hybridturbo 1,2 bar', price: 1800, fx: { boost: 1.2, bs: 3600, bf: 5000 }, desc: 'ENDAST SUPER-LUOKKA. Mest effekt, mest värme, mest knackrisk. Lustgas (ilokaasu) är förbjudet även i Super!' } ] },
-  { id: 'ic', name: 'Intercooler (Super Rock)', komp: 'turbo', needsTurbo: true, onlySuper: true, levels: [
+  { id: 'ic', name: 'Intercooler (Super Rock)', needsTurbo: true, onlySuper: true, levels: [
     { name: 'Luft-luftkylare', price: 250, fx: { ic: 0.6 }, desc: 'Verkningsgrad ε = 0,6. Kallare laddluft Ti ger högre densitet ρi och bättre knackmarginal.' },
     { name: 'Stor frontmonterad', price: 450, fx: { ic: 0.82 }, desc: 'ε = 0,82: laddluften kommer nära utetemperatur. Sitter utsatt – skydda fronten.' } ] },
-  { id: 'styr', name: 'Motorstyrning', komp: 'tandning', levels: [
+  { id: 'styr', name: 'Motorstyrning', levels: [
     { name: 'Justerbar tändning', price: 80, fx: { ignMax: 10 }, desc: 'Tändläget kan ställas upp till +10° i Trimning (annars +5°).' },
     { name: 'Programmerbart sprut & knackreglering', price: 1200, fx: { ignMax: 10, knockCtl: 1 }, desc: 'Knackgivaren backar tändningen automatiskt så att marginalen hålls ≥ 0. Kostar lite verkningsgrad, sparar kolvar.' } ] },
-  { id: 'kyl', name: 'Kylning', komp: 'kylning', levels: [
+  { id: 'kyl', name: 'Kylning', levels: [
     { name: 'Större kylare & tvärgående fäströr (20×50×2 mm)', price: 120, fx: { cool: 16 },
       desc: 'Mellan framskärmarnas överkant får man sätta 1 st max 20×50×2 mm rör för kylare och huvlås (får ej stagas bakåt). +16 kW kylkapacitet.' },
     { name: 'Kylaren flyttad bak + extra fläkt', price: 250, fx: { cool: 24, radSafe: 1 },
@@ -512,41 +512,41 @@ export const UPG = [
       desc: 'Tjock dubbelradig aluminiumkylare bakom kupén med två termostatstyrda elfläktar och oljekylare. +42 kW kylkapacitet – motorn håller temperaturen även i långa heat med full gas, och kylaren är skyddad vid frontsmällar.' },
     { name: 'Komplett racingkylsystem: trippelradig kylare, oljekylare & elvattenpump', price: 1500, fx: { cool: 80, radSafe: 1 },
       desc: 'Det bästa som finns: tjock trippelradig aluminiumkylare bakom kupén i egen luftkanal, separat oljekylare, elektrisk vattenpump som går även på tomgång och två kraftiga fläktar med kåpa. +80 kW kylkapacitet – räcker även för de starkaste Super-motorerna i långa heat, och kylaren är skyddad vid frontsmällar.' } ] },
-  { id: 'rokkivaxel', name: '2½-växel på femmans plats', komp: 'utvaxling', levels: [
+  { id: 'rokkivaxel', name: '2½-växel på femmans plats', levels: [
     { name: '2½-växel på femmans plats', price: 300, fx: { halfGear: 1 },
       desc: 'Vanligt i myyntiluokat: i hög fart varvar tvåan för högt och trean är nästan för lång för en klen motor. Femmans drev byts mot ett drev mellan tvåan och trean, så man växlar 2 → 5 (2½) och håller motorn vid maxeffekten på rakorna. Super-bilar med mycket effekt kör i stället trean som effektiv växel.' } ] },
-  { id: 'vaxel', name: 'Växellåda', komp: 'utvaxling', levels: [
+  { id: 'vaxel', name: 'Växellåda', levels: [
     { name: 'Kort slutväxel', price: 200, fx: { final: 1.12 }, desc: 'Slutväxeln 12 % kortare. Mer drivkraft i varje växel (F = T·i/r), lägre toppfart – rätt val på rokkibanor.' },
     { name: 'Kort slutväxel & tätstegad låda', price: 700, fx: { final: 1.12, shift: 0.14, eff: 0.02 }, desc: 'Kortare växelväg halverar växlingstiden och drivlinan förlorar mindre.' } ] },
-  { id: 'awd', name: 'Fyrhjulsdrift (endast Super)', komp: 'drivning', onlySuper: true, levels: [
+  { id: 'awd', name: 'Fyrhjulsdrift (endast Super)', onlySuper: true, levels: [
     { name: 'Fyrhjulsdrift med mittdiff (40/60)', price: 4500, fx: { awd: 1, kg: 75 },
       desc: 'Kraften går till alla fyra hjulen: snabbare än framhjulsdrift på raka och snabbare än bakhjulsdrift i kurvorna. Mitt emellan på båda – sammanlagt lika snabb som fram- och bakhjulsdrift, men jämnare och lättare att köra med mycket effekt. +75 kg. Bara i Super.' } ] },
-  { id: 'fourlink', name: '4-link bakaxel', komp: 'drivning', needsDriven: 'rear', levels: [
+  { id: 'fourlink', name: '4-link bakaxel', needsDriven: 'rear', levels: [
     { name: '4-link bakaxelupphängning', price: 650, fx: { fourlink: 1, kg: 6 },
       desc: 'Fyra länkarmar (två nedre, två övre) med panhardstag håller den stela bakaxeln exakt på plats i stället för bladfjädrar/originalstag. Axeln vrider sig inte vid gaspådrag (ingen "axle hop"), anti-squat trycker ner bakhjulen och bakaxeln styr inte själv i gupp: bättre dragkraft ut ur kurvorna, stabilare bakvagn och mer grepp mot marken. Bara för bakhjuls- och fyrhjulsdrivna bilar.' } ] },
-  { id: 'diff', name: 'Differential (Lukkoperä)', komp: 'drivning', rwdOrSuper: true, levels: [
+  { id: 'diff', name: 'Differential (Lukkoperä)', rwdOrSuper: true, levels: [
     { name: 'Svetsad diff / Lukkoperä', price: 50, fx: { trac: 1 },
       desc: 'REGEL: Lukkoperä är ENDAST tillåten i bakhjulsdrivna bilar (Kardaani) samt i Super-luokka (där den även är tillåten på framhjulsdrivna bilar). Förbjuden på framhjulsdrivna Vetari-bilar!' } ] },
-  { id: 'vikt', name: 'Lättning & Kaross (förardörren får EJ lättas!)', komp: 'kghk', levels: [
+  { id: 'vikt', name: 'Lättning & Kaross (förardörren får EJ lättas!)', levels: [
     { name: 'Polykarbonat-/akrylrutor runt om (ej vindruta)', price: 220, fx: { kg: -22 },
       desc: '−22 kg. Förardörrens sidoruta i polykarbonat eller nät + akryl. Vindrutan måste vara kvar och framsidorutor får ej mörktonas!' },
     { name: 'Lättad passagerardörr, huv & baklucka', price: 120, fx: { kg: -45 },
       desc: '−45 kg totalt. OBS: Förardörrens bärande struktur får ENLIGT REGEL INTE lättas (har den lättats måste minst 1 mm plåt svetsas dit)!' },
     { name: 'Farmariauton typistys / lättad bakände', price: 80, fx: { kg: -80, chop: 1 },
       desc: '−80 kg totalt. På kombibil får D-stolpen tas bort och bakänden kapas bakom hjulhusen längs sidolinjen om C-stolpen förstärks med hjälpbåge av burrörsmaterial (50 % svetsfog)!' } ] },
-  { id: 'dack', name: 'Däck (Renkaat)', komp: 'grepp', levels: [
+  { id: 'dack', name: 'Däck (Renkaat)', levels: [
     { name: 'Nya gatgodkända däck / Rallydubbdäck (vinter)', price: 320, fx: { mu: 0.06 },
       desc: 'Tillåtna i alla klasser. I myyntiluokat är däckskärning förbjuden på sommaren och på vintern krävs rallydubbdäck (ruusu- och sorvinastat förbjudna!).' },
     { name: 'Grovmönstrade E-märkta gatdäck', price: 400, fx: { mu: 0.12 },
       desc: 'Bästa tillåtna däcken i Vetari, Kardaani, Junior, Lady och Senior (katuliikenteeseen hyväksytyt renkaat). Grepp +12 %. Får tas bort vid försäljning om hela reservhjul sätts dit!' },
     { name: 'Rallirenkaat & sliksit (endast Super Rock!)', price: 900, fx: { mu: 0.21, rallyTire: 1 }, onlySuper: true,
       desc: 'ENDAST SUPER-LUOKKA: Riktiga rallydäck och slicks är tillåtna i Super Rock och Super Senior (däckvärmare förbjudna). Grepp +21 %!' } ] },
-  { id: 'fjad', name: 'Chassi & Fjädring (Auton alustaa saa muuttaa)', komp: 'grepp', levels: [
+  { id: 'fjad', name: 'Chassi & Fjädring (Auton alustaa saa muuttaa)', levels: [
     { name: 'Höjd & styvare fjädring', price: 250, fx: { susp: 0.5 }, desc: 'Chassit får ändras fritt i alla klasser. Bilen studsar mindre och tappar inte lika mycket grepp.' },
     { name: 'Rallydämpare & spacere', price: 900, fx: { susp: 1, mu: 0.04 }, desc: 'Däcken hålls i marken över gupp (+4 % grepp). Spacere får plockas bort vid myyntitilaisuus!' } ] },
-  { id: 'broms', name: 'Bromsar', komp: 'grepp', levels: [
+  { id: 'broms', name: 'Bromsar', levels: [
     { name: 'Hårdare belägg & justerbar bromsbalans', price: 180, fx: { brake: 0.12 }, desc: 'Bromskraften +12 % och bromsbalansen kan ställas i Trimning. Fungerande 21W bromsljus bak krävs.' } ] },
-  { id: 'skydd', name: 'Pohjapanssari & Keulan vahvistus', komp: 'regler', levels: [
+  { id: 'skydd', name: 'Pohjapanssari & Keulan vahvistus', levels: [
     { name: 'Pohjapanssari (fäst med ≥2 st M10-bultar)', price: 150, fx: { dmg: 0.72, kg: 10 },
       desc: 'Hasplåt fäst med minst 2 st M10-bultar i fästbalk direkt framför kylaren/motorn. Får ej gå förbi röret mellan rambenen eller bilda stötfångare. Skador −28 %.' },
     { name: 'Keulan vahvistus innanför rambenen', price: 90, fx: { dmg: 0.45, kg: 24 },
@@ -1293,102 +1293,6 @@ export const DRIVERS = ['Pena Rämäkkö', 'Jorma Kaasujalka', 'Late Sivuluisu',
 export const TEAMS = ['Team Sorakuoppa', 'Hitsipilli Racing', 'Peräkylän Bensa & Pulla', 'Löysä Pultti Motorsport', 'Navetta Racing',
   'Rautakanki RT', 'Team Viimeinen Erä', 'Pärinäpojat', 'Saunan Taka Racing', 'Kuraralli Team'];
 
-export const KOMP = [
-  { id: 'tavling', title: 'Tävlingsdagen & Klasserna (Sääntökirja 2026)', formula: 'alkuerä → keräilyerä → last call → semi → final (nousut)',
-    body: [
-      'Reglerna följer <b>Rokkiralli Ry Sääntökirja (uppdaterad 21.04.2026)</b>. Vid ankomst besiktas bilen först (om den är ny, ändrad eller saknar årets kort) och därefter anmäler man sig på tävlingskontoret senast när förarmötet (kuljettajakokous) börjar.',
-      '<b>Anmälningsavgifter (Osallistumismaksut)</b>: Vetari, Kardaani och Super kostar <b>60 €/dag</b> (kör man både Vetari och Kardaani samma helg är paketpriset <b>100 €</b>). Lady, Senior och Super Senior kostar <b>40 €/dag</b>. Junior Rock kostar <b>0 €</b> säsongen 2026 eftersom Rokkiralli ry betalar avgiften! (Efteranmälan +20 € kontant). Går bilen sönder före ditt första heat (innan startljusen tänds) får du ett tillgodokvitto (<b>hyvityskuitti</b>).',
-      '<b>Alkueriens startordning</b> bestäms av aktuell poängställning i serien så att serieledaren får sista spåret, medan nybörjare (ensikertalaiset) står i främre ledet och väljer ruta först.',
-      '<b>Startuppställning & varvtal</b>: I <b>Vetari</b> och <b>Kardaani</b> sker starten från <b>två led</b> (ca 7 m mellan främre och bakre linjen) och minimivarvtalet är <b>2 varv utan lisälenkki</b>. I <b>Super, Junior, Lady, Senior och Super Senior</b> sker starten från <b>ett led</b>, minimivarvtalet är <b>3 varv</b> och <b>lisälenkki ska köras</b>!',
-      '<b>Nousuaika</b>: Vid avancemang (nousu) mellan finaler har föraren <b>5 minuters mektid</b> på sin egen depåplats, räknat från att föraren passerat STOP-märket.'
-    ] },
-  { id: 'klasser', title: 'Klassreglerna i detalj', formula: 'Vetari · Kardaani · Super · Junior · Lady · Senior · Super Senior',
-    body: [
-      '<b>Vetari Rock</b> (etuveto, 18+ år) & <b>Kardaani Rock</b> (takaveto, 18+ år): Trimningsgraden är fri, men <b>turbo och lustgas (ilokaasu) är förbjudna</b>! Max tjänstevikt enligt regbevis är 1 800 kg. <b>Lukkoperä (diffspärr/svetsad diff) är endast tillåten på bakhjulsdrivna bilar</b>! Däcken måste vara gatgodkända på sommaren (däckskärning förbjuden) och rallydubbdäck på vintern (ruusu- och sorvinastat förbjudna). Alla semifinal- och finalbilar har <b>myyntivelvoite (850 €)</b>.',
-      '<b>Super Rock</b> (18+ år): Klassen för de starkaste bilarna. Här är <b>turbo tillåtet</b> (lustgas förbjudet), bilen har <b>ingen viktgräns</b>, <b>lukkoperä är tillåten även på framhjulsdrivna bilar</b>, och <b>rallydäck samt slicks är tillåtna</b> (däckvärmare förbjudna). Bilen måste vara representativ (edustuskelpoinen/siisti), ha <b>Super-luokan kaaret</b>, <b>6-punktsbälte</b>, <b>sidospeglar på båda sidor</b> och bokstaven <b>S</b> framför startnumret. Sidokontakt är förbjuden (A3) och bilarna har <b>ingen myyntivelvoite</b>.',
-      '<b>Junior Rock</b> (15–18 år): Både fram- och bakhjulsdrivna bilar (ingen turbo). Debutanter gör skriftligt prov och körprov. Sidospeglar på båda sidor, bokstaven <b>J</b> framför numret, <b>total kontaktförbud (A3)</b>. A- och B-finalbilar säljs för 850 €.',
-      '<b>Lady Rock</b> (18+ år): Fram- eller bakhjulsdrivna bilar (ingen turbo), bokstaven <b>L</b> framför numret. Sidokontakt i samma riktning framför bakhjulet är tillåten. A–C-finalbilar säljs för 850 €.',
-      '<b>Senior Rock</b> & <b>Super Senior Rock</b> (50+ år, 6–18 förare): Senior körs med Vetari/Kardaani-bilar (A-finalbilar säljs för 850 €) och Super Senior med Super-bilar (ingen myyntivelvoite).'
-    ] },
-  { id: 'kaaret', title: 'Turvakaaret (Störtbur) & Besiktning', formula: 'Taivutetut ≥ 42×2,5 mm · Hitsatut ≥ 48×2,5 mm · 100 % svets',
-    body: [
-      '<b>Rördimensioner</b>: Med bockade böjar (taivutetut mutkat) minst <b>Ø42×2,5 mm</b>; med svetsade böjar (hitsatut mutkat) minst <b>Ø48×2,5 mm</b>. Alla skarvar ska svetsas med 100 % fog (flussfylld tråd rekommenderas ej).',
-      '<b>Ritningens punkter (1–11)</b>: (1) Tvärrör nere i huvudbågen bakom stolen · (2) Bakåtsträvor · (3) Frambågar längs A-stolparna ner i golvet · (4) Tvärrör vid vindrutans överkant · (5) Längsgående takrör i sidorna · (6) <b>Två dörrsträvor i förardörren</b> (kryss eller två separata rör, obligatoriskt i alla klasser sedan 2/2024!) samt dörrsträva i passagerardörren · (7) Längsgående takrör i mitten (i Super med svetsade böjar krävs <b>takkryss / kattoristikko</b>) · (8) Diagonalstag från förarhörnet · (9) Fäst i karossens stomme minst 50 mm på 4 ställen i överkant (i Super på <b>8 ställen</b> i stolparna!) · (10) Max 70 mm mellan förarstolpe och kaross (annars plåt/extrastolpe); max 100 mm till taket · (11) Golvplattor minst <b>200×200×3 mm</b> med ≥50 % svetsfog (och i Super med svetsade böjar hörntrianglar av rör/plåt).',
-      '<b>Förardörr & rutor</b>: Förardörren får <b>inte lättas</b>! Om dörrsidan tagits bort ska minst 0,5 mm metallplåt fästas med minst 20 popnitar/borrskruvar. Sidorutan ska vara polykarbonat, folierat glas eller nät + akryl. <b>Nascar-nät</b> (fäst i burrör på ≥4 punkter bakom rattlinjen) är obligatoriskt i alla klasser. Vindruta är obligatorisk och framsidorutor får ej tonas.',
-      '<b>Keulan vahvistus & Pohjapanssari</b>: Frontförstärkning (gäller ej Super) får endast sitta <b>innanför rambenens yttermått</b>: max 1 st 60×60×3 mm (eller Ø60 mm) rör + 2 vertikala möbelrör vid rambenen + 1 st max 20×50×2 mm mellan framskärmarnas överkant (ej stagat bakåt), klätt med max 1,5 mm plåt/nät. Hasplåt (pohjapanssari) måste fästas med minst <b>2 st M10-bultar</b>.',
-      '<b>Farmariauton typistys & Ljudgräns</b>: På kombibilar får D-stolpen tas bort och bakänden kapas bakom hjulhusen om C-stolpen förstärks med hjälpbåge (50 % svets). Ljudgränsen är <b>max 110 dB vid 4 500 rpm</b> (50 cm höjd, 45° vinkel, 50 cm avstånd) och avgasröret måste gå bakom B-stolpen.',
-      '<b>Kilpailunumerot</b>: Svart på vitt eller vitt på svart i <b>bakre sidorutorna (min 20 cm – nummer på dörren är förbjudet!)</b>, vindrutans övre kant på passagerarsidan och bakrutan (min 10 cm).'
-    ] },
-  { id: 'regler', title: 'Varningskoder, Flaggor & Målgångsordning', formula: 'Mål → Li → Vi → K/KA → Sanktion → P  |  3 varningar = Hylky + Lippumiespesti',
-    body: [
-      '<b>Start & STOP-skylt</b>: När STOP-skylten höjs från startlinjen får bilen inte röra sig åt något håll (man får inte ta "löysiä pois"). På väg in i depån efter heatet måste man alltid stanna vid STOP-skylten (annars B5). Promillegränsen på banområdet är <b>0,00 ‰</b>.',
-      '<b>Målgångsordning (Maaliintulojärjestys)</b> vid förseelser i samma heat är exakt fastställd i Sääntökirja s. 14:',
-      '1. <b>Felfria</b> förare i målgångsordning · 2. <b>Li</b> (missad lisälenkki eller vält kon i lisälenkki – snudda får man, men konen får inte välta!) · 3. <b>Vi</b> (tjuvstart – placeras <i>efter</i> Li eftersom tjuvstarten skedde först!) · 4. <b>K / KA</b> (brutna / rullade) · 5. <b>Sanktionerade (varning A1–B9)</b> under de brutna, i den ordning de fick sanktionen (den som fick sanktion först blir allra sist!) · 6. <b>P</b> (ej startat).',
-      '__CODES__',
-      '<b>Varningar, Hylky & Lippumiespesti</b>: Varningar är förarpersonliga (gäller över alla klasser) och ligger kvar tills du kör en <b>hel tävling rent (puhtaan kilpailun)</b>. Vid <b>3:e varningen</b> blir det <b>Hylky</b> (omedelbar diskning ur tävlingen, dagens poäng nollas) samt <b>1 tävlingshelgs avstängning och flaggvaktsuppdrag (lippumiespesti)</b>! Att köra på ett flaggat hinder (B7) ger direkt avstängning och lippumiespesti. Protest kostar <b>50 €</b> (återbetalas om protesten går igenom).'
-    ] },
-  { id: 'myynti', title: 'Autojen myyntitilaisuus (850 €) & Poängtabeller', formula: 'Bilpris 850 € · Lott (arpa) 20 € · Topp 10 prisas',
-    body: [
-      '<b>Myyntivelvoite (850 €)</b>: I <b>Vetari och Kardaani</b> är alla semifinalbilar till salu för <b>850 € kontant</b>. I <b>Junior</b> gäller det A–B-final, i <b>Lady</b> A–C-final och i <b>Senior</b> A-final. (Super och Super Senior har ingen myyntivelvoite). Att sabotera eller rusa motorn/göra donuts efter målflagg ger 1 års tävlingsförbud!',
-      '<b>Lotteri (Arpa 20 €/st)</b>: Lotter säljs på tävlingskontoret fram till prisutdelningen. När en lott dras får vinnaren antingen <b>skydda sin egen bil (suojata oman auton)</b> eller <b>köpa en ledig försäljningspliktig bil för 850 €</b>.',
-      '<b>Vad får man plocka ur bilen vid försäljning?</b> Kuppipenkki, bälten & öglebultar, Nascar-verkko, batteri (kablar ska lämnas kvar), i besiktningskortet inskrivna extravikter, spacers, separat varvräknare, besiktad extra fläkt/datalogger, ratt och däck (om man monterar andra hela, passande hjul med luft i och en ratt) samt turvatankki (om en godkänd fungerande tank monteras i stället – bilen måste vara körklar!).',
-      '<b>Poängtabeller (Sääntökirja s. 17–18)</b>: I <b>Vetari & Kardaani</b> ger A-finalen <b>50–40–30–25–23–21–19–17 p</b>, B-finalen (plats 9–14) <b>15–14–13–12–11–10 p</b>, C=7, D=5, E=3, F=2, G=1 p. I <b>Super sommar & Lady</b> ger A-finalen <b>25–20–15–12–10–9 p</b>, B-finalen <b>8–7–6–5 p</b>, C=3 (och i Super D=2, E=1). I <b>Junior</b> ger A-finalen <b>25–20–15–12–10–8 p</b> och B-finalen <b>6–4–2–1 p</b>. I <b>Super vinter, Senior & Super Senior</b> ger A-finalen <b>9–6–4–3–2–1 p</b>.'
-    ] },
-  { id: 'bilar', title: 'Bilmodeller, Motorer & Motorbyten i Rokkiralli (Kardaani · Vetari · Super)', formula: 'BMW E36/E46 · Ford Sierra/Mondeo · Volvo 240/740/940 & 850/V70 · VW Passat B5 · Mazda 3/6 · Opel · Starlet & V8-Volvo',
-    body: [
-      '<b>BMW 3-serie (E36/E46), Ford Sierra/Mondeo, Volvo 240/740/940 & 850/V70 samt VW Passat B5</b> är de mest typiska bilmodellerna när man pratar om Rokkiralli. Nedan sammanfattas den teknik och de motoralternativ som förekommer i byggena och i aktuella Rokkiralliannonser:',
-      '<b>Kardaani – bakhjulsdrivna bilar (takaveto)</b>:<br>• <b>BMW E36 / E46</b>: Raka sexor på <b>2,0–2,8 liter (M50 / M52)</b> samt <b>3,0 liter (M54)</b>.<br>• <b>Ford Sierra</b>: <b>2,0 OHC / Pinto</b> eller <b>2,0 DOHC</b>, samt vanliga motorbyten.<br>• <b>Volvo 240 / 740 / 940</b>: <b>2,3-liters rödblock</b>, främst <b>B23 / B230</b>.<br>• <b>Opel Kadett C / Ascona B</b>: Äldre Opel-motorer (2,0 CIH/OHC) eller utbytt teknik, exempelvis <b>Volvo B230-motor</b>.<br>• <b>VW Passat B5 / Audi A4</b>: Bland annat <b>2,8 V6 (30V)</b> i bilar som byggts om från fyrhjulsdrift (Syncro/Quattro) till bakhjulsdrift!',
-      '<b>Vetari – framhjulsdrivna bilar (etuveto)</b>:<br>• <b>Volvo 850 / S70 / V70</b>: <b>2,4–2,5-liters femcylindriga sugmotorer</b>, bland annat <b>140 hk (10V)</b> och <b>170 hk (20V B5254S)</b>.<br>• <b>Ford Mondeo</b>: <b>2,0 fyrcylindrig</b>, <b>2,5 V6</b> och <b>ST220:s 3,0 V6</b>.<br>• <b>VW Passat B5</b>: <b>1,8 20V</b> (5 ventiler/cyl) och <b>2,8 V6</b>.<br>• <b>Mazda 3 / Mazda 6</b>: <b>2,0</b> och <b>2,3-liters fyrcylindriga MZR-motorer</b> (Mazda 3 2,0 bekräftad i Rokkiralliannonser).<br>• <b>Volvo S40 / V40</b>: Fyrcylindriga sugmotorer, exempelvis <b>1,8</b> och <b>2,0 liter</b> (bekräftad i annonser).<br>• <b>Opel Astra / Vectra</b>: <b>2,0 16V</b> och <b>2,5 V6</b>.',
-      '<b>Super – blandad teknik & motorbyten (Tekniikanvaihto)</b>:<br>I Super-luokka säger karossmodellen ganska lite om motorn eftersom motor- och drivlinebyten är vanliga. Där förekommer exempelvis <b>BMW, Ford Escort, Toyota Starlet, Opel Ascona och Volvo</b> med utbytt teknik – bland annat rapporteras både <b>V8-Volvo</b> och <b>Starlet</b> under säsongen 2026, samt en <b>Super-Ascona med Volvo-motor och BMW-växellåda</b>!'
-    ] },
-  { id: 'banor', title: 'Banorna: Tammisaari, Rantasalmi, Pihtipudas, Pieksämäki, Kouvola, Akaa, Joutsa & Hyvinkää', formula: 'Grabbskog 800 m · Rantasalmi 950 m · Pihtipudas 920 m · Kouvola 1 060 m · Akaa 1 km · Joutsa 900 m · Hyvinkää 1 450 m',
-    body: [
-      '<b>Tammisaari – Grabbskogin Rata (Tenholantie 416, 10620 Tammisaari, E-TMK/UA)</b>: Banlängd ca 800 m i moturs varvriktning. Från startlinjen på östra rakan går banan norrut runt norra kurvan och västerut längs norra bågen i svag uppförsbacke, nedför västra sidan genom den asfalterade nedre vänstra kurvan och vidare nedför den långa södra rakan till den asfalterade södra hårnålen. Därifrån bär det uppför mot spiralen: huvudspåret går runt den yttre slingan medan lisälenkkin tar den inre hårnålen, och båda kommer ut i S-kurvan som går nedför tillbaka till målet. Startformationsområdet ligger bredvid banan vid startlinjen mellan banan och depån, och utkörningen tar av i norra kurvan förbi funktionären som visar straffen.',
-      '<b>Rantasalmi – Rantasalmen Urheiluautoilijat Ry (Joroistentie 314, 58900 Rantasalmi)</b>: Banlängd strax under en kilometer (~950 m), smalaste stället <b>12 m</b> och bredaste stället <b>22 m</b>! Startområdet (<b>L</b>) är belagt med <b>asfalt</b> som övergår i grus precis före domartornet (tuomaritorni) och mållinjen (<b>M</b>). Ett heat om 2 varv innehåller <b>235 meter asfalt (kestopäällyste)</b> tack vare startområdet och den tekniska 12 m breda <b>asfalt-S-kurvan mellan post 5 och 6</b>. På övre rakan mellan den 22 m breda östra kurvan (post 2) och post 4 viker <b>Sakkolenkki</b> av i en djup U-slinga runt post 3.',
-      '<b>Pihtipudas (Haapavuorentie 145, 44800 Pihtipudas)</b>: Klassisk bana där JM Naisten SM 1994 och JM SM Liigafinaali 2002 körts. Banlängden är <b>920 m</b>, varav <b>ca 20 % är belagt med asfalt</b> (den breda startplattan <b>lähtölaatta</b> som rymmer <b>7 bilar i bredd</b> samt ett par av hårnålskurvorna). Depån (varikko) har gräsyta (nurmipintainen) och banan har lätta höjdskillnader.',
-      '<b>Pieksämäki – Paltasen autourheilukeskus (Järvisuomentie 2000, 76100 Pieksämäki)</b>: Byggd 1977, uppdaterad 1986 och förnyad 2017. Starten rymmer hela <b>8 bilar i bredd</b> och banbredden varierar mellan <b>18 m och 12 m</b> med <b>7 domar-/flaggposter (ratatuomaripisteitä)</b>. På sommaren är underlaget blandat grus/asfalt (sora/asfaltti); på vintern körs <b>exakt samma bana på snö och is (lumi/jää)</b>!',
-      '<b>Kouvola – Tykkimäen Moottorirata (Tehontie 51, 45200 Kouvola)</b>: Byggd 1979, Rokkiralli sedan år 2000. Banlängd <b>1 060 m</b>, bredd <b>12–18 m</b>, höjdskillnad <b>20 m</b> och underlag <b>47 % grus (sora) / 53 % asfalt</b>! Banan körs medurs: från startlinjen österut längs den asfalterade norra rakan, söderut längs östra grussträckan (först nedför, sedan uppför), västerut längs södra rakan runt den asfalterade sydvästra hårnålen, österut på mellanrakan och runt den tekniska inre slingan där sakkolenkkin tar en genväg norr om slingan, och sist uppför västra rakan till målet. Startformationsområdet ligger vid nordvästra hörnet med en formationsfil från depån längs västra rakan, och utkörningen går från nordöstra hörnet längs norra vägen tillbaka till depån.',
-      '<b>Daytona Circuit Akaa (Syrjäintie 21, 37800 Akaa)</b>: Banlängd <b>ca 1 km (1 000 m)</b> med <b>100 % asfalt</b> och en bredd som varierar mellan <b>8 m och 16 m</b>!',
-      '<b>Joutsa – JoSeMoRan Moottorirata (Röksäntie 169)</b>: Banlängd <b>800–1 000 m (900 m)</b>, jämn bredd <b>12 m</b> och underlag <b>60 % asfalt / 40 % grus (sora)</b>. Starten (<b>Lähtö</b> med <i>Lähdön järjestely</i> framför <b>Varikko</b>) leder ut på östra rakan förbi <b>Maali (post 6)</b> och <b>Tuomaristo</b> upp till den röda <b>Sakkolenkki</b> före <b>post 1</b>, vidare runt nordvästkurvan (<b>post 2</b>), mellersta rakan (<b>post 3</b>) och sydvästra slingan (<b>post 4 & 5</b>).',
-      '<b>Hyvinkää – Hyvinkään Vauhtipuisto (Rata D, Hikiäntie 1508, 05801 Hyvinkää)</b>: Banlängd <b>1 450 m</b> med <b>42 % asfalt / 58 % grus</b>. Banan körs moturs från startlinjen: asfaltdiagonalen upp mot norra hörnet, grusrakan västerut i svag uppförsbacke, nedför västra sidan och runt södra slingan, upp genom innerslingan där lisälenkkin går runt norr om toppen, ner längs innerdiagonalen och runt östra asfalthårnålen tillbaka till målet. Startformationsområdet ligger vid startlinjen mellan banan och depån, och utkörningen tar av i norra hörnet förbi funktionären som visar straffen.'
-    ] },
-  { id: 'kghk', title: 'Vikt per hästkraft', formula: 'kg/hk = m / P',
-    body: ['Det viktigaste talet på en rokkibil. Accelerationen bestäms av drivkraft delat med massa, så 10 kg mindre är lika mycket värt som ungefär 1 % mer effekt på en 1 000 kg-bil.',
-      'Under 5 kg/hk räknas som bra, 5–7 som godkänt och över 7 som tungt.',
-      'Kom ihåg att förardörren inte får lättas enligt reglerna, men kombibilar får kapas bakom hjulhusen (farmariauton typistys)!'] },
-  { id: 'moment', title: 'Moment, effekt och BMEP', formula: 'P = T · ω     BMEP = 4π·T / Vd',
-    body: ['Effekten är moment gånger vinkelhastighet: P [kW] = T [Nm] · N [rpm] / 9549.',
-      'BMEP (bromsat medeleffektivt tryck) gör motorer av olika storlek jämförbara. En bra sugmotor i Vetari/Kardaani ligger kring 10–12 bar, en turbomotor i Super Rock på 15–20 bar.',
-      'Större slagvolym ger mer moment vid samma BMEP – därför drar en 2,5 V6 eller 2,3 kombi starkt ur kurvorna utan turbo.'] },
-  { id: 'fyllnadsgrad', title: 'Fyllnadsgrad ηV', formula: 'ηV = ṁa / (ρ · Vd · N/2)',
-    body: ['Hur stor del av slagvolymen som faktiskt fylls med luft varje arbetscykel. Insug, kam och avgassystem formar kurvan.',
-      'En vassare kam flyttar toppen uppåt i varvtal: mer effekt på toppen, mindre moment i botten.'] },
-  { id: 'turbo', title: 'Turbo och intercooler (Super Rock)', formula: 'ρi = pi / (R · Ti)',
-    body: ['I Super Rock är turbo tillåtet (lustgas förbjudet). Turbon höjer insugstrycket pi, vilket ger tätare luft och högre FUELMEP.',
-      'Kompressionen värmer luften: T2 = T0·(1 + (π^0,286 − 1)/ηk). Intercoolern kyler tillbaka en andel ε av temperaturhöjningen.'] },
-  { id: 'lambda', title: 'Luft/bränsle-förhållandet λ', formula: 'λ = (A/F) / (A/F)s',
-    body: ['λ = 1 är stökiometrisk blandning. Lite fet blandning (λ ≈ 0,9) ger mest effekt och kyler förbränningen, men en del bränsle går oförbränt ut.',
-      'Lite mager blandning (λ ≈ 1,05–1,1) ger bäst verkningsgrad – men sällan snabbast heat.'] },
-  { id: 'tandning', title: 'Tändläge och knack', formula: 'fTiming = 1 − 0,0005 · Δ²',
-    body: ['Vid MBT (Δ = 0) ger tändläget högst moment. Varje grads avvikelse kostar kvadratiskt.',
-      'Tidig tändning, hög kompression, högt laddtryck och varm laddluft ökar knackrisken. Knackmarginalen i Trimning ska vara över noll, annars tappar motorn effekt och tar skada under heatet.'] },
-  { id: 'pumpforlust', title: 'Pumpförlust, friktion & 110 dB-gränsen', formula: 'BMEP = IMEPg − PMEP − FMEP',
-    body: ['Av det indikerade arbetet går en del åt till att pumpa gas genom motorn (PMEP = pe − pi) och en del till friktion (FMEP).',
-      'Avgasröret måste nå bakom B-stolpen och ljudnivån får vara max 110 dB vid 4 500 rpm (mätt 50 cm från utblåset i 45° vinkel på 50 cm höjd). Om avgasröret lossnar under dagen måste det fästas före nästa heat!'] },
-  { id: 'kylning', title: 'Kylning', formula: 'Qkyl = HTMEP · Vd · N/2',
-    body: ['Ungefär en sjättedel av bränsleenergin går till kylvattnet. Mer effekt betyder mer värme.',
-      'Om kylbehovet är större än kylarens kapacitet stiger temperaturen under heatet; över 115 °C tappar motorn effekt.'] },
-  { id: 'utvaxling', title: 'Utväxling', formula: 'F = T · iväxel · islut · η / r',
-    body: ['Drivkraften vid hjulen är motorns moment gånger total utväxling delat med hjulradien.',
-      'Kort slutväxel ger mer drivkraft men lägre fart per växel.'] },
-  { id: 'drivning', title: 'Vetari mot kardaani & Lukkoperä', formula: 'Fmax = μ · Fz,driv',
-    body: ['Vid acceleration flyttas vikt bakåt: en bakhjulsdrivare får mer grepp, en framhjulsdrivare mindre. Därför är bakhjulsdrift snabbast på raka.',
-      'Framhjulsdrift är i stället lite snabbare i kurvorna: framhjulen drar bilen genom kurvan när man gasar och bakvagnen följer efter. Fyrhjulsdrift (bara Super) ligger mitt emellan på båda.',
-      'Enligt Sääntökirja är lukkoperä (diffspärr/svetsad diff) endast tillåten på bakhjulsdrivna bilar i myyntiluokat, medan den i Super-luokka är tillåten även på framhjulsdrivna bilar!'] },
-  { id: 'grepp', title: 'Grepp på grus, asfalt och is', formula: 'vmax = √(μ · g · R)',
-    body: ['Högsta kurvfart bestäms av friktionstalet μ och kurvradien R. På grus är μ ≈ 0,78, på asfalt ≈ 1,02 och på is med rallydubb ≈ 0,52.',
-      'På banor med blandat underlag (som Tammisaari och Rantasalmi) gäller det att utnyttja det höga greppet på asfalten (kestopäällyste) vid inbromsning och kurvtagning!'] },
-];
 
 // Däcktyper (gratis att byta). grip = friktionsfaktor, wear = slitagefaktor
 export const TYRES = {

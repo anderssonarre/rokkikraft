@@ -1,10 +1,10 @@
-// Kompendium, inställningar och kontroller.
+// Inställningar och kontroller.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
-import { CODES, MARKS, KOMP, CLASSES, DRV_ORDER, clsReq } from '../data.js';
+import { CLASSES, DRV_ORDER, clsReq } from '../data.js';
 import { S, save, reset } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
-import { U, ddPanel, tabBar, toast, fixDrvCls, spec } from './core.js';
+import { U, ddPanel, toast, fixDrvCls, spec } from './core.js';
 import { MIX, mixOf, motorProfil, provLjud } from '../ljud.js';
 import { render } from '../ui.js';
 import { exportCode, importCode, summary } from '../flytt.js';
@@ -14,45 +14,6 @@ import { guidePanel } from './guide.js';
 import { privacyPanel } from './integritet.js';
 import { creditsPanel } from './upphov.js';
 
-// ---------- kompendium (inklusive Kaaret-ritning!) ----------
-export const kaaretSvg = () => `<svg viewBox="0 0 680 280" style="width:100%;max-width:680px;background:#141a20;border-radius:10px;border:1px solid rgba(255,255,255,.12);margin:10px 0">
-  <g stroke="#d7a84a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Sidovy (Kuskin puolen sivu) -->
-    <path d="M40 210 L40 130 L85 70 L170 70 L170 210"/>
-    <line x1="170" y1="70" x2="250" y2="210"/>
-    <!-- 2 dörrsträvor (6) - kryss i förardörren -->
-    <line x1="40" y1="150" x2="170" y2="190" stroke="#ff6a3d"/>
-    <line x1="40" y1="195" x2="170" y2="155" stroke="#ff6a3d"/>
-    <!-- Bakifrån (Takaa) -->
-    <path d="M310 210 L310 70 L430 70 L430 210"/>
-    <line x1="310" y1="185" x2="430" y2="185"/>
-    <line x1="310" y1="70" x2="430" y2="185"/>
-    <line x1="295" y1="135" x2="310" y2="135" stroke="#5ce080"/>
-    <!-- Ovanifrån / Kattoristikko (7) -->
-    <rect x="490" y="70" width="140" height="110"/>
-    <line x1="490" y1="125" x2="630" y2="125"/>
-    <line x1="490" y1="70" x2="630" y2="180" stroke="#ff6a3d" stroke-dasharray="6 4"/>
-    <line x1="630" y1="70" x2="490" y2="180" stroke="#ff6a3d" stroke-dasharray="6 4"/>
-  </g>
-  <g fill="#f4f1e8" font-size="11" font-family="sans-serif" font-weight="bold">
-    <text x="105" y="25">KAARET: (3) Etukaari · (6) 2× Oviputket (förardörr) · (2) Takatuet · (11) 200×200×3 mm plattor</text>
-    <text x="50" y="235">Kuskin puolen sivu (6: två dörrsträvor)</text>
-    <text x="320" y="235">Takaa: (1) Tvärrör · (8) Diagonal · (10) ≤70mm</text>
-    <text x="485" y="210">Tak (7): Mittputki / Super Kattoristikko</text>
-    <text x="485" y="230">(9) 4 fästen (Super: 8 st ≥50mm) · (11) Hörntrianglar</text>
-  </g>
-</svg>`;
-export function komp() { return tabBar('skola', 'komp') + kompInner(); } // Kompendium & regler är en flik under Motorskola
-function kompInner() {
-  if (U.kompOpen) {
-    const c = KOMP.find(k => k.id === U.kompOpen) || KOMP[0];
-    const codes = `<table class="stats codes">${CODES.map(c => `<tr><td><b>${c[0]}</b></td><td>${c[1]}<small>${c[2]}</small></td></tr>`).join('')}${MARKS.map(c => `<tr><td><b>${c[0]}</b></td><td>${c[1]}<small>${c[2]}</small></td></tr>`).join('')}</table>`;
-    return `<section class="panel chapter"><button class="btn small ghost" data-act="komp-open" data-arg="">‹ Alla kapitel</button><h1>${c.title}</h1><div class="formula">${c.formula}</div>
-      ${c.id === 'kaaret' ? kaaretSvg() : ''}
-      ${c.body.map(p => p === '__CODES__' ? codes : `<p>${p}</p>`).join('')}</section>`;
-  }
-  return `<section class="panel"><span class="kick">ROKKIRALLI RY SÄÄNTÖKIRJA 2026 · MOTORTEKNIK · KÖRDYNAMIK</span><h1>Kompendium</h1><div class="klist">${KOMP.map((c, i) => `<button data-act="komp-open" data-arg="${c.id}"><i>${i + 1}</i><b>${c.title}</b><span>${c.formula}</span></button>`).join('')}</div></section>`;
-}
 // ---------- inställningar ----------
 export function settings() {
   const st = S.settings;
@@ -140,7 +101,6 @@ export const ACT_KOMP = {
   },
   'bind-reset'() { delete S.settings.binds; save(); },
   aid(a) { S.aids[a] = S.aids[a] ? 0 : 1; save(); },
-  'komp-open'(a) { U.view = 'komp'; U.kompOpen = a || null; window.scrollTo(0, 0); },
   'app-install'() { const p = window.__rkInstall; if (!p) return; p.prompt(); p.userChoice?.then(r => { if (r?.outcome === 'accepted') { window.__rkInstall = null; toast('📲 Rokkikraft installeras som app.'); } render(); }).catch(() => { }); return false; },
   sex(a) { S.settings.sex = a === 'm' || a === 'f' ? a : null; fixDrvCls(); save(); },
   camera(a) { const camera = Number(a); if (Number.isInteger(camera) && CAM_NAMES[camera]) { S.settings.camera = camera; save(); } },

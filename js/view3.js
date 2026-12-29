@@ -175,6 +175,9 @@ function netMat() { const THREE = T(); if (_netMat) return _netMat;
     for (let x = 4; x <= w; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 4; y <= h; y += 28) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     g.lineWidth = 12; g.strokeRect(3, 3, w - 6, h - 6); });
   return _netMat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }); }
+// neonljus under bilen (belöning i eventen): ett mjukt färgat sken på marken
+export function neonUnder(G, rgb) { const THREE = T(), L = (G.userData.halfL || 2.2) * 2, W = (G.userData.halfW || 0.85) * 2, m = new THREE.Mesh(new THREE.PlaneGeometry(L + 2.4, W + 2.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(...rgb), map: canvasTex(128, 96, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.filter = 'none'; for (let k = 22; k > 0; k--) { g.fillStyle = `rgba(255,255,255,${0.075})`; const e = k * 1.5; g.beginPath(); g.ellipse(w / 2, h / 2, w * 0.24 + e, h * 0.16 + e, 0, 0, 7); g.fill(); } }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.07; m.renderOrder = 3; m.userData.noShadow = true; G.add(m); return m; }
 function canvasTex(w, h, draw, repeat) { const THREE = T(), c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; } return t; }
 // gråskalebrus som multipliceras med hörnfärgen: ger grus-, asfalt- och gräsyta
@@ -1858,7 +1861,7 @@ export class Showroom {
     G.traverse(m => { if (m.isMesh && !m.userData.noShadow) m.castShadow = true; });
     for (const w of G.userData.wheels) w.wh.rotation.z = 0;
     dent();
-    this.car = G; this.turn.add(G); const st = G.userData.style || { L: 4.3, W: 1.68 }; this.shadow.scale.set(st.L * 1.25, st.W * 1.5, 1);
+    if (o.neon) neonUnder(G, o.neon); this.car = G; this.turn.add(G); const st = G.userData.style || { L: 4.3, W: 1.68 }; this.shadow.scale.set(st.L * 1.25, st.W * 1.5, 1);
   }
   dropCar() { const c = this.car; if (!c) return; this.car = null; c.userData.disposed = true; this.turn.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); }); freeTextures(c); }
   // Garagets 3D-scen tar lika mycket grafikminne som ett helt lopp: den släpps när ett lopp startar och byggs upp igen i menyn

@@ -6,7 +6,7 @@
 import { TRACKS, SURF, CLASSES, CAREER } from '../data.js';
 import { S, save, nyckel } from '../state.js';
 import { SeasonBoard, SessionBoard, trophyPlaces } from '../net.js';
-import { U, esc, eur, toast, currentInsp, topLevel, WEATHER, tabBar, carNick, clsBlock } from './core.js';
+import { U, esc, eur, toast, currentInsp, topLevel, WEATHER, tabBar, carNick, clsBlock, ddPanel } from './core.js';
 import { carById } from '../engine.js';
 import { evStart, champCfg, EV_HOOKS } from './tavling.js';
 import { kid } from '../identity.js';
@@ -129,19 +129,20 @@ export function sasongView() {
       <span class="ev-res ${r ? 'done' : ''}">${state}</span>${btn}${data}${!btn && !data ? `<span class="lock">${closed ? '–' : open ? '' : '🔒'}</span>` : ''}</div>`;
   };
   const days = [0, 1, 2, 3, 4, 5, 6].map(d => { const L = cal.filter(r => r.day === d), t = TRACKS.find(x => x.id === L[0].track), past = d < now.day;
-    return `<div class="sas-day ${d === now.day ? 'now' : ''} ${past ? 'past' : ''}"><h3>${DAYS[d]} ${dayDate(s.id, d)} · ${esc(short(L[0].track))}${L[0].winter ? ' ❄' : ''} <small class="dim">${esc(t.name)} · ${SURF[t.surface].name.split(' ')[0]}</small></h3><div class="evs">${L.map(row).join('')}</div></div>`; });
+    return `<div class="sas-day ${d === now.day ? 'now' : ''} ${past ? 'past' : ''}"><h3>${DAYS[d]} ${dayDate(s.id, d)} · ${esc(short(L[0].track))}${L[0].winter ? ' ❄' : ''} <small class="dim">${SURF[t.surface].name.split(' ')[0]}</small></h3><div class="evs">${L.map(row).join('')}</div></div>`; });
   const order = [now.day, ...[0, 1, 2, 3, 4, 5, 6].filter(d => d !== now.day)]; // dagens tävlingar först
-  let h = tabs('sasong') + `<section class="panel"><span class="kick">SÄSONGEN ${now.year} · VECKA ${now.week} · ${now.winter ? '❄ VINTERSÄSONG' : '☀ SOMMARSÄSONG'}</span><h1>Säsongen ${now.year}</h1>
-    <p>En vecka i verkligheten är ett år i spelet. Varje dag är en tävlingshelg: lördagstävlingen körs 12:00–17:59 och söndagstävlingen 18:00–23:59. Måndag–fredag körs på sommarbanor och lördag–söndag på is.</p>
+  const L = B.board?.standings?.(cls) || [], pos = L.findIndex(e => e.id === kid()) + 1, P3 = cls === 'super' ? PRIZES.super : PRIZES.other, my = s.pts[cls] || 0, pod = [1, 0, 2].map(i => `<div class="pd p${i + 1}"><i>${['🥇', '🥈', '🥉'][i]}</i><b>${L[i]?.pts > 0 ? esc(L[i].name) : 'Ledig plats'}</b><small>${L[i]?.pts > 0 ? `${L[i].pts} p` : ''}</small><u>${eur(P3[i])}</u></div>`).join('');
+  let h = tabs('sasong') + `<section class="shero"><div class="sh-t"><span class="kick">📆 SÄSONGEN ${now.year}</span><em>${now.winter ? '❄ Vinter' : '☀ Sommar'} · slutar om ${fmtLeft(now.left)}</em></div><h1>Slå de andra spelarna</h1><p>Alla kör samma tävlingar den här veckan. Flest poäng i klassen vinner prispengarna, och topp 10 får en pokal.</p>
+    <div class="podium">${pod}</div>
+    <div class="sstat"><div><small>Din klass</small><b>${esc(clsN)}</b></div><div><small>Dina poäng</small><b>${my}</b></div><div><small>Placering</small><b>${pos ? `${pos} av ${L.length}` : '–'}</b></div><div><small>Körda</small><b>${doneIn(s, cls)} / ${nR}</b></div></div></section>
+    <section class="panel"><h2>Dagens tävlingar</h2>${days[now.day]}
+    ${!ok ? `<p class="warnbox">${insp.drvBlock ? esc(insp.drvBlock) : 'Bilen måste vara redo för att få starta.'}</p>${insp.drvBlock ? '' : '<div class="row"><button class="btn small" data-act="go" data-arg="garage">Gör bilen klar i garaget</button></div>'}` : ''}${S.lippumies ? '<p class="warnbox">Du har lippumiespesti och får inte starta förrän den är avtjänad.</p>' : ''}</section>
+    ${ddPanel('s-week', 'Hela veckan', () => order.filter(d => d !== now.day).map(d => days[d]).join(''), { ico: '🗓️', sub: 'Banor, väder och resultat' })}
+    ${ddPanel('s-how', 'Så fungerar säsongen', () => `<p>En vecka i verkligheten är ett år i spelet. Varje dag är en tävlingshelg: lördagstävlingen körs 12:00–17:59 och söndagstävlingen 18:00–23:59. Måndag–fredag körs på sommarbanor och lördag–söndag på is.</p>
     <p>Klasserna lottas för varje dag: Super Rock körs både lördag och söndag, de andra klasserna antingen lördag eller söndag. Varje tävling är en hel tävlingsdag med kval, heat och finaler och kan köras en gång i varje klass. När tävlingen stängt jämförs alla förares resultat – en pokal för varje placering, och vid samma placering vinner snabbaste totaltid.</p>
     <p class="dim">Datorförarna kör alltid på 100 % i säsongen. Säsongen slutar söndag 23:59 – om ${fmtLeft(now.left)}.</p>
-    <div class="pills"><div><span>Dina poäng</span><b>${Object.values(s.pts).reduce((a, b) => a + b, 0)} p</b><small>${total}</small></div>
-      <div><span>Körda i ${esc(clsN)}</span><b>${doneIn(s, cls)} / ${nR}</b><small>${cls === 'super' ? 'Super kör lördag och söndag varje dag' : 'en tävling per dag i klassen'}</small></div>
-      <div><span>Prispengar Super Rock</span><b>${eur(PRIZES.super[0])}</b><small>Tvåa ${eur(PRIZES.super[1])} · trea ${eur(PRIZES.super[2])}</small></div>
-      <div><span>Övriga klasser</span><b>${eur(PRIZES.other[0])}</b><small>Tvåa ${eur(PRIZES.other[1])} · trea ${eur(PRIZES.other[2])} · pokal för topp 10 i varje tävling och i säsongen</small></div></div>${last}</section>
-    <section class="panel"><div class="lv-head"><h2>Veckans tävlingar</h2><span>Du kör nu i <b>${esc(clsN)}</b></span></div>
-    ${order.map(d => days[d]).join('')}
-    ${!ok ? `<p class="warnbox">${insp.drvBlock ? esc(insp.drvBlock) : 'Bilen måste vara godkänd i besiktningen (katsastus) för att få starta.'}</p>` : ''}${S.lippumies ? '<p class="warnbox">Du har lippumiespesti och får inte starta förrän den är avtjänad.</p>' : ''}</section>`;
+    <div class="pills"><div><span>Prispengar Super Rock</span><b>${eur(PRIZES.super[0])}</b><small>Tvåa ${eur(PRIZES.super[1])} · trea ${eur(PRIZES.super[2])}</small></div>
+      <div><span>Övriga klasser</span><b>${eur(PRIZES.other[0])}</b><small>Tvåa ${eur(PRIZES.other[1])} · trea ${eur(PRIZES.other[2])}</small></div><div><span>Alla dina poäng</span><b>${Object.values(s.pts).reduce((a, b) => a + b, 0)} p</b><small>${total}</small></div></div>`, { ico: '❓', sub: 'Tider, klasser och priser' })}${last}`;
   return h;
 }
 
@@ -178,7 +179,6 @@ export function pokalerView() {
       : '<p class="dim">Inga tävlingspokaler än – sluta topp 10 i en lördags- eller söndagstävling i säsongen.</p>'}</section>`;
 }
 // huvudmenyns kort
-export function seasonCard() { const now = seasonNow(), s = mySeason(); return { tag: `${now.winter ? '❄' : '☀'} ${Object.values(s.pts).reduce((a, b) => a + b, 0)} p · ${doneIn(s, currentInsp().cls)}/${clsRounds(s.id, currentInsp().cls)}`, sub: `Säsongen ${now.year}: ${now.winter ? 'vintersäsong på is' : 'sommarsäsong'} · slutar om ${fmtLeft(now.left)}` }; }
 
 export const ACT_SASONG = {
   'sas-start'(a) {

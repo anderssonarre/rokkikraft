@@ -10,7 +10,7 @@ import { checkEntry } from '../anticheat.js';
 import { ensureTerrain } from '../terrain.js';
 import { carById } from '../engine.js';
 import { getTrack } from '../track.js';
-import { U, esc, stats, toast } from './core.js';
+import { U, esc, stats, tabBar, toast } from './core.js';
 import { render } from '../ui.js';
 
 // ---------- byt namn ----------
@@ -51,7 +51,7 @@ export function topView() {
   const tk = TOP.sort.startsWith('trk:') ? TOP.sort.slice(4) : null, B = tk ? lapBoard(tk) : TOP.board, me = kid(), list = tk ? (B ? B.sorted() : []) : [...(B ? B.list.values() : [])];
   const rows = tk ? list : list.sort((a, b) => b[TOP.sort] - a[TOP.sort]);
   const hrs = v => v >= 3600 ? fmt(v / 3600, 1) + ' h' : fmt(v / 60) + ' min';
-  return `<section class="panel"><span class="kick">ALLA SPELARE</span><h1>Global topplista</h1>
+  return tabBar('online', 'top') + `<section class="panel"><span class="kick">ALLA SPELARE</span><h1>Global topplista</h1>
     <p class="dim">${B && B.connected ? `Ansluten · ${list.length} spelare` : 'Ansluter till topplistan…'} ${tk ? '🛡 Varje varvtid är kontrollerad mot körlinjen. Dina nya rekord skickas automatiskt.' : 'Din statistik skickas automatiskt efter varje lopp.'}</p>
     <div class="chips">${[['sec', 'Speltid'], ['races', 'Antal lopp'], ['wins', 'Segrar']].map(([k, n]) => `<button class="chip s ${TOP.sort === k ? 'on' : ''}" data-act="top-sort" data-arg="${k}">${n}</button>`).join('')}
       ${TRACKS.map(t => `<button class="chip s ${TOP.sort === 'trk:' + t.id ? 'on' : ''}" data-act="top-sort" data-arg="trk:${t.id}">⏱ ${t.name.split(' – ')[0].split(' (')[0]}${t.surface === 'is' ? ' ❄' : ''}</button>`).join('')}</div>

@@ -68,7 +68,8 @@ export function dayPlan(o, day = finDay()) { const e = o.ev, n = Math.round((day
 
 // poäng: föremål, guldföremål och placering. Dagens första lopp räknas dubbelt.
 export const PT = { item: 5, gold: 50, place: [60, 45, 35, 25, 15, 10, 5, 5], goal: 100 };
-export const TIERS = [[150, 'money', 300], [450, 'money', 700], [900, 'paint', 0], [1500, 'title', 1500]];
+// belöningarna finns bara i eventen: färgad däckrök, neonljus under bilen, lack och titel (pengar tjänar man i karriären och säsongen)
+export const TIERS = [[150, 'rok'], [450, 'neon'], [900, 'paint'], [1500, 'title']];
 export const racePts = r => (r.items || 0) * PT.item + (r.gold ? PT.gold : 0) + (r.solo || !r.finished ? 0 : PT.place[(r.pos || 8) - 1] || 0);
 
 // framsteg för ett tillfälle: ny post i P (S.evt[key]) uppdateras med ett lopp. Returnerar vad loppet gav.

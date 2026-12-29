@@ -2,7 +2,7 @@
 // "👁 Titta" öppnar loppet i realtid i åskådarläget – bilarna följer sändarens lägen, kameran kan bytas och G flyger fritt.
 import { TRACKS, CLASSES } from '../data.js';
 import { S, save } from '../state.js';
-import { U, esc, tabBar, toast, WEATHER, TOD } from './core.js';
+import { U, esc, toast, WEATHER, TOD } from './core.js';
 import { fmtTime } from '../race.js';
 import { startRace } from './tavling.js';
 import { render } from '../ui.js';
@@ -16,7 +16,7 @@ function dir() { if (!NU.dir && typeof WebSocket !== 'undefined') try { NU.dir =
 
 export function nuView() {
   const D = dir(), me = S.pid, L = D ? D.sorted().filter(e => e.id !== me) : [], J = NU.join, last = U.nuRes;
-  let h = tabBar('play', 'nu') + `<section class="panel"><span class="kick">📡 RACE JUST NU</span><h1>Race just nu</h1>
+  let h = `<section class="panel"><span class="kick">📡 RACE JUST NU</span><h1>Race just nu</h1>
     <p>Alla som kör Rokkikraft just nu syns här: tävlingsdagar, säsong, snabbstart och online. Tryck på Titta så ser du loppet i realtid, eller Flyg fritt för att sväva runt banan i luften. ◀ ▶ byter bil, C byter kamera, G växlar mellan att följa en bil och flyga fritt, och Esc lämnar när som helst.</p>
     <p class="dim">${S.settings.liveCast === false ? 'Dina egna lopp sänds inte – det ändras under Inställningar → Race just nu.' : 'Dina egna lopp syns också här för andra medan du kör. Det kan stängas av under Inställningar → Race just nu.'}</p></section>`;
   if (J) h += `<section class="panel nu-join"><div class="row"><span class="nu-dot"></span><b>Ansluter till ${esc(J.name)}…</b><button class="btn small ghost" data-act="nu-cancel">Avbryt</button></div></section>`;

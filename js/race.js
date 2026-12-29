@@ -7,7 +7,7 @@ import { rutsFor, RUT_MAX, RUT_PASS } from './ruts.js';
 import { xpInit, xpSusp, xpTorque, xpThermal, xpGrip, bumpAt, puddleAt, ROUGH } from './xphys.js';
 import { getTrack } from './track.js';
 import { M4, cockpitMesh, steerWheelMesh, pendantMesh } from './gl.js';
-import { View3 } from './view3.js';
+import { neonUnder, View3 } from './view3.js';
 import { ensureTerrain } from './terrain.js';
 import { Controls } from './input.js';
 import { torqueTable, engineAt, fmt } from './engine.js';
@@ -895,6 +895,7 @@ export class Race {
     const needMirrors = !this.sideContact;
     for (const c of this.cars) {
       if (this.R) c.obj = this.view.addCar(c.spec.body, c.paint, { model: c.spec.id, liv: c.liv, full: c.isPlayer && !(cfg.settings?.softBody && !cfg.replay), bars: c.spec.dmg < 1, mirrors: needMirrors, bw: c.bw, num: c.isPlayer ? (cfg.player.num || '') : c.num || 1 + ((c.slot * 37 + 11) % 98) });
+      if (c.isPlayer && c.obj && cfg.player?.fx?.neon) neonUnder(c.obj, cfg.player.fx.neon);
       c.y = trk.heightAt(c.x, c.z); c.wspin = 0;
       if (cfg.settings?.softBody && !cfg.replay) c.sb = new SoftBody(c.obj?.userData.halfL || 2.2, c.obj?.userData.halfW || 0.86); // BeamNG-läge: nod-balk-kaross
       if (c.ai) {
@@ -1975,8 +1976,8 @@ export class Race {
         c.pe = (c.pe || 0) + rate * dt * (this.q ? 1 : 0.5) * (this.view?.level >= 2 ? 1.5 : 1);
         while (c.pe > 1 && pl.length < cap) {
           c.pe -= 1; const side = (c.pS = -(c.pS || 1)), fr = c.spec.drv === 'fwd' && slide > 3 && Math.random() < 0.4, off = fr ? 1.2 : -1.5; // turvis vänster och höger däck
-          const bx = c.x + ch * off - sh * 0.75 * side + (Math.random() - 0.5) * 0.35, bz = c.z + sh * off + ch * 0.75 * side + (Math.random() - 0.5) * 0.35, up = spray ? 1.6 + 2.2 * kf : 0.5 + 0.9 * kf;
-          pl.push({ x: bx, y: (c.y || 0) + 0.16, z: bz, vx: wvx * 0.32 + (Math.random() - 0.5) * 1.6, vy: up + Math.random() * up, vz: wvz * 0.32 + (Math.random() - 0.5) * 1.6, life: 0, max: spray ? 0.45 + Math.random() * 0.4 : 0.9 + Math.random() * (0.9 + 0.9 * kf), s: 0.26 + Math.random() * 0.26 + 0.14 * kf, d: col });
+          const bx = c.x + ch * off - sh * 0.75 * side + (Math.random() - 0.5) * 0.35, bz = c.z + sh * off + ch * 0.75 * side + (Math.random() - 0.5) * 0.35, up = spray ? 1.6 + 2.2 * kf : 0.5 + 0.9 * kf, fxr = c.isPlayer && !spray && this.cfg.player?.fx?.rok; // färgad däckrök från eventen
+          pl.push({ x: bx, y: (c.y || 0) + 0.16, z: bz, vx: wvx * 0.32 + (Math.random() - 0.5) * 1.6, vy: up + Math.random() * up, vz: wvz * 0.32 + (Math.random() - 0.5) * 1.6, life: 0, max: spray ? 0.45 + Math.random() * 0.4 : 0.9 + Math.random() * (0.9 + 0.9 * kf), s: 0.26 + Math.random() * 0.26 + 0.14 * kf, d: fxr ? fxr.map((v, i) => v * 0.8 + col[i] * 0.2) : col });
         }
         // Dammoln vid landning efter krön/hopp
         if ((c.landImpact || 0) > 0.16 && st !== 'asfalt' && near) {

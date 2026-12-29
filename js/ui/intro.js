@@ -9,7 +9,7 @@ import { achieve, hasAch } from './prestationer.js';
 // Visas på startsidan tills introduktionen är genomkörd en gång (prestationen Körkort); därefter finns den under Inställningar.
 export const introDoneOnce = () => hasAch('intro');
 
-export const introBanner = () => introDoneOnce() ? '' : `<section class="panel introban"><div><span class="kick">NY HÄR?</span><h2>Kör introduktionen – 2 minuter</h2>
+export const introBanner = () => introDoneOnce() || (!S.introSkip && !S.stats?.races) ? '' : `<section class="panel introban"><div><span class="kick">NY HÄR?</span><h2>Kör introduktionen – 2 minuter</h2>
   <p class="dim">Ett guidat övningsvarv som visar gas, broms, styrning, handbroms, kamerorna och jokern. Ger prestationen <b>Körkort</b>.</p></div>
   <div class="row"><button class="btn" data-act="intro-run">🪪 Starta introduktionen</button></div></section>`;
 

@@ -6,7 +6,7 @@ import { S, save, activeCar, nyckel } from '../state.js';
 import { getTrack } from '../track.js';
 import { Room, Presence, makeCode, cleanCode, clean } from '../net.js';
 import { newChamp, simHeat, setResult, advance, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, A_TABLE, NORMAL_PRIZE } from '../champ.js';
-import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, toast } from './core.js';
+import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, tabBar, toast } from './core.js';
 import { SETUP_UI, liveryOf } from './garage.js';
 import { aiSpec, carModeRow, makeOpps, record, replayBtn, resTable, startRace, withBonus } from './tavling.js';
 import { pid } from './top.js';
@@ -191,7 +191,7 @@ export function aiCarIds(humans) {
 }
 export function online() {
   const room = ON.room;
-  if (!room) return `<section class="panel"><span class="kick">ONLINE</span><h1>Online</h1>
+  if (!room) return tabBar('online', 'online') + `<section class="panel"><span class="kick">ONLINE</span><h1>Online</h1>
       <p class="dim">Skapa ett rum och skicka rumskoden (eller länken) till kompisarna, eller skriv in en kod för att gå med. Alla kör med sin egen aktiva bil från garaget.</p>
       <div class="row"><span class="lbl">Ditt namn</span><input class="on-in" id="onName" maxlength="20" value="${esc(netName())}"></div>
       <div class="row"><button class="btn" data-act="on-create">➕ Skapa rum</button></div>

@@ -1,5 +1,6 @@
 // Tävlingsdag: AI-fält, mästerskap, snabbtävling, XP och starten av ett race.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
+import { fxOf } from './handelse.js';
 import { PAINTS, TRACKS, SURF, CAREER, FINALS, DRIVERS, XP_LEVELS, XP_UNLOCKS, FAULTS, iceTrack, baseTrack } from '../data.js';
 import { buildSpec, curve, carById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar, checkInspection } from '../engine.js';
 import { S, save, activeCar, bodyOf, setBody, scaleBody, nyckel } from '../state.js';
@@ -327,7 +328,7 @@ function engineWear(cs) {
   if (!cs || S.active == null) return; const sp = buildSpec(S.active, cs, cs.tune); if (!sp.engRisk || Math.random() >= sp.engRisk) return;
   if (cs.faults?.motor && !cs.faults.motor.fixed) return;
   cs.faults = cs.faults || {}; cs.faults.motor = { found: true, fixed: false, sign: 1 };
-  U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i Garage → Bilens skick.`; save();
+  U.toast = `🔧 Efter loppet går motorn tyngre (${sp.engName}). Laga den i Garage → Laga.`; save();
 }
 export function countRace(trackId, res) { giveXp(res); achRace(res); { const cs = activeCar(); if (cs?.faults && Object.values(cs.faults).some(f => !f.found)) revealFaults(cs, 'Efter loppet märkte du'); engineWear(cs); } if (res && isFinite(res.bestLap) && res.bestLap > 5 && !res.flag) record(trackId, res.bestLap); /* bästa varv från alla lopp */ if (res?.anti?.lap && !res.flag) saveLap(trackId, res.anti.lap); /* varvet med körlinje går till topplistan */ const st = stats(), d = Math.max(0, res.dur || 0); st.sec += d; st.races++; if (res.pos === 1 && res.finished && !(res.order?.length < 2)) st.wins++; /* ensam på banan (tidskörning) är ingen seger */ const t = st.tracks[trackId] || (st.tracks[trackId] = { n: 0, sec: 0 }); t.n++; t.sec += d; save(); pushBoard(); }
 export function record(track, lap) { if (!S.records[track] || lap < S.records[track]) { S.records[track] = lap; save(); } }
@@ -335,7 +336,7 @@ export function record(track, lap) { if (!S.records[track] || lap < S.records[tr
 function addXpFaults(cs, F) {
   if (!F) return; const add = []; cs.faults ||= {};
   for (const k of ['koppling', 'turbo', 'fjadring']) if (F[k] && !(cs.faults[k] && !cs.faults[k].fixed)) { cs.faults[k] = { found: true, fixed: false, sign: 1, ...(k === 'fjadring' ? { corner: F[k] } : {}) }; add.push(FAULTS[k].name.toLowerCase()); }
-  if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Bilens skick.`;
+  if (add.length) U.toast = `🔧 Efter loppet: ${add.join(', ')}. Laga i Garage → Laga.`;
 }
 // Anticheat: loppet håller inte för kontrollen → ingen tid, inget pris, sist i resultatlistan
 function voidRace(res) {
@@ -363,7 +364,7 @@ export function startRace(o) {
     onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate && res?.anti && !res.anti.ok) voidRace(res); else if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
     onCheat: () => { o.onCheat?.(); U.view = 'menu'; window.scrollTo(0, 0); render(); lockCheat(); }, // kilade lisälenkkin: huvudmenyn + inloggningen
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
-    player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), aids: { ...S.aids } },
+    player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), fx: fxOf(cs), aids: { ...S.aids } },
   });
     if (!L) return; const r = U.race; if (!live) r.hold = true; L.onClose = () => { r.hold = false; r.last = performance.now(); };
     requestAnimationFrame(() => requestAnimationFrame(() => L.done())); }; // klar när de första bilderna är ritade (shaders kompilerade)

@@ -16,7 +16,7 @@ export const loadEvent = () => (themeOn() ? activeEvent()?.ev : null) || null;
 
 export function applyTheme() {
   const ev = shown(), b = document.body, st = document.documentElement.style; if ((b.dataset.ev || '') !== (ev?.id || '')) { if (ev) b.dataset.ev = ev.id; else delete b.dataset.ev; FX.set(ev?.fx || null, ev?.c); }
-  for (const [k, v] of [['--hi', ev?.c.hi], ['--ev-a', ev?.c.a], ['--ev-b', ev?.c.b]]) if (v) st.setProperty(k, v); else st.removeProperty(k);
+  for (const [k, v] of [['--hi', ev?.c.hi], ['--ev-hi', ev?.c.hi], ['--ev-a', ev?.c.a], ['--ev-b', ev?.c.b]]) if (v) st.setProperty(k, v); else st.removeProperty(k);
   FX.wake();
 }
 

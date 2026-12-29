@@ -303,5 +303,11 @@ console.log('Utkörning, drivlina, straff och sladd');
   for (const [k, v] of Object.entries(own)) v.size > 1 ? bad(`knappåtgärden ${k} finns i flera moduler: ${[...v]}`) : good();
   for (const k of used) own[k] ? good() : bad('knappen ' + k + ' saknar åtgärd');
   console.log('  ✓ menyknappar (' + used.size + ' knappar, ' + Object.keys(own).length + ' åtgärder)'); }
+// Navigeringen: varje "go"-knapp leder till en vy som finns, och Tillbaka från varje vy slutar på startsidan
+{ const fs = await import('fs'), rd = f => fs.readFileSync(new URL('../js/' + f, import.meta.url), 'utf8'), ui = rd('ui.js'), m = ui.match(/let V = \{([^}]*)\}\[U\.view\]/)[1], views = new Set([...m.split(',').map(x => x.split(':')[0].trim()), 'marknad', 'mplace', 'name']);
+  for (const f of fs.readdirSync(new URL('../js/ui/', import.meta.url))) for (const g of rd('ui/' + f).matchAll(/data-act="go" data-arg="([a-z]+)"|\['go', '([a-z]+)'|tile\('([a-z]+)'/g)) { const v = g[1] || g[2] || g[3]; views.has(v) ? good() : bad(`${f}: knappen leder till vyn ${v} som inte finns`); }
+  const up = Object.fromEntries([...rd('ui/hub.js').match(/const UPP = \{([^}]*)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map(x => [x[1], x[2]]));
+  for (const v0 of Object.keys(up)) { let v = v0, n = 0; if (!views.has(v0)) bad('Tillbaka: okänd vy ' + v0); while (up[v] && n < 9) { v = up[v]; n++; if (!views.has(v)) bad('Tillbaka: okänd vy ' + v); } n < 9 ? good() : bad('Tillbaka går runt i cirkel från ' + v0); }
+  console.log('  ✓ navigering'); }
 console.log(`\n${ok} kontroller OK, ${fail} fel`);
 process.exit(fail ? 1 : 0);
