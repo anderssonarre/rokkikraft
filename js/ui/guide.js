@@ -88,7 +88,7 @@ const SV = {
         <li><b>Varningar A1–A8</b> gäller kontakt: knuff i bakhörnet, påkörning, sidokontakt där det är förbjudet, att kila sig in eller pressa, knuffa bakifrån, filbyte i starten och att köra ut från lisälenkki framför någon. <b>B1–B9</b> gäller gul flagg, STOP-skylten, körning efter målflaggan, flaggade hinder, vårdslös körning och säkerhet.</li>
         <li><b>Gul flagg:</b> när en bil står stilla på banan – sänk farten med minst 20 km/h innan du når den och kör inte om inom 30 m.</li>
         <li><b>Tre varningar</b> ger Hylky (dagens poäng nollas) och <b>lippumiespesti</b>: du måste göra en dag som flaggvakt (knappen Nästa steg på startsidan) innan du får tävla igen. Varningarna försvinner när du kör en hel tävling rent.</li>
-        <li><b>Fusk:</b> genar du lisälenkkin över udden mellan in- och utfartsbenet på Tammisaari bryts heatet (K) och du skickas ut till inloggningen – åtkomstkoden måste skrivas igen.</li>
+        <li><b>Fusk:</b> genar du lisälenkkin över udden mellan in- och utfartsbenet på Tammisaari bryts heatet (K) och du skickas till menyn med en varning.</li>
         <li><b>Rokkivakten</b> är spelets anticheat. Den för bok över alla pengar och betalar bara för lopp som verkligen har körts. Tre stoppade fuskförsök på ett dygn stänger online, topplistor och Marketplace i ett dygn. Boken ser du under Inställningar.</li>
       </ul>`],
     ['karriar', '🏆', 'Tävlingsdagen och karriären', 'Kval, heat, finaler, service och försäljning', `
@@ -229,7 +229,7 @@ const FI = {
         <li><b>Varoitukset A1–A8</b> koskevat kosketuksia: takakulmatyöntö, päälleajo, kylkikosketus siellä missä se on kielletty, eteenkiilaus tai painaminen, töniminen takaa, kaistanvaihto lähdössä ja lisälenkiltä eteen ajaminen. <b>B1–B9</b> koskevat keltaista lippua, STOP-merkkiä, ajamista ruutulipun jälkeen, liputettuja esteitä, holtitonta ajoa ja turvallisuutta.</li>
         <li><b>Keltainen lippu:</b> kun auto seisoo radalla – hidasta vähintään 20 km/h ennen kuin saavutat sen, äläkä ohita 30 metrin matkalla.</li>
         <li><b>Kolme varoitusta</b> tuo hylkäyksen (päivän pisteet nollataan) ja <b>lippumiespestin</b>: sinun on toimittava lippumiehenä yhden päivän (etusivun painike Seuraava askel) ennen kuin saat kilpailla uudelleen. Varoitukset poistuvat, kun ajat kokonaisen kilpailun puhtaasti.</li>
-        <li><b>Huijaus:</b> jos oikaiset lisälenkin niemen yli tulo- ja lähtöhaaran välistä Tammisaaressa, erä keskeytetään (K) ja sinut heitetään kirjautumiseen – pääsykoodi on kirjoitettava uudelleen.</li>
+        <li><b>Huijaus:</b> jos oikaiset lisälenkin niemen yli tulo- ja lähtöhaaran välistä Tammisaaressa, erä keskeytetään (K) ja palaat valikkoon varoituksen kera.</li>
         <li><b>Rokkivahti</b> on pelin huijauksenesto. Se pitää kirjaa kaikista rahoista ja maksaa vain kilpailuista, jotka on oikeasti ajettu. Kolme estettyä huijausyritystä vuorokaudessa sulkee verkkopelin, tulostaulut ja Marketplacen vuorokaudeksi. Kirjanpidon näet Asetuksissa.</li>
       </ul>`],
     ['karriar', '🏆', 'Kilpailupäivä ja ura', 'Karsinnat, erät, finaalit, huolto ja myynti', `
@@ -370,7 +370,7 @@ const EN = {
         <li><b>Warnings A1–A8</b> are about contact: pushing the rear corner, ramming, side contact where it's forbidden, wedging in or squeezing, pushing from behind, changing lanes at the start and leaving the joker lap in front of someone. <b>B1–B9</b> cover the yellow flag, the STOP sign, driving after the chequered flag, flagged obstacles, reckless driving and safety.</li>
         <li><b>Yellow flag:</b> when a car stands still on the track – slow down by at least 20 km/h before you reach it and don't overtake within 30 m.</li>
         <li><b>Three warnings</b> mean disqualification (the day's points are wiped) and <b>flag marshal duty</b>: you must serve one day as a flag marshal (button under Play) before you may race again. The warnings disappear when you drive a whole competition clean.</li>
-        <li><b>Cheating:</b> if you cut the joker lap across the island between its entry and exit legs at Tammisaari, the heat is stopped (K) and you are sent back to the login – the access code must be entered again.</li>
+        <li><b>Cheating:</b> if you cut the joker lap across the island between its entry and exit legs at Tammisaari, the heat is stopped (K) and you are sent back to the menu with a warning.</li>
         <li><b>Rokki Guard</b> is the game's anti-cheat. It keeps a ledger of all money and only pays for races that were really driven. Three blocked cheating attempts within 24 hours close online play, leaderboards and the Marketplace for 24 hours. You can see the ledger in Settings.</li>
       </ul>`],
     ['karriar', '🏆', 'Race day and career', 'Qualifying, heats, finals, service and sale', `

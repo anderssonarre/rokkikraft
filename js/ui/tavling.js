@@ -363,7 +363,7 @@ export function startRace(o) {
   U.race = new Race(app(), {
     ...o, cast, recs: () => trackTop3(o.trackId), dmg0: o.dmg0 ?? (b0 ? Math.min(90, b0.dmg) : 0), dents0: own ? (o.dents0 ?? b0?.dents ?? null) : null,
     onDone: res => { if (o.replay) return done(res); if (own && res && activeCar() === cs) { setBody(cs, res.dmg, res.dents); addXpFaults(cs, res.xpFaults); save(); } if (res?.replay && !o.spectate) U.lastReplay = { o: { ...o, net: null, netLead: false, heatId: null }, rec: res.replay }; if (!o.spectate && res?.anti && !res.anti.ok) voidRace(res); else if (!o.spectate) countRace(o.trackId, res); done(res); }, record: S.records[o.trackId], settings: S.settings,
-    onCheat: () => { o.onCheat?.(); U.view = 'menu'; window.scrollTo(0, 0); render(); lockCheat(); }, // kilade lisälenkkin: huvudmenyn + inloggningen
+    onCheat: () => { o.onCheat?.(); U.view = 'menu'; window.scrollTo(0, 0); render(); lockCheat(); }, // kilade lisälenkkin: huvudmenyn + varningen
     onCameraChange: camera => { S.settings.camera = camera; save(); }, onPhoto: () => { if (achieve('photo')) render(); },
     player: o.spectate ? o.player : { nid: 'me', name: o.net ? `${netName()} #${numStr}` : `${S.name || 'Du'} (#${numStr})`, num: numStr, spec: s, paint: paintOf(cs.paint).rgb, bw: cs.bw || 'wb', liv: liveryOf(cs), fx: fxOf(cs), aids: { ...S.aids } },
   });

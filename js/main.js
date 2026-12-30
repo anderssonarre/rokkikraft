@@ -8,7 +8,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window
 window.addEventListener('appinstalled', () => { window.__rkInstall = null; window.__rkInstalled = true; document.dispatchEvent(new Event('rk-install')); });
 await initI18n(); // språk (sv/fi/en) – laddar ordlistan innan första vyn ritas
 await initIdentity(); // nyckeln som signerar dina resultat (js/identity.js)
-await initGate(); // åtkomstkod (och avstängning via status.json)
+await initGate(); // nödstoppet (status.json)
 // laddningsskärmen står kvar tills menyn och allt den visar (bilen i 3D, bilder, typsnitt) har laddats till 100 %
 const { showLoading } = await import('./loading.js');
 const BOOT = showLoading({ title: 'Rokkikraft', state: '🛡 Rokkivakten kontrollerar spelet…', min: 500, auto: true });

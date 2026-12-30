@@ -1,4 +1,4 @@
-// Rokkiralli Garage inne i Rokkikraft: samma åtkomstkod (och avstängning via status.json) som spelet.
+// Rokkiralli Garage inne i Rokkikraft: samma nödstopp (status.json) som spelet.
 import { initGate } from '../js/gate.js';
 initGate();
 // "Tillbaka till Rokkikraft" syns även när en dialog (t.ex. inloggningen) ligger överst: en kopia högst upp i varje dialog

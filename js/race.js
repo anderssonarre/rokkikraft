@@ -114,7 +114,7 @@ export const POWERSLIDE = { a0: 0.17, a1: 0.3, spin: 1.5, fl: 0.1, hold: 0.7, lo
 // drag = terrängens broms per steg (max); scrub = fart som försvinner per steg när bilen glider längs en osynlig gräns
 export const TRACKWALL = { jump: 30, out: 22, drag: 0.004, scrub: 0.004 };
 // Att kila lisälenkkin över udden mellan dess in- och utfartsben (Tammisaari: gaffeln nedanför spiralen) = fusk: loppet bryts och
-// spelaren skickas till inloggningen med "Sluta fuska!". a = sista punkten (k, 2 m) på infartssidan, b = första på utfartssidan.
+// spelaren skickas till menyn med "Sluta fuska!". a = sista punkten (k, 2 m) på infartssidan, b = första på utfartssidan.
 export const CUTZONE = { tammisaari: { a: 14, b: 38 } };
 // Bilens närmaste lisälenkkipunkt hoppar från infartssidan (≤ a) till utfartssidan (≥ b) bara när den korsar mittlinjen över gräset
 // mellan benen (udden och kilen ner mot huvudvägen). Fusk blir det först när bilen sedan är uppe på utfartssidans väg och kör vidare
@@ -1948,7 +1948,7 @@ export class Race {
     this.destroy(); this.cfg.onDone(res);
   }
 
-  // Kilade lisälenkkin över udden (CUTZONE): heatet bryts som K och spelaren skickas till inloggningen med "Sluta fuska!" (cfg.onCheat).
+  // Kilade lisälenkkin över udden (CUTZONE): heatet bryts som K och spelaren skickas till menyn med "Sluta fuska!" (cfg.onCheat).
   // Online lämnar man rummet direkt i stället för att vänta på de andra.
   cheatOut() {
     if (this.done) return; const p = this.player; p.retired = true; p.flag = 'K'; this.cheated = true;
