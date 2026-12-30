@@ -6,7 +6,7 @@
 //  R3  – 240° mellan tändningarna, tre pulser per cykel: ojämnt, rått "brummande" i botten.
 //  R4  – 180°, lätt ojämna 4-2-1-grenrörspulser: klassiskt rivigt folkrace-/rally-fyrasmatter.
 //  R5  – 144°, tändföljd 1-2-4-5-3 och 5-i-1-grenrör med olika långa rör: tydliga halvordningar (2,5:e) –
-//        det ikoniska Hauki/Volga-femcylindervrålet.
+//        det ikoniska Hauki/Volkov-femcylindervrålet.
 //  R6  – 120°, täta pulser och korta rör: vass, sjungande och mekanisk raksexa.
 //  V6  – 60° V6 med två cylinderbankar och skilda grenrör: raspigt, aggressivt morr (1,5:e ordningen).
 //  V8  – korsplan (1-8-4-3-6-5-7-2): två pulser i rad på samma bank ger rått muller ("burble").

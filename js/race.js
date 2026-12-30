@@ -1668,8 +1668,8 @@ export class Race {
           if (Te > c.spec.boxCap * 1.05) { const before = c.gearLoss || 0; c.gearDmg = Math.min(100, (c.gearDmg || 0) + (Te / (c.spec.boxCap * 1.05) - 1) * 3.75 * dt); c.gearLoss = c.gearDmg >= 80 ? 2 : c.gearDmg >= 45 ? 1 : 0;
             if (!c.boxWarn && c.gearDmg > 12) { c.boxWarn = 1; this.msg(`VÄXELLÅDAN KNASTRAR<br><small>${c.spec.boxName} klarar ${c.spec.boxCap} Nm – motorn ger ${Math.round(Te)} Nm</small>`, 2.8, 'warn'); }
             if (c.gearLoss > before) this.msg(`VÄXELLÅDAN GAV VIKA<br><small>För mycket vridmoment – ${c.spec.gears.length - c.gearLoss + 1}:an går inte i längre</small>`, 2.8, 'warn'); } }
-        // Volga Ysikymppi: vissa lådor har problem med trean – den hoppar ibland ur under hård belastning
-        if (c.spec.pop3 && c.gear === 3 && c.thr > 0.85 && c.shiftT <= 0 && Math.random() < dt * 0.02) { c.shiftT = 0.55; this.msg('TREAN HOPPADE UR!<br><small>Känd svaghet hos Volga Ysikymppi</small>', 1.8, 'warn'); }
+        // Volkov Ysikymppi: vissa lådor har problem med trean – den hoppar ibland ur under hård belastning
+        if (c.spec.pop3 && c.gear === 3 && c.thr > 0.85 && c.shiftT <= 0 && Math.random() < dt * 0.02) { c.shiftT = 0.55; this.msg('TREAN HOPPADE UR!<br><small>Känd svaghet hos Volkov Ysikymppi</small>', 1.8, 'warn'); }
         // Däcktemp & bränsle
         const slideHeat = Math.abs(c.vy) * 0.8 + c.slip * 12;
         const tgtF = 55 + slideHeat + Math.abs(c.steer) * 8, tgtR = 52 + slideHeat + (c.spec.drv === 'rwd' ? c.thr * 10 : 3);

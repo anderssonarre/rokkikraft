@@ -14,7 +14,7 @@
   "v940": {
    "file": "v940.glb",
    "full": "v940_full.glb",
-   "name": "Volga 240",
+   "name": "Volkov 240",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -44,7 +44,7 @@
   "volvo_v8_super": {
    "file": "v940.glb",
    "full": "v940_full.glb",
-   "name": "Volga 240",
+   "name": "Volkov 240",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -132,7 +132,7 @@
   },
   "volvo_j22": {
    "file": "volvo_j22.glb",
-   "name": "Volga Veeseiska flakbil",
+   "name": "Volkov Veeseiska flakbil",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -171,7 +171,7 @@
   "volvo_v215": {
    "file": "volvo_v215.glb",
    "full": "volvo_v215_full.glb",
-   "name": "Volga Veeseiska (svart med blixtar)",
+   "name": "Volkov Veeseiska (svart med blixtar)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,
@@ -251,7 +251,7 @@
   "volvo740_s233": {
    "file": "volvo740_s233.glb",
    "full": "volvo740_s233_full.glb",
-   "name": "Volga Seiskaneli (svart)",
+   "name": "Volkov Seiskaneli (svart)",
    "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
    "paint": false,
    "livery": true,

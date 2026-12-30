@@ -269,7 +269,7 @@ function engInner(cs, car, insp, s) {
   const ids = c => c === 'bil'
     ? [...new Set([curEngId, ...baseEngs, ...supSwaps, ...ownedEngs, ...Object.values(ENGINES).filter(e => e.gen === 1 && e.id !== 'vw30_v6').map(e => e.id)])].filter(id => ENGINES[id])
     : REG.filter(e => inCat(e, c)).map(e => e.id);
-  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volga Punakone 2.3 + Bemu-låda</b>, <b>Bemu 3,0 rak sexa</b>, <b>Kossi-turbo</b> eller <b>4,4 V8</b>!</p>
+  return `<p class="dim">Välj bland bilmodellens dokumenterade motoralternativ eller gör ett motor-/drivlinebyte. I <b>Super-luokka</b> (och när Super-utrustning monterats) säger karossmodellen lite om tekniken under huven – där kan du även para ihop karossen med t.ex. <b>Volkov Punakone 2.3 + Bemu-låda</b>, <b>Bemu 3,0 rak sexa</b>, <b>Kossi-turbo</b> eller <b>4,4 V8</b>!</p>
     <p class="dim"><b>Drivlineregistret:</b> ${REG.length} motorer och ${Object.keys(GEARBOXES).length} växellådor. Varje motor har effekt, vridmoment och vikt enligt registret och egenskaper efter sina för- och nackdelar (robust, värmekänslig, lång, gasrespons, kamkick, trimtak …). Värdena är uppskattningar – turbo är bara tillåtet i Super.</p>`
     + CATS.map(([k, n]) => { const I = ids(k); return dd('mk-eng:' + k, n, () => `<div class="cards">${I.map(eid => engCard(eid, cs, curEngId, ownedEngs)).join('')}</div>`, { open: k === 'bil', sub: `${I.length} motorer${I.includes(curEngId) ? ' · din motor finns här' : ''}` }); }).join('');
 }
