@@ -19,7 +19,9 @@ import { LiveCast } from './net.js';
 import { EventScene } from './event3d.js';
 import { byEv } from './events.js';
 import { Vakt, checkRemote } from './anticheat.js';
+import { intygare } from './state.js';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(globalThis.location?.hostname || ''); // testhjälpen ?auto och ?speed fungerar bara på utvecklarens dator
+const VAKT = new WeakMap(), INTYG = intygare(); // vakten nås inte från loppet utifrån, och bara den här filen kan intyga ett kört lopp (js/state.js)
 // Text som kan komma från andra spelare (namn, sanktionskoder) blir aldrig HTML i sidan
 const escH = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
@@ -920,7 +922,7 @@ export class Race {
     // Fri förstapersonsvy som standard; tidigare kameraval återställs.
     // startljusen: släckta en stund när alla står i rutorna, sedan tänds alla fem samtidigt (gör dig redo) och lyser 1,5–2 s – när alla slocknar samtidigt är det start
     this.t = 0; this.state = 'grid'; this.gridT = 0; this.lightDur = 1.5 + Math.random() * 0.5; this.goAt = 2 + Math.random() + this.lightDur; this.acc = 0;
-    if (!cfg.replay && !cfg.spectate && !cfg.liveFeed && !cfg.intro) this.vakt = new Vakt(this); // anticheat (js/anticheat.js)
+    if (!cfg.replay && !cfg.spectate && !cfg.liveFeed && !cfg.intro) VAKT.set(this, new Vakt(this)); // anticheat (js/anticheat.js)
     this.cam = DEFAULT_CAM;
     this.camH = this.player.h; this.keys = {}; this.touch = {};
     this.startPos = [this.player.x, this.player.z]; this.formInit(cfg); this.msgT = 0; this.hudT = 0; this.paused = false; this.done = false;
@@ -1140,7 +1142,7 @@ export class Race {
         if (me) { this.state = 'flag'; this.msg('KA – KAATO!<br><small>Bilen blev liggande – heatet är över, kräver kaatokatsastus!</small>', 3.6, 'warn'); setTimeout(() => this.endLocal(), 2600); } } return; }
     if (V.down > 2.2) { this.resetCar(c, false); if (me) this.msg('FUNKTIONÄRERNA VÄNDE BILEN<br><small>Kör vidare!</small>', 2, 'go'); }
   }
-  resetCar(c, centre) { endValt(c); if (c.isPlayer) this.vakt?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
+  resetCar(c, centre) { endValt(c); if (c.isPlayer) VAKT.get(this)?.reset(); const trk = this.trk, J = trk.joker, hwi = trk.hwAt ? trk.hwAt(c.i) : trk.hw;
     // står bilen på (eller har åkt av) lisälenkkin ställs den tillbaka på lisälenkkin – inte på huvudvägen bredvid
     const onJ = this.useJoker && J && J.path && c.jk != null && c.jk > 0.5 && c.jk < J.JM - 1.5 && (c.jSt === 'J' || Math.abs(c.jkD) < Math.abs(c.lat));
     const [x, z, h] = onJ ? trk.jokerPoint(c.jk, centre ? 0 : clamp(c.jkD, -J.w / 2 + 2, J.w / 2 - 2) * 0.3) : trk.point(c.i, centre ? 0 : clamp(c.lat, -hwi + 2, hwi - 2) * 0.3); c.cutP = null; c.offT = 0; c.offRoad = false; c.x = x; c.z = z; c.h = h; c.vx = c.vy = c.r = 0; c.rev = false; c.gear = 1; c.airY = c.airVy = c.suspY = c.suspVy = c.landImpact = c.landHaukio = 0; c.bodyPitch = c.bPitch = c.bodyRoll = c.bRoll = c.pitchVel = c.rollVel = 0; c.brakeGlow = c.backfire = 0; }
@@ -1575,8 +1577,8 @@ export class Race {
     if (this.state !== 'run' && this.state !== 'flag') return;
     if (this.feed) this.t = Math.max(0, (this.net.now() - this.goWall) / 1000); // Race just nu: sändarens klocka (följer med om sändaren pausar eller hackar)
     else if (this.net) this.t = Math.max(this.t, (this.net.now() - this.goWall) / 1000); else this.t += dt;
-    if (this.vakt && !this.vakt.on) { this.vakt.on = 1; this.vakt.start(); this.vakt.step(p, 0, 0); }
-    if (this.vakt) this.vakt.step(p, this.t, dt); // anticheat: körlinjen är beviset
+    const vk = VAKT.get(this); if (vk && !vk.on) { vk.on = 1; vk.start(); vk.step(p, 0, 0); }
+    if (vk) vk.step(p, this.t, dt); // anticheat: körlinjen är beviset
     for (const c of this.cars) {
       if (c.remote) { this.netCar(c, dt); continue; }
       if (c.exit) continue; // har gått i mål och kör ut på utkörningsvägen (exitStep)
@@ -1639,7 +1641,7 @@ export class Race {
       if (c.isPlayer && this.cfg.mode === 'time' && this.state === 'run') this.ghostRec(c);
       const lapNow = Math.floor(c.prog / n);
       if (lapNow > lapBefore && lapNow >= 1) {
-        const lt = this.t - c.lastLapT; c.lastLapT = this.t; c.laps.push(lt); if (lt < c.bestLap) c.bestLap = lt; if (c.isPlayer) this.vakt?.lap(lt, this.t);
+        const lt = this.t - c.lastLapT; c.lastLapT = this.t; c.laps.push(lt); if (lt < c.bestLap) c.bestLap = lt; if (c.isPlayer) VAKT.get(this)?.lap(lt, this.t);
         if (c.isPlayer && this.cfg.mode === 'time') this.ghostLap(lt);
         if (c.isPlayer) { c.sectors[2] = this.t - c.secT; c.secT = this.t; c.curSec = 0; }
         if (c.isPlayer && lapNow < this.cfg.laps) this.msg(`Varv ${lapNow}: ${fmtTime(lt)}`, 1.8);
@@ -1928,7 +1930,7 @@ export class Race {
     this.cast.state(this.cars.map(c => { const a = this.netPack(c); a[0] = c.castId; if (this.paused) a[4] = a[5] = a[6] = 0; return a; }), lap, go);
   }
   finish(netOrder) {
-    if (this.done) return; this.done = true; const anti = this.vakt && !this.intro ? this.vakt.result(this.trk, { clock: !LOCAL, finishT: this.player.finished && !this.player.retired ? this.player.finishT : null, laps: this.cfg.laps }) : null; let rows = this.order(); const p = this.player;
+    if (this.done) return; this.done = true; const vk = VAKT.get(this), anti = vk && !this.intro ? vk.result(this.trk, { clock: !LOCAL, spec: this.player.spec, finishT: this.player.finished && !this.player.retired ? this.player.finishT : null, laps: this.cfg.laps }) : null; if (anti?.ok) INTYG(vk.sim, true); else if (this.intro) INTYG(this.t, false); let rows = this.order(); const p = this.player;
     const pRow = rows.find(r => r.isPlayer);
     if (netOrder && this.net) rows = netOrder.map(o => ({ name: o.name, isPlayer: o.id === this.net.id, flag: o.flag, t: o.time, c: { finished: o.time != null, retired: false, nid: o.id, bestLap: o.best ?? Infinity, jokerLap: o.jokerLap } }));
     const res = { anti, ev: this.evt?.items ? { items: this.evt.got, gold: this.evt.gold } : null, ghost: this.newGhost || null, mud: this.player.mud || 0,

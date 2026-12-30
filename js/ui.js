@@ -96,6 +96,7 @@ export const INP = {
 export function initUI() {
   lockKeys(); // alla moduler har hämtat sina nycklar: från och med nu går det inte att få en ny (state.js)
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target?.id === 'chatIn') { e.preventDefault(); ACT['say-in']?.(); } });
+  document.addEventListener('rk-vakt', e => { toast(e.detail === 'funktion' ? '🛡 Rokkivakten: ett tillägg eller skript har ändrat webbläsaren. Ladda om sidan för att få betalt igen.' : '🛡 Rokkivakten stoppade ett försök att ändra pengar eller XP.'); if (U.view !== 'race') render(); });
   setTimeout(startPresence, 1500); // närvaro för inbjudningar online
   initPadNav(); // handkontroll i menyerna (styrkors/spak + ✕/○)
   initMarket(); // Marketplace: säljarens annonser hålls uppdaterade (sålda bilar ut ur garaget)

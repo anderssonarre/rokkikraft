@@ -11,7 +11,7 @@ await initIdentity(); // nyckeln som signerar dina resultat (js/identity.js)
 await initGate(); // åtkomstkod (och avstängning via status.json)
 // laddningsskärmen står kvar tills menyn och allt den visar (bilen i 3D, bilder, typsnitt) har laddats till 100 %
 const { showLoading } = await import('./loading.js');
-const BOOT = showLoading({ title: 'Rokkikraft', state: 'Laddar spelet…', min: 500, auto: true });
+const BOOT = showLoading({ title: 'Rokkikraft', state: '🛡 Rokkivakten kontrollerar spelet…', min: 500, auto: true });
 initUI();
 const imgsLoaded = () => Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })));
 await Promise.all([document.fonts?.ready, imgsLoaded()].map(p => Promise.resolve(p).catch(() => { })));

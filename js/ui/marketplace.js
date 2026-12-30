@@ -3,10 +3,10 @@
 // Nätet: MarketBoard i js/net.js. Kontrollen av bilar från nätet: js/market.js.
 import { CLASSES } from '../data.js';
 import { buildSpec, curve, carById, fmt } from '../engine.js';
-import { S, save, nyckel, bilnyckel } from '../state.js';
+import { S, save, nyckel, bilnyckel, sparrad, hogstaPris } from '../state.js';
 import { MarketBoard } from '../net.js';
 import { adCar, sanitizeCar, doneList, isModel } from '../market.js';
-import { U, dd, ddPanel, esc, eur, hex, paintOf, toast, netName } from './core.js';
+import { U, dd, ddPanel, esc, eur, hex, paintOf, toast, netName, SPARRTXT } from './core.js';
 import { pid } from './top.js';
 import { partsTable } from './garage.js';
 import { render } from '../ui.js';
@@ -47,12 +47,13 @@ function mkSync() {
   if (ch) save();
 }
 function sold(id, a, w) {
+  const fick = PAY(a.price, id, a.model); // högst bilens värde, och högst tre sålda bilar per dygn
   const M = mk(), cs = S.cars[a.model], name = carName(a.model, cs);
   if (cs && cs.mkAd === id) { delete S.cars[a.model]; if (S.active === a.model) S.active = Object.keys(S.cars).find(k => !S.cars[k].mkAd) || Object.keys(S.cars)[0] || null; }
-  PAY(a.price); delete M.ads[id];
-  M.sold = [{ model: a.model, name: cs?.nick || carById(a.model).name, price: a.price, buyer: w.bname, t: Date.now() }, ...(M.sold || [])].slice(0, 10);
+  delete M.ads[id];
+  M.sold = [{ model: a.model, name: cs?.nick || carById(a.model).name, price: fick, buyer: w.bname, t: Date.now() }, ...(M.sold || [])].slice(0, 10);
   save(); MKS.board?.clear(id);
-  toast(`💶 ${name} är såld till ${esc(w.bname)} för ${eur(a.price)} – pengarna har kommit in.`);
+  toast(`💶 ${name} är såld till ${esc(w.bname)} för ${eur(fick)} – pengarna har kommit in.`);
   if (!shown()) render();
 }
 
@@ -140,6 +141,8 @@ export const ACT_MARKET = {
     const text = String(document.getElementById('mkText')?.value ?? d.text).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
     if (!cs || cs.mkAd) { toast('Välj en bil att sälja.'); return; }
     if (!(price >= 1 && price <= 1e6)) { toast('Skriv ett pris mellan 1 och 1 000 000 €.'); return; }
+    if (sparrad()) { toast(SPARRTXT); return; }
+    const mest = hogstaPris(d.car); if (price > mest) { toast(`Högsta pris för den här bilen är ${eur(mest)} (nypris med alla delar).`); return; }
     if (!B?.connected) { toast('Ingen anslutning till marknaden just nu – försök igen om en stund.'); return; }
     const id = 'a' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), t = Date.now(), model = d.car;
     if (!B.post({ id, v: 1, seller: pid(), sname: netName(), price, text, model, car: adCar(cs), t })) { toast('Ingen anslutning till marknaden just nu – försök igen om en stund.'); return; }
@@ -152,7 +155,7 @@ export const ACT_MARKET = {
   'mk-buy'(id) { MKS.confirm = id; },
   'mk-cancel'() { MKS.confirm = null; },
   'mk-buy-ok'(id) {
-    MKS.confirm = null; const B = MKS.board, ad = B?.ads.get(id), me = pid();
+    MKS.confirm = null; const B = MKS.board, ad = B?.ads.get(id), me = pid(); if (sparrad()) { toast(SPARRTXT); return; }
     if (MKS.pending || !ad || ad.st !== 'open' || ad.seller === me) { toast('Annonsen finns inte längre.'); return; }
     if (S.cars[ad.model]) { toast(`Du har redan en ${carById(ad.model).name}.`); return; }
     if (S.money < ad.price) { toast('Du har inte tillräckligt med pengar.'); return; }

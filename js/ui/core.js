@@ -75,3 +75,5 @@ export const TABS = {
 // garagets finjusteringar ligger i en mindre rad under huvudflikarna
 const SUB = { garage: [['dack', 'Däck'], ['setup', 'Chassi'], ['trim', 'Motor'], ['mplace', 'Spelarmarknad']] };
 export const tabBar = (group, cur) => { const T = TABS[group](), S2 = SUB[group]; return `<nav class="gtabs n${T.length}">${T.map(([arg, ico, nm, sub]) => `<button class="gtab ${cur === arg ? 'on' : ''}" data-act="go" data-arg="${arg}"><span class="gt-i">${ico}</span><span class="gt-t"><b>${nm}</b><small>${sub}</small></span></button>`).join('')}</nav>${S2 ? `<nav class="subtabs"><span>Finjustera</span>${S2.map(([a, n]) => `<button class="${cur === a ? 'on' : ''}" data-act="go" data-arg="${a}">${n}</button>`).join('')}</nav>` : ''}`; };
+
+export const SPARRTXT = 'Rokkivakten har stoppat tre fuskförsök. Online, topplistor och Marketplace är stängda på den här enheten i ett dygn.';

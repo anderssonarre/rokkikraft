@@ -2,7 +2,7 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { TRACKS, bilNamn } from '../data.js';
 import { fmt } from '../engine.js';
-import { S, save } from '../state.js';
+import { S, save, sparrad } from '../state.js';
 import { fmtTime } from '../race.js';
 import { Board, LapBoard, clean } from '../net.js';
 import { kid } from '../identity.js';
@@ -22,7 +22,7 @@ export function nameView() {
 export const TOP = { board: null, sort: 'sec' };
 export const pid = () => S.pid || (S.pid = 'p' + Math.random().toString(36).slice(2, 12), save(), S.pid);
 export function myEntry() { const st = stats(); return { id: kid(), name: (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 18), sec: Math.round(st.sec), races: st.races, wins: st.wins, t: Date.now() }; }
-export function pushBoard() { try { if (!TOP.board) TOP.board = new Board(() => { if (U.view === 'top') render(); }); TOP.board.publish(myEntry()); } catch (e) { } }
+export function pushBoard() { if (sparrad()) return; try { if (!TOP.board) TOP.board = new Board(() => { if (U.view === 'top') render(); }); TOP.board.publish(myEntry()); } catch (e) { } }
 // Rimlighetskontroll av rekord från nätet: ett varv får inte gå fortare än ett snitt på 300 km/h runt banan
 // (ingen bil i spelet kommer i närheten). Påhittade supertider sorteras bort ur topplistan och banrekorden.
 const MINLAP = {};
@@ -36,7 +36,7 @@ export function lapBoard(id) {
   try { const trk = ensureTerrain(getTrack(id)); LB.b = new LapBoard(id, () => { if (U.view === 'top') render(); }, e => !checkEntry(trk, e)); pushLap(id); } catch (e) { LB.b = null; }
   return LB.b;
 }
-function pushLap(id) { const L = S.laps?.[id]; if (L && LB.id === id) LB.b?.publish({ id: kid(), name: lapName(), t: L.t, tr: L.tr, car: L.car || '', ...(L.s ? { s: 1 } : {}) }); }
+function pushLap(id) { if (sparrad()) return; const L = S.laps?.[id]; if (L && LB.id === id) LB.b?.publish({ id: kid(), name: lapName(), t: L.t, tr: L.tr, car: L.car || '', ...(L.s ? { s: 1 } : {}) }); }
 // ett godkänt varv från ett lopp: sparas med sin körlinje om det är bäst och läggs på topplistan
 export function saveLap(id, lap) { const A = S.laps ||= {}; if (A[id] && A[id].t <= lap.t) return; A[id] = { ...lap, car: (carById(S.active)?.name || '').slice(0, 30) }; save(); if (LB.id === id && LB.b) pushLap(id); else lapBoard(id); }
 // Topp 3 banrekord för en bana (formationen före start): topplistan + ditt eget bästa varv

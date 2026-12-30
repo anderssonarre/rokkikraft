@@ -1,7 +1,9 @@
 // Sparning i webbläsaren (localStorage). Allt är inkapslat i try/catch så spelet fungerar även utan lagring.
 import { defaultTune } from './engine.js';
 import { CARS, PAINTS, UPG, BUILD, SPONSORS } from './data.js';
-import { KEY, SIG, BAK, core, seal, sealed } from './lock.js';
+import { KEY, SIG, BAK, core, sigillnyckel, sealed } from './lock.js';
+import { KODER, REGLER, bilvarde, pris, tak, intakt } from './vakt.js';
+const seal = sigillnyckel() || (() => '');
 // 21.12.2026: alla bilar med 3D-modeller från Sketchfab togs bort; kvar finns bara Arvids egna (Tripo). Ägare får listpriset tillbaka.
 const REMOVED_21_12 = [
   ['mazda626', 850, 'Matsula Kuusikko 1989'],
@@ -105,34 +107,84 @@ function starters(st) {
   if (!st.karstulaRev) { if (st.records) delete st.records.karstula; for (const k of Object.keys(st.ghosts || {})) if (k.includes('karstula')) delete st.ghosts[k]; st.karstulaRev = 1; }
   // 28.12.2026: koderna för dubbelt och 10× grepp är borttagna – även från bilar som redan hade dem
   for (const c of Object.values(st.cars)) if (c.perks && (c.perks.grip2 || c.perks.grip10)) { delete c.perks.grip2; delete c.perks.grip10; if (!Object.keys(c.perks).length) delete c.perks; }
-  for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; }
+  for (const c of Object.values(st.cars)) { c.tune = { ...defaultTune(), ...(c.tune || {}) }; c.tyres = c.tyres || [c.tune.tyre || 'std']; if (!c.tyres.includes(c.tune.tyre || 'std')) c.tyres.push(c.tune.tyre || 'std'); }
   return st;
 }
 export const S = load(); S.sealed = 1;
 
-// ---------- låset: pengar, XP, bilar och delar kan bara öka genom spelets egna händelser ----------
-// S.money och S.xp går att läsa och minska som vanligt, men en ökning kräver en nyckel. Varje nyckel hämtas en gång när spelet
-// laddas; därefter delas inga fler ut, så att det inte går att skriva S.money = … eller S.xp = … i webbläsarens konsol.
-const kassa = { money: Number.isFinite(+S.money) ? +S.money : 0, xp: +S.xp || 0 }, taken = new Set(); let locked = false, spent = 0;
-for (const k of ['money', 'xp']) { delete S[k]; Object.defineProperty(S, k, { enumerable: true, configurable: false, get: () => kassa[k], set: v => { v = +v; if (!(v <= kassa[k]) || v < -1e7) return; if (k === 'money') spent += kassa.money - v; kassa[k] = v; } }); }
-export function nyckel(name, max, gap = 0, k = 'money') { const id = k + ':' + name; if (locked || taken.has(id)) return () => 0; taken.add(id); let last = -1e9;
-  return n => { n = Math.round(+n * 100) / 100; const now = performance.now(); if (!(n > 0) || now - last < gap) return 0; last = now; n = Math.min(n, max); kassa[k] += n; return n; }; }
+// ---------- Rokkivakten: kassaboken. Pengar, XP, bilar och delar kan bara öka genom spelets egna händelser ----------
+// Varje inkomst skrivs i en bok som bara går att läsa utifrån (S.bok). Saldot måste alltid vara start + inkomster − utgifter, priser kräver ett
+// nytt lopp som anticheatkontrollen (js/anticheat.js) har godkänt, och engångsbelöningar betalas en gång per id även om listorna i S töms.
+// Reglerna står i js/vakt.js. S.money och S.xp går att läsa och minska som vanligt, men att skriva ett högre värde räknas som fuskförsök.
+const pnow = performance.now.bind(performance), dnow = Date.now, HEMMA = !globalThis.location || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const r2 = n => Math.round(n * 100) / 100, num = v => Number.isFinite(+v) ? +v : 0, dag = () => Math.floor(dnow() / 864e5);
+const kassa = { money: num(S.money), xp: num(S.xp) }, taken = new Set(); let locked = false, spent = 0, bok = oppnaBok(S.bok);
+function nyBok(st) { // en sparning från före kassaboken (30.12.2026): det som redan är hämtat antecknas, och ett saldo som inte kan förklaras rättas
+  const ref = {}, n = Math.max(0, Math.floor(num(st.stats?.races))), G = Object.keys(st.career?.gift || {}), A = Object.keys(st.ach || {});
+  for (const h of st.redeemed || []) ref['kod:' + h] = 1; for (const a of A) ref['prestation:' + a] = 1; for (const x of G) ref['karriärmål:' + x] = 1; if (st.seasonLast?.id) ref['säsong:' + st.seasonLast.id] = 1;
+  const b = { v: 1, start: 0, in: {}, ut: 0, n, nx: n, sek: Math.round(num(st.stats?.sec)), ref, sist: {}, kost: {}, varn: [] };
+  const mest = 10000 + (st.redeemed || []).reduce((q, h) => q + (KODER[h] || 0), 0) + n * 600 + A.length * 600 + G.length * 12000 + (st.trophies || []).reduce((q, t) => q + Math.min(10000, num(t?.prize)), 0) + (st.mk?.sold || []).reduce((q, x) => q + Math.min(1e6, num(x?.price)), 0);
+  if (kassa.money > mest * 1.5 + 50000) { kassa.money = mest; varna(b, 'saldo'); } if (kassa.xp > n * 130 + 2000) { kassa.xp = n * 60; varna(b, 'saldo'); }
+  b.start = kassa.money; return b; }
+function varna(b, vad) { b.varn = [...(b.varn || []), { t: dnow(), vad }].slice(-20); }
+function oppnaBok(b) {
+  if (!b || b.v !== 1 || typeof b.in !== 'object' || typeof b.ref !== 'object') return nyBok(S);
+  b = JSON.parse(JSON.stringify(b)); b.sist ||= {}; b.kost ||= {}; b.varn ||= []; const T = tak(b); let fel = 0, sum = num(b.start) - num(b.ut);
+  for (const k of Object.keys(b.in)) { const v = num(b.in[k]), m = T[k] || 0; if (v > m + 1 || v < 0) { b.in[k] = Math.max(0, Math.min(v, m)); fel = 1; } sum += b.in[k]; }
+  if (Math.abs(sum - kassa.money) > 1) { fel = 1; if (kassa.money > sum) kassa.money = r2(sum); else b.ut = r2(num(b.ut) + sum - kassa.money); }
+  if (kassa.xp > num(b.nx) * 130 + 2000) { kassa.xp = num(b.nx) * 60; fel = 1; }
+  if (fel) { varna(b, 'saldo'); (S.notices ||= []).push('Rokkivakten: saldot stämde inte med kassaboken och har rättats.'); }
+  return b; }
+delete S.bok; Object.defineProperty(S, 'bok', { enumerable: true, configurable: false, get: () => JSON.parse(JSON.stringify(bok)), set: () => { } });
+let larmT = -1e9; function larm(vad) { const t = pnow(); if (t - larmT > 1500) { larmT = t; varna(bok, vad); try { save(); document.dispatchEvent(new CustomEvent('rk-vakt', { detail: vad })); } catch (e) { } } }
+// tre stoppade försök inom ett dygn: online, topplistor och Marketplace är stängda på den här enheten tills dygnet har gått
+export const sparrad = () => { const V = bok.varn.filter(x => dnow() - x.t < 864e5); return V.length >= 3 ? V[V.length - 3].t + 864e5 : 0; };
+for (const k of ['money', 'xp']) { delete S[k]; Object.defineProperty(S, k, { enumerable: true, configurable: false, get: () => kassa[k], set: v => { v = +v; if (v > kassa[k] + 0.01) return larm(k); if (!(v <= kassa[k]) || v < -1e7) return;
+  if (k === 'money') { const d = kassa.money - v; spent += d; bok.ut = r2(bok.ut + d); } kassa[k] = v; } }); }
+
+// Loppen: race.js hämtar den här en gång och lämnar in varje lopp som anticheatkontrollen har godkänt. Loppet kan inte ha tagit längre tid än den tid som verkligen har gått.
+let intygad = false, loppT = pnow();
+export function intygare() { if (intygad || locked) return () => 0; intygad = true; return (sek, helt) => { const t = pnow(), gatt = (t - loppT) / 1000; if (!(sek > 0) || !intakt()) return 0; if (!HEMMA) { if (sek > gatt * 1.05 + 3) return 0; } loppT = t; if (sek < 5) return 0;
+  bok.nx++; if (helt && sek >= 12) { bok.n++; bok.sek += Math.round(sek); } return 1; }; }
+
+export function nyckel(name, max = Infinity, gap = 0, k = 'money') { const id = k + ':' + name, R = REGLER[id]; if (!R || locked || taken.has(id)) return () => 0; taken.add(id); let last = -1e9;
+  return (n, ref, bil) => { n = name === 'kod' ? KODER[ref] || 0 : r2(+n); const now = pnow(), rk = name + ':' + ref; if (!(n > 0) || now - last < gap) return 0;
+    if (!intakt()) { larm('funktion'); return 0; }
+    const lopp = R.lopp === 2 ? bok.nx : bok.n; if (R.lopp && !(lopp > (bok.sist[id] || 0))) return 0; // inget nytt godkänt lopp
+    if (R.en && (ref == null || bok.ref[rk] || (R.ok && !R.ok(String(ref))) || (R.antal && Object.keys(bok.ref).filter(x => x.startsWith(name + ':')).length >= R.antal) || (R.minst && bok.n < R.minst(String(ref))))) return 0;
+    if (name === 'marknad') { const o = bilar.get(bil), D = bok.salt?.[0] === dag() ? bok.salt[1] : 0; if (!o || D >= R.perDag) return 0; n = Math.min(n, hogstaPris(bil)); bilar.delete(bil); delete bok.kost[bil]; bok.salt = [dag(), D + 1]; }
+    n = Math.min(n, max, R.max); last = now; if (R.lopp) bok.sist[id] = lopp; if (R.en) bok.ref[rk] = 1; if (k === 'money') bok.in[name] = r2((bok.in[name] || 0) + n); kassa[k] = r2(kassa[k] + n); return n; }; }
 export const lockKeys = () => { locked = true; };
+
 // bilarna: godkända delar per bil. En ny bil eller en del som inte köpts (pengarna har inte minskat med priset) tas bort när spelet sparar
-const bilar = new Map(), snap = c => ({ upg: { ...(c.upg || {}) }, build: { ...(c.build || {}) }, perks: JSON.stringify(c.perks || {}) }), regCar = id => { if (S.cars[id]) bilar.set(id, snap(S.cars[id])); };
+const OWN = [['ownedEngs', pris.eng], ['ownedBoxes', pris.box], ['tyres', pris.dack]], bilar = new Map();
+const snap = c => ({ upg: { ...(c.upg || {}) }, build: { ...(c.build || {}) }, perks: JSON.stringify(c.perks || {}), awd: !!(c.upg?.awd || c.awdKit), eng: c.eng, box: c.box, own: OWN.map(([k]) => new Set(c[k] || [])) });
+const regCar = id => { if (S.cars[id]) bilar.set(id, snap(S.cars[id])); };
 for (const id of Object.keys(S.cars)) regCar(id);
-export function bilnyckel(name) { const id = 'bil:' + name; if (locked || taken.has(id)) return () => { }; taken.add(id); return regCar; }
+// En bil säljs för högst sitt nypris med alla delar – och en bil som köpts mycket billigare än så för högst tre gånger det man har lagt på den
+export const hogstaPris = id => { const v = bilvarde(id, S.cars[id]), k = bok.kost[id]; return k == null ? v : Math.min(v, Math.round(k * 3 + 1000)); };
+export function bilnyckel(name) { const id = 'bil:' + name; if (locked || !['bil:marknad', 'bil:karriärmål', 'bil:garage'].includes(id) || taken.has(id)) return () => { }; taken.add(id);
+  return (car, kod) => { const ny = !bilar.has(car); if (kod != null) { if (!intakt() || bok.ref['kod:' + kod]) return 0; bok.ref['kod:' + kod] = 1; } else if (ny && name === 'garage' && spent < bilvarde(car, S.cars[car]) * 0.4 - 1) return 0;
+    if (ny) bok.kost[car] = r2(spent); regCar(car); return 1; }; }
 function checkCars() {
-  let left = spent + 0.5; spent = 0;
+  let left = spent + 0.5; const lagt = spent; spent = 0;
   for (const [id, c] of Object.entries(S.cars || {})) { const o = bilar.get(id); if (!o) { delete S.cars[id]; if (S.active === id) S.active = Object.keys(S.cars)[0] || null; continue; }
     for (const u of UPG) { if (u.id === 'awd') continue; const a = o.upg[u.id] || 0, b = c.upg?.[u.id] || 0; if (b <= a) continue; let cost = 0; for (let l = a; l < b; l++) cost += u.levels[l]?.price ?? 1e12; if (cost <= left) left -= cost; else if (a) c.upg[u.id] = a; else delete c.upg[u.id]; }
     for (const b of BUILD) if (c.build?.[b.id] && !o.build[b.id]) { if ((b.price || 0) <= left) left -= b.price || 0; else delete c.build[b.id]; }
+    OWN.forEach(([k, p], i) => { if (!Array.isArray(c[k])) return; c[k] = c[k].filter(x => { if (o.own[i].has(x)) return true; const cost = k === 'ownedEngs' && x === CARS.find(m => m.id === id)?.defaultEng ? 0 : p(x); if (cost <= left) { left -= cost; return true; } return false; }); });
+    if (c.tune && Array.isArray(c.tyres) && !c.tyres.includes(c.tune.tyre || 'std')) c.tune.tyre = c.tyres[0] || 'std';
+    if (c.eng && c.eng !== o.eng && pris.eng(c.eng) > 0 && c.eng !== CARS.find(m => m.id === id)?.defaultEng && !c.ownedEngs?.includes(c.eng)) { if (o.eng) c.eng = o.eng; else delete c.eng; }
+    if (c.box && c.box !== o.box && pris.box(c.box) > 0 && !c.ownedBoxes?.includes(c.box)) c.box = o.box || '';
+    if ((c.upg?.awd || c.awdKit) && !o.awd) { const cost = UPG.find(u => u.id === 'awd')?.levels[0]?.price || 0; if (cost <= left) left -= cost; else { delete c.upg.awd; delete c.awdKit; } }
     if (JSON.stringify(c.perks || {}) !== o.perks) { const p = JSON.parse(o.perks); if (Object.keys(p).length) c.perks = p; else delete c.perks; }
+    if (id === S.active && lagt > 0 && bok.kost[id] != null && lagt !== bok.kost[id]) bok.kost[id] = r2(bok.kost[id] + lagt);
     bilar.set(id, snap(c)); }
-  for (const id of bilar.keys()) if (!S.cars[id]) bilar.delete(id);
+  for (const id of bilar.keys()) if (!S.cars[id]) { bilar.delete(id); delete bok.kost[id]; }
 }
-export function save() { if (window.__rkImported) return; try { checkCars(); localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(SIG, seal(core(S))); } catch (e) { } }
-export function reset() { const f = fresh(); for (const k of Object.keys(S)) if (k !== 'money' && k !== 'xp') delete S[k]; const { money, ...r } = f; Object.assign(S, r, { sealed: 1 }); kassa.money = money; kassa.xp = 0; for (const id of Object.keys(S.cars)) regCar(id); save(); }
+// saldot i minnet jämförs med boken varje gång spelet sparar (program som ändrar i webbläsarens minne)
+function checkKassa() { const sum = r2(Object.values(bok.in).reduce((a, b) => a + b, bok.start) - bok.ut); if (Math.abs(sum - kassa.money) > 1) { kassa.money = sum; varna(bok, 'minne'); } }
+export function save() { if (window.__rkImported) return; try { checkCars(); checkKassa(); localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(SIG, seal(core(S))); } catch (e) { } }
+export function reset() { const f = fresh(), V = bok.varn; for (const k of Object.keys(S)) if (k !== 'money' && k !== 'xp' && k !== 'bok') delete S[k]; const { money, ...r } = f; Object.assign(S, r, { sealed: 1 }); kassa.money = money; kassa.xp = 0; spent = 0; bok = nyBok(S); bok.varn = V; bilar.clear(); for (const id of Object.keys(S.cars)) regCar(id); save(); }
 export const activeCar = () => S.cars[S.active];
 // Karosskador (skada % + bucklor) som följer bilen mellan loppen och syns i garaget och på huvudmenyn
 // tills spelaren riktar plåtarna i garaget (eller lagar bilen i depån under en tävlingsdag).

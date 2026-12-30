@@ -1,7 +1,7 @@
 // Eventsidan: pågående event (bana, uppdrag, belöningar, topplista), eventkalendern och kortet på huvudmenyn.
 // Data och datum: js/events.js · tema: js/theme.js · 3D: js/event3d.js. Framsteg sparas i S.evt[key], lacker i S.evPaint, titlar i S.evTitles.
 import { TRACKS, PAINTS } from '../data.js';
-import { S, save, activeCar } from '../state.js';
+import { S, save, activeCar, sparrad } from '../state.js';
 import { EventBoard } from '../net.js';
 import { EVENTS, PT, TIERS, addRace, byEv, dayPlan, finDay, freshProg, goalVal, iso, occAt, upcoming } from '../events.js';
 import { activeEvent, poster, setPeek, themeOn } from '../theme.js';
@@ -35,7 +35,7 @@ const GOAL = { items: (n, ev) => `Samla ${n} ${ev.item[1]}`, wins: n => `Vinn ${
 // ---------- topplistan ----------
 const B = { b: null, key: '' };
 function board(o) { if (o.test) return null; if (B.key !== o.key) { try { B.b?.close(); } catch (e) { } B.key = o.key; try { B.b = new EventBoard(o.key, () => { if (U.view === 'handelse') render(); }); } catch (e) { B.b = null; } publish(o); } return B.b; }
-function publish(o) { const P = prog(o); if (!o.test && B.b && P.pts > 0) B.b.publish({ id: kid(), name: myName(), team: S.team || '', pts: P.pts, items: P.items, wins: P.wins }); }
+function publish(o) { const P = prog(o); if (!o.test && B.b && P.pts > 0 && !sparrad()) B.b.publish({ id: kid(), name: myName(), team: S.team || '', pts: P.pts, items: P.items, wins: P.wins }); }
 
 // ---------- sidan ----------
 const calendar = cur => { const L = upcoming(finDay(), EVENTS.length); return `<section class="panel"><h2>Eventkalender</h2><p class="dim">Tryck på ett event så byter hela menyn tema och du ser vad som väntar.</p><div class="ev-cal">${L.map(o => `<button class="ev-tile ${cur === o.ev.id ? 'on' : ''}" data-act="ev-peek" data-arg="${o.ev.id}"><img src="${poster(o.ev.id, 't')}" alt="" loading="lazy"><span class="et-t"><b>${o.ev.ico} <span>${o.ev.name}</span></b><small>${span(o)} · <span>${inDays(o)}</span></small></span></button>`).join('')}</div></section>`; };

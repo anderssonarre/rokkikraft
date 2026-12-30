@@ -2,6 +2,7 @@
 // Kontrollerar att alla bilar, motorer, spec-bilar och banor går att bygga och att AI:n kan köra ett varv på varje bana
 // utan NaN, utan att fastna och utan att lämna banan för länge. Avslutar med kod 1 om något fel hittas.
 globalThis.window = { location: { search: '' }, addEventListener() { } }; globalThis.document = {}; globalThis.localStorage = { getItem() { return null; }, setItem() { } };
+const INTYG0 = (await import('../js/state.js')).intygare(); // före race.js, som annars hämtar det enda exemplaret
 const D = await import('../js/data.js'), E = await import('../js/engine.js'), T = await import('../js/track.js'), R = await import('../js/race.js');
 let fail = 0, ok = 0; const bad = (m) => { fail++; console.log('  ✗ ' + m); }, good = () => ok++;
 const num = (v, m) => Number.isFinite(v) ? good() : bad(m + ' = ' + v);
@@ -16,6 +17,24 @@ console.log('Kod efter kommentarer');
 
 // Bromsen: full broms från 100 km/h ska stanna bilen (fysik) och spelarens bromspedal ska nå bilen (Race.input)
 console.log('Karosskador som sitter kvar');
+// (körs först: nycklarna och loppens intyg går bara att hämta en gång)
+// Sigillet, låset och Rokkivaktens kassabok (js/lock.js, js/state.js, js/vakt.js)
+{ const L = await import('../js/lock.js'), st = await import('../js/state.js'), D = await import('../js/data.js'), W = await import('../js/vakt.js'), S = st.S, chk = (ok, t) => ok ? good() : bad('Rokkivakten: ' + t);
+  chk(L.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' && L.sha256('å'.repeat(200)).length === 64, 'sha256 räknar fel');
+  const M = {}, had = globalThis.localStorage; Object.defineProperty(globalThis, 'localStorage', { configurable: true, writable: true, value: { getItem: k => M[k] ?? null, setItem: (k, v) => { M[k] = String(v); }, removeItem: k => { delete M[k]; } } }); globalThis.window ??= globalThis;
+  st.save(); const s = JSON.parse(M[L.KEY]), sig = M[L.SIG]; chk(L.sealed(s, sig), 'äkta sparning underkänns'); s.settings = { vol: 1 }; chk(L.sealed(s, sig), 'inställningar ska inte bryta sigillet'); s.money += 1; chk(!L.sealed(s, sig), 'ändrade pengar upptäcks inte'); chk(!L.seal && L.sigillnyckel() === null, 'förseglaren går att hämta utifrån');
+  const m0 = S.money; S.money = 1e9; chk(S.money === m0, 'S.money går att höja utifrån'); S.money -= 10; chk(S.money === m0 - 10, 'köp drar inte pengar'); chk(S.bok.varn.length === 1, 'försöket antecknas inte'); S.xp = 99999; chk(S.xp === 0, 'XP går att höja utifrån'); S.bok = { v: 1 }; S.bok.n = 99; chk(S.bok.n !== 99, 'boken går att ändra');
+  chk(st.nyckel('hack', 1e9)(1e9) === 0, 'okänd nyckel betalar'); const lopp = st.nyckel('lopp', 1e6), kod = st.nyckel('kod'), ach = st.nyckel('prestation'), sas = st.nyckel('säsong'), mkt = st.nyckel('marknad'), BIL = st.bilnyckel('garage'), intyg = INTYG0; chk(st.nyckel('lopp')(50) === 0, 'samma nyckel delas ut två gånger');
+  chk(lopp(300) === 0, 'pris utan kört lopp'); intyg(60, true); chk(lopp(9e6) === 450, 'taket på prispengar'); chk(lopp(300) === 0, 'två priser för ett lopp'); chk(st.intygare()(60, true) === 0, 'intyg går att hämta två gånger'); intyg(3, true); chk(lopp(60) === 0, 'tre sekunders lopp godkänns');
+  const h = Object.keys(W.KODER)[0]; chk(kod(9e9, 'fel') === 0 && kod(9e9, h) === W.KODER[h] && kod(1, h) === 0, 'koden betalas fel'); chk(ach(9e9, 'win1') === 600 && ach(600, 'win1') === 0, 'prestation betalas två gånger'); chk(sas(9e9, 'x') === 0 && sas(9e9, '2099-01-04') === 0, 'påhittad säsong betalas');
+  const now = Date.now; intyg(60, true); Date.now = () => now() + 1e9; chk(lopp(60) === 0, 'betalar trots utbytta funktioner'); Date.now = now; chk(lopp(60) === 60, 'betalar inte efter återställning');
+  const free = D.CARS.filter(c => !S.cars[c.id] && c.cls !== 'super'), id = free[0].id, act = S.active, car = S.cars[act], u = D.UPG.find(x => x.id !== 'awd' && x.levels[0].price > 0), en = Object.values(D.ENGINES).find(e => e.price > 100 && e.id !== D.CARS.find(c => c.id === act).defaultEng); const nyb = () => ({ build: {}, upg: {}, tune: { tyre: 'std' }, tyres: ['std'] });
+  S.cars[id] = nyb(); car.upg[u.id] = 1; car.perks = { hp3000: 1 }; car.ownedEngs = [en.id]; car.eng = en.id; car.tyres.push('ccplus'); car.tune.tyre = 'ccplus'; st.save();
+  chk(!S.cars[id], 'en bil går att lägga till utan köp'); chk(!car.upg[u.id] && !car.perks, 'delar går att lägga till utan köp'); chk(car.eng !== en.id && !car.ownedEngs?.length, 'motor utan köp'); chk(!car.tyres.includes('ccplus') && car.tune.tyre === 'std', 'däck utan köp');
+  S.money -= u.levels[0].price; car.upg[u.id] = 1; st.save(); st.save(); chk(car.upg[u.id] === 1, 'en köpt del försvinner'); S.money -= en.price + (en.fee || 0); car.ownedEngs = [en.id]; car.eng = en.id; st.save(); st.save(); chk(car.eng === en.id, 'en köpt motor försvinner');
+  S.money -= 1; S.cars[id] = nyb(); BIL(id); st.save(); chk(!S.cars[id], 'bil för 1 €'); S.money -= free[0].price; S.cars[id] = nyb(); BIL(id); st.save(); chk(!!S.cars[id], 'en köpt bil försvinner'); const v = W.bilvarde(id, S.cars[id]), m1 = S.money; chk(mkt(1e6, 'a1', id) === v && mkt(1e6, 'a2', id) === 0 && S.money === m1 + v, 'bilen säljs för mer än den är värd'); st.save(); chk(!S.cars[id], 'såld bil finns kvar');
+  const B = S.bok; chk(Math.abs(Object.values(B.in).reduce((a, b) => a + b, B.start) - B.ut - S.money) < 0.01, 'boken går inte ihop'); for (const x of D.UPG) for (const l of x.levels) if (!Number.isFinite(l.price)) bad('pris saknas på ' + x.id); for (const x of D.CARS) if (!(W.bilvarde(x.id, {}) > 0)) bad('värde saknas på ' + x.id);
+  S.money = 1e9; await new Promise(r => setTimeout(r, 1600)); S.money = 1e9; await new Promise(r => setTimeout(r, 1600)); S.xp = 1e9; chk(st.sparrad() > Date.now(), 'tre försök spärrar inte'); st.lockKeys(); chk(st.nyckel('dag')(100) === 0, 'nycklar delas ut efter start'); if (had) globalThis.localStorage = had; else delete globalThis.localStorage; console.log('  ✓ Rokkivakten: sigill, kassabok, lopp, koder, bilar och Marketplace'); }
 { const st = await import('../js/state.js'), cs = {};
   st.setBody(cs, 40, [{ ux: 1, uz: 0, m: 0.2 }, { ux: 0, uz: 1, m: 0.1 }]); st.bodyOf(cs)?.dmg === 40 && cs.body.dents.length === 2 ? good() : bad('setBody sparar inte skadan');
   st.scaleBody(cs, 20); Math.abs(cs.body.dents[0].m - 0.1) < 1e-6 && cs.body.dmg === 20 ? good() : bad('scaleBody gör inte bucklorna grundare i samma proportion');
@@ -267,19 +286,6 @@ console.log('Utkörning, drivlina, straff och sladd');
   for (let y = 2026; y < 2046; y++) { const seen = new Set(); for (let t = U(y, 1, 1); t <= U(y, 12, 31); t += 864e5) { const o = E.occAt(t); if (o) { seen.add(o.ev.id); const p = E.dayPlan(o, t); if (!ids.has(p.track)) bad('event: dagsplan ' + o.key); } } chk(seen.size === E.EVENTS.length, 'alla event får plats ' + y); }
   const o = E.occAt(U(2027, 12, 20)), P = E.freshProg(); let r = E.addRace(o, P, { items: 10, gold: 1, pos: 1, finished: true, dmg: 0 }, U(2027, 12, 20)); chk(r.pts === 320 && P.tiers === 1 && P.wins === 1, 'dagens första lopp ger dubbelt'); r = E.addRace(o, P, { items: 10, pos: 2, finished: true }, U(2027, 12, 20)); chk(r.pts === 95, 'andra loppet ger enkelt');
   console.log('  ✓ event (' + E.EVENTS.length + ' st, datum 2026–2045)'); }
-// Sigillet och låset (js/lock.js, js/state.js)
-{ const L = await import('../js/lock.js'), st = await import('../js/state.js'), D = await import('../js/data.js');
-  L.sha256('abc') === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' && L.sha256('å'.repeat(200)).length === 64 ? good() : bad('sha256 räknar fel');
-  const s = JSON.parse(JSON.stringify(st.S)), sig = L.seal(L.core(s)); L.sealed(s, sig) ? good() : bad('äkta sparning underkänns'); s.settings = { vol: 1 }; L.sealed(s, sig) ? good() : bad('inställningar ska inte bryta sigillet');
-  s.money += 1; !L.sealed(s, sig) ? good() : bad('ändrade pengar upptäcks inte');
-  const m0 = st.S.money; st.S.money = 1e9; st.S.money === m0 ? good() : bad('S.money går att höja utifrån'); st.S.money += 5; st.S.money === m0 ? good() : bad('S.money += går'); st.S.money -= 10; st.S.money === m0 - 10 ? good() : bad('köp drar inte pengar');
-  const k = st.nyckel('test', 100); k(500) === 100 && st.S.money === m0 + 90 ? good() : bad('taket på utbetalningar fungerar inte'); st.nyckel('test', 100)(50) === 0 ? good() : bad('samma nyckel delas ut två gånger');
-  st.S.xp = 99999; st.S.xp === 0 ? good() : bad('XP går att höja utifrån');
-  const id = D.CARS.find(c => !st.S.cars[c.id]).id, act = st.S.active, car = st.S.cars[act], u = D.UPG.find(x => x.id !== 'awd' && x.levels[0].price > 0); st.S.cars[id] = { build: {}, upg: {}, tune: {} }; car.upg[u.id] = 1; car.perks = { hp3000: 1 }; st.save();
-  !st.S.cars[id] ? good() : bad('en bil går att lägga till utan köp'); !car.upg[u.id] && !car.perks ? good() : bad('delar går att lägga till utan köp');
-  st.S.money -= u.levels[0].price; car.upg[u.id] = 1; st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner'); st.save(); car.upg[u.id] === 1 ? good() : bad('en köpt del försvinner vid nästa sparning');
-  for (const x of D.UPG) for (const l of x.levels) if (!Number.isFinite(l.price)) bad('pris saknas på ' + x.id);
-  st.lockKeys(); st.nyckel('ny', 1e6)(1000) === 0 ? good() : bad('nycklar delas ut efter start'); console.log('  ✓ sigill och lås på pengar, XP, bilar och delar'); }
 // Anticheat (js/anticheat.js): äkta körning godkänns, dubbelt grepp stoppas och förfalskade tider avvisas
 { const A = await import('../js/anticheat.js'), R = await import('../js/race.js'), E = await import('../js/engine.js'), X = await import('../js/xphys.js'), D = await import('../js/data.js'), TE = await import('../js/terrain.js'), TK = await import('../js/track.js');
   const full = { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, mx = Object.fromEntries(D.UPG.map(u => [u.id, u.levels.length])), k = TE.ensureTerrain(TK.getTrack('heinola'));

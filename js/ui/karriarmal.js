@@ -24,11 +24,12 @@ export function nextRace() { const li = topLevel(), E = CAREER[li].events, e = E
 export const ACT_KARRIARMAL = {
   'karr-gava'(a) {
     const li = +a, g = GIFTS[li], cs = activeCar(); if (!g || !cs || !lvlDone(li) || got(li)) return;
-    let money = g.money; const on = [];
+    let money = g.money; const on = [], upg0 = { ...cs.upg };
     for (const [id, n] of Object.entries(g.parts)) { const u = UPG.find(x => x.id === id), have = cs.upg[id] || 0, val = u.levels.slice(0, n).reduce((s, l) => s + l.price, 0) - u.levels.slice(0, Math.min(have, n)).reduce((s, l) => s + l.price, 0);
       if (have >= n) { money += u.levels[n - 1].price; continue; }
       const was = checkInspection(S.active, cs, S.driverCls).issues.length; cs.upg[id] = n; if (checkInspection(S.active, cs, S.driverCls).issues.length > was) { if (have) cs.upg[id] = have; else delete cs.upg[id]; money += val; } else on.push(u.levels[n - 1].name); }
-    (S.career.gift ||= {})[CAREER[li].id] = 1; BIL(S.active); PAY(money); save(); U.toastMs = 5200;
+    if (!PAY(money, CAREER[li].id)) { cs.upg = upg0; toast('Belöningen går inte att hämta just nu.'); return; } // redan hämtad, eller inga körda lopp (Rokkivakten)
+    (S.career.gift ||= {})[CAREER[li].id] = 1; BIL(S.active); save(); U.toastMs = 5200;
     toast(`${g.ico} ${g.name}: ${on.length ? `${on.length} delar monterade på ${carById(S.active).name} och ` : ''}+${eur(money)}`);
   },
 };

@@ -3,7 +3,7 @@
 // Resultaten delas på en egen topplista per dag (DayBoard i net.js).
 import { TRACKS, SURF } from '../data.js';
 import { SPEC_CARS, fmt } from '../engine.js';
-import { S, save, nyckel } from '../state.js';
+import { S, save, nyckel, sparrad } from '../state.js';
 import { fmtTime } from '../race.js';
 import { DayBoard } from '../net.js';
 import { hash, mulberry } from '../gl.js';
@@ -39,7 +39,7 @@ function board() {
 const mine = () => { const d = today(); if (S.daily?.day !== d) S.daily = { day: d, best: 0, tries: 0, paid: 0 }; return S.daily; };
 const myName = () => (S.name && S.name !== 'Du' ? S.name : 'Förare').slice(0, 20);
 
-const push = me => D.board?.publish({ id: kid(), name: myName(), time: me.best, best: me.lap || 0, tries: me.tries, car: 'Spec ' + dayCfg().cm, tr: me.tr });
+const push = me => sparrad() || D.board?.publish({ id: kid(), name: myName(), time: me.best, best: me.lap || 0, tries: me.tries, car: 'Spec ' + dayCfg().cm, tr: me.tr });
 
 export function dagView() {
   const c = dayCfg(), t = TRACKS.find(x => x.id === c.track), me = mine(), B = board(), list = B ? dayList(B, c) : [], myPos = list.findIndex(e => e.id === kid()) + 1;

@@ -2,11 +2,11 @@
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { TYRES, TRACKS, SURF, baseTrack, iceTrack } from '../data.js';
 import { curve, carById, fuelById, defaultTune, fmt, formatCarNum, SPEC_CARS, specCar } from '../engine.js';
-import { S, save, activeCar, nyckel } from '../state.js';
+import { S, save, activeCar, nyckel, sparrad } from '../state.js';
 import { getTrack } from '../track.js';
 import { Room, Presence, makeCode, cleanCode, clean } from '../net.js';
 import { newChamp, simHeat, setResult, advance, canSkip, skip as chSkip, heatName, whereIs, sortRows, ROUND, A_TABLE, NORMAL_PRIZE } from '../champ.js';
-import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, tabBar, toast } from './core.js';
+import { TOD, U, WEATHER, currentInsp, esc, eur, hex, netName, paintOf, shuffle, spec, tabBar, toast, SPARRTXT } from './core.js';
 import { SETUP_UI, liveryOf } from './garage.js';
 import { aiSpec, carModeRow, makeOpps, record, replayBtn, resTable, startRace, withBonus } from './tavling.js';
 import { pid } from './top.js';
@@ -87,6 +87,7 @@ export function invitePanel(room) {
 export const roomLink = code => location.origin + location.pathname + '?rum=' + code;
 export function setRumParam(code) { try { const q = new URLSearchParams(location.search); if (code) q.set('rum', code); else q.delete('rum'); const t = q.toString(); history.replaceState(null, '', location.pathname + (t ? '?' + t : '')); } catch (e) { } }
 export function openRoom(code, host) {
+  if (sparrad()) { toast(SPARRTXT); return; }
   if (ON.room) ON.room.leave();
   const room = ON.room = new Room({ code, host, me: netMe(), onChange: () => { if (U.view === 'online') render(); } });
   room.onChat = m => { if (m.id !== room.id && room.race?.msg && !room.race.dead) room.race.msg(`💬 <b>${esc(m.name)}</b>: ${esc(m.text)}`, 3.2); };

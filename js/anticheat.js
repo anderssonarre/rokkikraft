@@ -46,25 +46,28 @@ export function checkEntry(trk, e, laps = 1, standing = !!e?.s) {
   return checkLaps(trk, P, e.t, laps, standing) || checkPhysics(trk, P); }
 
 // ---------- vakten i loppet ----------
+const KL = () => globalThis.document?.timeline?.currentTime ?? performance.now(); // en andra klocka: fuskprogram som skruvar upp hastigheten ändrar sällan båda
 const print = s => JSON.stringify(Object.entries(s).filter(([, v]) => typeof v === 'number' || typeof v === 'string' || Array.isArray(v)));
 export class Vakt {
   constructor(race) { this.P = []; this.cut = []; this.laps = []; this.sim = 0; this.start(); this.spec = race.player?.spec; this.fp = this.spec ? print(this.spec) : ''; this.lt = -1; }
-  start() { this.d0 = Date.now(); this.p0 = performance.now(); } // klockan börjar vid startljuset; bilens värden låses redan när loppet byggs
+  start() { this.p0 = performance.now(); this.d0 = KL(); } // klockan börjar vid startljuset; bilens värden låses redan när loppet byggs
   step(c, t, dt) { this.sim += dt; if (this.lt < 0) { this.lt = t; this.x = c.x; this.z = c.z; this.P.push([c.x, c.z]); this.T0 = t; return; }
     while (this.T0 + this.P.length * STEP <= t && this.P.length < 12000) { const k = t > this.lt ? (this.T0 + this.P.length * STEP - this.lt) / (t - this.lt) : 1; this.P.push([this.x + (c.x - this.x) * k, this.z + (c.z - this.z) * k]); }
     this.lt = t; this.x = c.x; this.z = c.z; }
+  stracka() { let d = 0; for (let i = 1; i < this.P.length; i++) d += Math.hypot(this.P[i][0] - this.P[i - 1][0], this.P[i][1] - this.P[i - 1][1]); return d; }
   reset() { this.cut.push(this.P.length); }                   // spelet ställde tillbaka bilen på vägen
   lap(t, end) { this.laps.push({ t, a: end - t, b: end }); }
   part(a, b) { const i = Math.max(0, Math.floor((a - this.T0) / STEP) - 3), j = Math.min(this.P.length, Math.ceil((b - this.T0) / STEP) + 4); return this.cut.some(c => c >= i - 1 && c <= j) ? null : this.P.slice(i, j); }
   // clock = false i testerna (de kör loppet snabbare än verkligheten)
-  result(trk, { clock = true, finishT = null, laps = 1 } = {}) {
-    let why = ''; const wall = Math.max(Date.now() - this.d0, performance.now() - this.p0) / 1000;
-    if (this.spec && print(this.spec) !== this.fp) why = 'bilen ändrades under loppet'; else if (clock && this.sim > wall * 1.05 + 2) why = 'spelet kördes för snabbt'; else why = checkPhysics(trk, this.P, this.cut);
+  result(trk, { clock = true, finishT = null, laps = 1, spec = this.spec } = {}) {
+    let why = ''; const wall = Math.min(KL() - this.d0 + 250, performance.now() - this.p0) / 1000;
+    if (this.spec && (spec !== this.spec || print(this.spec) !== this.fp)) why = 'bilen ändrades under loppet'; else if (clock && this.sim > wall * 1.05 + 2) why = 'spelet kördes för snabbt'; else if (finishT && this.stracka() < laps * trk.n * trk.ds * 0.75) why = 'gick i mål utan att köra klart'; else why = checkPhysics(trk, this.P, this.cut);
     const out = { ok: !why, why, lap: null, run: null }; if (why) return out;
     for (const L of [...this.laps].sort((a, b) => a.t - b.t).slice(0, 3)) { const P = this.part(L.a, L.b); if (P) { const e = { t: Math.round(L.t * 1000) / 1000, tr: pack(P), ...(L.a < 0.01 ? { s: 1 } : {}) }; if (!checkEntry(trk, e)) { out.lap = e; break; } } }
     if (finishT && Math.abs(this.T0) < 0.05) { const P = this.part(0, finishT); if (P) { const e = { t: Math.round(finishT * 1000) / 1000, tr: pack(P) }; if (!checkEntry(trk, e, laps, true)) out.run = e; } }
     return out; }
 }
+Object.freeze(Vakt.prototype); Object.freeze(Vakt);
 
 // ---------- motståndarna online: lägesrapporterna måste hänga ihop ----------
 // prev/now = { t (ms, avsändarens klocka), x, z, vx, vy, prog, wall (ms, vår klocka) }. Returnerar orsaken när det blivit för många fel.

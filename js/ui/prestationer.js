@@ -30,7 +30,7 @@ export const hasAch = id => !!S.ach?.[id];
 // Lås upp en prestation (en gång): belöning + toast. Renderar inte själv.
 export function achieve(id) {
   const a = byId[id]; if (!a || hasAch(id)) return false;
-  (S.ach ||= {})[id] = Date.now(); PAY(a[4]); save();
+  (S.ach ||= {})[id] = Date.now(); PAY(a[4], id); save();
   (U.achQ ||= []).push(`${a[1]} <b>${a[2]}</b> · +${eur(a[4])}`); return true;
 }
 // Gå igenom alla prestationer som har ett mätbart mål

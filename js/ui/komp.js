@@ -1,7 +1,7 @@
 // Inställningar och kontroller.
 // (Del av menysystemet – se js/ui.js för render() och åtgärderna.)
 import { CLASSES, DRV_ORDER, clsReq } from '../data.js';
-import { S, save, reset } from '../state.js';
+import { S, save, reset, sparrad } from '../state.js';
 import { CAM_NAMES, DEFAULT_CAM } from '../race.js';
 import { ACTIONS, binds, getPad, padName, isWheel, captureNext } from '../input.js';
 import { U, ddPanel, toast, fixDrvCls, spec } from './core.js';
@@ -51,6 +51,7 @@ export function settings() {
     <p class="dim">Avancerad däckmodell: kalla däck (under ca 58 °C, t.ex. första sekunderna) och överhettade däck (över ca 98 °C) greppar sämre, lågt däcktryck värmer däcken snabbare och heta bromsar bleknar. Se däcktemperaturerna i telemetrin [T]. Av = som förut.</p>
     <p class="dim">Hårda smällar kan skada styrningen (ett hjul blir snett och bilen drar åt ena hållet) och växellådan (högsta växeln försvinner, växlingarna blir långsammare). Lagas i depån. Oskadad bil kör exakt som vanligt.</p>`, { ico: '🧪', sub: 'Skador, mjukkroppsfysik, extrem bilfysik, formation, hjulspår och däckmodell' })}
   ${controlsPanel()}
+  ${vaktPanel()}
   ${ddPanel('s-save', 'Sparning', `<p class="dim">Pengar, bilar, delar, katsastuskortti, varningar och resultat sparas lokalt i webbläsaren – bara på den här enheten och adressen.</p>
     <h3>Flytta sparningen</h3><p class="dim">Exportera ger en kod. Kopiera den och klistra in den under Importera i den andra webbläsaren (annan mobil, dator eller ny adress). Egna uppladdade 3D-modeller följer inte med.</p>
     <div class="row"><button class="btn small" data-act="save-export">📤 Exportera sparning</button>${U.saveCode ? `<button class="btn small ghost" data-act="save-copy">📋 Kopiera koden</button>` : ''}</div>
@@ -77,6 +78,13 @@ export function controlsPanel() {
     <p class="dim">Tips: för pedaler som står på +1 när de är släppta – välj "Ändra" och tryck ner pedalen helt, så känner spelet av riktningen automatiskt.</p>`, { open: !!U.capture, ico: '🎮', sub: 'Tangentbord, handkontroll och ratt – byt knappar' });
 }
 // Webbappen: installera Rokkikraft på hemskärmen (helskärm, egen ikon, startar utan webbläsarens adressfält)
+// 🛡 Rokkivakten: kassaboken och stoppade fuskförsök (js/state.js, js/vakt.js)
+const VAKTN = { lopp: 'Lopp och tävlingar', online: 'Online', sponsor: 'Sponsorer', dag: 'Dagens utmaning', prestation: 'Prestationer', 'karriärmål': 'Karriärens belöningar', 'säsong': 'Säsonger', marknad: 'Sålda bilar', kod: 'Koder', protest: 'Protester', lott: 'Bil såld på tävling' };
+function vaktPanel() { const b = S.bok, lås = sparrad(), n = b.varn.length;
+  return ddPanel('s-vakt', '🛡 Rokkivakten', () => `<p class="${lås ? 'warnbox' : 'okbox'}">${lås ? `Spärrad till ${new Date(lås).toLocaleString('sv-FI', { dateStyle: 'short', timeStyle: 'short' })}` : '✓ Allt ser bra ut'}</p>
+    <p class="dim">Rokkivakten är spelets anticheat. Den för bok över alla pengar, kontrollerar körlinjen i varje lopp och betalar bara ut priser för lopp som verkligen har körts.</p>
+    <table class="stats"><tr><td>Godkända lopp</td><td>${b.n}</td></tr><tr><td>Stoppade försök</td><td>${n}</td></tr><tr><td>Saldo när boken öppnades</td><td>${Math.round(b.start).toLocaleString('sv-FI')} €</td></tr>
+      ${Object.entries(b.in).filter(([k, v]) => v > 0 && VAKTN[k]).map(([k, v]) => `<tr><td>${VAKTN[k]}</td><td>+${Math.round(v).toLocaleString('sv-FI')} €</td></tr>`).join('')}<tr><td>Utgifter</td><td>−${Math.round(b.ut).toLocaleString('sv-FI')} €</td></tr></table>`, { sub: 'Anticheat, kassabok och stoppade försök' }); }
 const isApp = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true || window.__rkInstalled;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function appPanel() {

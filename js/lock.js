@@ -24,5 +24,7 @@ export const KEY = 'rokkikraft-v2', SIG = 'rokkikraft-sig', BAK = 'rokkikraft-ba
 const FREE = new Set(['ghosts', 'daySheets', 'notices', 'settings', 'aids', 'laps']);
 export const core = s => { const o = {}; for (const k of Object.keys(s)) if (!FREE.has(k)) o[k] = s[k]; return JSON.stringify(o); };
 const P = [0x52, 0x6b, 0x4b, 0x9d, 0x31, 0xe7, 0x5a, 0x14].map((v, i) => (v ^ (i * 37)).toString(36)).join('-');
-export const seal = txt => sha256(P + sha256(txt.length + '|' + txt + '|' + P));
+const seal = txt => sha256(P + sha256(txt.length + '|' + txt + '|' + P));
+// förseglaren lämnas ut en enda gång, till state.js när spelet startar: annars kunde vem som helst försegla en ändrad sparning
+let given = false; export const sigillnyckel = () => (given ? null : (given = true, seal));
 export const sealed = (s, sig) => typeof sig === 'string' && seal(core(s)) === sig;

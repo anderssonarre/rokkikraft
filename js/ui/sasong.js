@@ -4,7 +4,7 @@
 // Säsongen börjar måndag 00:00 och slutar söndag 23:59 (finsk tid). När den är slut betalas prispengarna ut
 // (Super: 10 000 / 5 000 / 1 000 €, övriga klasser 10 % av det) och topp 10 får en pokal.
 import { TRACKS, SURF, CLASSES, CAREER } from '../data.js';
-import { S, save, nyckel } from '../state.js';
+import { S, save, nyckel, sparrad } from '../state.js';
 import { SeasonBoard, SessionBoard, trophyPlaces } from '../net.js';
 import { U, esc, eur, toast, currentInsp, topLevel, WEATHER, tabBar, carNick, clsBlock, ddPanel } from './core.js';
 import { carById } from '../engine.js';
@@ -34,7 +34,7 @@ function board(id) {
   if (!B.board || B.id !== id) { try { B.board?.close(); } catch (e) { } B.id = id; try { B.board = new SeasonBoard(id, () => { if (U.view === 'sasong' || U.view === 'sastab') render(); }); } catch (e) { B.board = null; } }
   return B.board;
 }
-function publish() { const s = mySeason(), b = board(s.id); if (b && Object.keys(s.pts).length) b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); }
+function publish() { if (sparrad()) return; const s = mySeason(), b = board(s.id); if (b && Object.keys(s.pts).length) b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); }
 
 // Data: förarens tävlingsdag som eräkaavio (startordning, resultat, straff) – samma form som publiceras till SessionBoard
 export function dayEntry(ev, me, key) {
@@ -58,8 +58,8 @@ EV_HOOKS.end.push((ev, me) => {
   D[key + ':' + cls] = entry; const ks = Object.keys(D).sort((a, b) => D[a].t - D[b].t); while (ks.length > 40) delete D[ks.shift()]; // de 40 senaste sparas lokalt
   (S.dayPend ||= []).push({ key, season: s.id, round: ev.season.round, cls, pos: me.pos, pts, t: Date.now() });
   ev.dataKey = key;
-  try { sesBoard(key)?.publish(entry); } catch (e) { }
-  save(); if (s === cur) publish(); else { const b = new SeasonBoard(s.id, () => { }); b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); setTimeout(() => b.close(), 15000); }
+  try { if (!sparrad()) sesBoard(key)?.publish(entry); } catch (e) { }
+  save(); if (s === cur) publish(); else if (!sparrad()) { const b = new SeasonBoard(s.id, () => { }); b.publish({ id: kid(), name: myName(), team: S.team || '', pts: s.pts, n: s.n, t: Date.now() }); setTimeout(() => b.close(), 15000); }
   toast(`📆 Säsongen: +${pts} p i ${CLASSES[cls] || cls} (totalt ${s.pts[cls]} p) · pokalen avgörs när tävlingen stängt`);
 });
 
@@ -79,7 +79,7 @@ export function settleDays() {
   const tick = () => {
     if (!ob.connected || !ob.t0 || Date.now() - ob.t0 < 5000) { if (Date.now() - t0 < 30000) return setTimeout(tick, 1000);
       if (Date.now() - p.t > 3 * 864e5) { award(p, p.pos, 1); return done(); } ob.close(); DS.settling = false; return; } // försöker igen nästa gång
-    const mine = S.daySheets?.[p.key + ':' + p.cls]; if (mine && !ob.list.has(kid() + ':' + p.cls)) ob.publish({ ...JSON.parse(JSON.stringify(mine)), id: kid() }); // saknas på tavlan: skicka igen
+    const mine = S.daySheets?.[p.key + ':' + p.cls]; if (mine && !ob.list.has(kid() + ':' + p.cls) && !sparrad()) ob.publish({ ...JSON.parse(JSON.stringify(mine)), id: kid() }); // saknas på tavlan: skicka igen
     const L = ob.ranked(p.cls), pl = trophyPlaces(L), k = L.findIndex(e => e.id === kid());
     award(p, k >= 0 ? pl[k] : p.pos, L.length || 1); done();
   };
@@ -93,7 +93,7 @@ export function payout(s, standings) {
     const prize = prizeFor(cls, pos); money += prize;
     if (pos <= 10) (S.trophies ||= []).push({ kind: 'season', season: s.id, year, cls, pos, of: L.length, pts: s.pts[cls], prize, t: Date.now() });
     msg.push(`${CLASSES[cls] || cls}: plats ${pos} av ${L.length}${prize ? `, ${eur(prize)}` : ''}${pos <= 10 ? ' 🏆' : ''}`); }
-  PAY(money); S.seasonLast = { id: s.id, year, msg, money }; save();
+  PAY(money, s.id); S.seasonLast = { id: s.id, year, msg, money }; save();
   toast(`🏁 Säsongen ${year} är slut! ${msg.length ? msg.join(' · ') : 'Ingen placering med poäng.'}`);
   return { money, msg };
 }

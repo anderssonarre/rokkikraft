@@ -5,6 +5,8 @@ import { TYRES, CARS, ENGINES, CLASSES, CLASS_RULES, BUILD, UPG, FUELS, DIESEL, 
 import { buildSpec, engineAt, curve, carById, fuelById, defaultTune, fmt, formatCarNum, SETUP_DEF, DRV_CONV, checkInspection } from '../engine.js';
 import { doneList } from '../market.js';
 import { S, save, activeCar, bodyOf, setBody, nyckel, bilnyckel } from '../state.js';
+import { sha256 } from '../lock.js';
+import { KODER, BILKOD, DELKOD } from '../vakt.js';
 import { parseGlb, saveCustomModel, deleteCustomModel, customModelInfo, customModel, materialStats, manifest } from '../../graphics/assets/ModelLoader.js';
 import { hash, mulberry } from '../gl.js';
 import { U, acc, currentInsp, clsChips, drvNote, carNick, dd, ddPanel, esc, eur, hex, paintOf, pick, spec, spinTo, stats, stockSpec, tabBar, toast } from './core.js';
@@ -535,20 +537,19 @@ export const ACT_GARAGE = {
     }
   },
   // Personliga engångskoder: bara SHA-256-summorna finns i koden, själva koderna vet bara ägaren. Varje kod ger sin summa en gång per sparfil.
-  async redeem() { const el = document.getElementById('redeemCode'), v = (el?.value || '').trim().toUpperCase(); if (!v) return;
-    let h = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { }
-    const amt = { '81afbefeea7f5c78f397572e3cbe5ae098074b53899f6610335cb547e92dfdfb': 20000, '96b73c55ac1fef46e5181e7cad3e7b45b64e61a848f66879f31572350fb6940d': 50000, '37fc61d348006100a72d0db722a1fa6bfdc1c4ad931bdd20a3e39cb6a5042c3d': 10000, '69d6890c77565c4f7c859c5930bf9813f22b88a0b86c6d965e638a7272c3631e': 200000, 'f0241ad2e6d48770c08e94fb6bafd774617739289acec7edd97809e5a22138be': 5000, '64010c57f52f4a850b06022f9b744d1bf379ef2d9687a0e876789caa439e7dbe': 300000 }[h];
-    const CARCODE = { '9079674645377aee3ffd02df647575691a6782f06d6163097459355538113d05': { car: 'volvo_v8_super', perks: ['hp3000', 'cool250'] } }[h], PERK = { '483641c3e82bcc15d1fde47f16bbe507dd91ca85953194f017e0cc4fc6418740': ['stage3', 'cool300'] }[h], PERKNAME = { stage3: 'Stage 3 (dubbel effekt)', cool300: '300 kW kylare' };
+  redeem() { const el = document.getElementById('redeemCode'), v = (el?.value || '').trim().toUpperCase(); if (!v) return;
+    const h = sha256(v), amt = KODER[h]; // egen SHA-256 (js/lock.js), inte webbläsarens: den kan ett tillägg byta ut
+    const CARCODE = h === BILKOD ? { car: 'volvo_v8_super', perks: ['hp3000', 'cool250'] } : null, PERK = h === DELKOD ? ['stage3', 'cool300'] : null, PERKNAME = { stage3: 'Stage 3 (dubbel effekt)', cool300: '300 kW kylare' };
     if (CARCODE) { S.redeemed = S.redeemed || []; if (S.redeemed.includes(h)) { toast('Koden är redan inlöst.'); render(); return; }
       const id = CARCODE.car, c = carById(id); if (!S.cars[id]) S.cars[id] = { build: { strip: 1, cage: 1, seat: 1, net: 1, switch: 1 }, tyres: ['std', 'ccplus'], upg: { superkit: 1 }, paint: pick(PAINTS).id, num: 1 + Math.floor(Math.random() * 99), bw: 'wb', katsastusNo: 100 + Math.floor(Math.random() * 890), tune: { ...defaultTune(), tyre: 'ccplus' } };
-      const cs = S.cars[id]; cs.perks = { ...(cs.perks || {}) }; for (const k of CARCODE.perks) cs.perks[k] = 1; S.active = id; S.redeemed.push(h); BIL(id); save();
+      const cs = S.cars[id]; cs.perks = { ...(cs.perks || {}) }; for (const k of CARCODE.perks) cs.perks[k] = 1; S.active = id; S.redeemed.push(h); BIL(id, h); save();
       toast(`🎁 ${c.name}: 3000 hk och 250 kW kylare – står i garaget som aktiv bil!`); render(); return; }
     if (PERK) { const cs = activeCar(); if (!cs) { toast('Köp en bil först – koden läggs på den aktiva bilen.'); render(); return; }
       S.redeemed = S.redeemed || []; if (S.redeemed.includes(h)) { toast('Koden är redan inlöst.'); render(); return; }
-      S.redeemed.push(h); cs.perks = { ...(cs.perks || {}) }; for (const k of PERK) cs.perks[k] = 1; BIL(S.active); save(); toast(`${PERK.map(k => PERKNAME[k]).join(' och ')} monterat på ${carById(S.active).name}!`); render(); return; }
+      S.redeemed.push(h); cs.perks = { ...(cs.perks || {}) }; for (const k of PERK) cs.perks[k] = 1; BIL(S.active, h); save(); toast(`${PERK.map(k => PERKNAME[k]).join(' och ')} monterat på ${carById(S.active).name}!`); render(); return; }
     if (!amt) { toast('Ogiltig kod.'); render(); return; }
     S.redeemed = S.redeemed || []; if (S.redeemed.includes(h)) { toast('Koden är redan inlöst.'); render(); return; }
-    S.redeemed.push(h); PAY_KOD(amt); save(); toast(`+${eur(amt)} insatt!`); render(); },
+    S.redeemed.push(h); const fick = PAY_KOD(amt, h); save(); toast(fick ? `+${eur(fick)} insatt!` : 'Koden är redan inlöst.'); render(); },
   'drv-set'(a) { const cs = activeCar(), s = buildSpec(S.active, cs, cs.tune), cur = drvNow(cs, s), cost = drvCost(cs, s, a); if (!DRV_LABEL[a] || a === cur || S.money < cost) return;
     if (a === 'awd' && !cs.awdKit && !(currentInsp().cls === 'super' || currentInsp().cls === 'supersenior' || s.superReady)) return;
     S.money -= cost; if (a === 'awd') { cs.upg.awd = 1; delete cs.awdKit; } else { if (cs.upg.awd) { delete cs.upg.awd; cs.awdKit = 1; } if ((cs.drv || s.baseDrv) !== a) { if (a === s.baseDrv) delete cs.drv; else cs.drv = a; } }
