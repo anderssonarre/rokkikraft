@@ -21,7 +21,7 @@ document.getElementById('here').textContent = location.host;
 const box = document.getElementById('exp'), code = exportCode(), sm = code && summary(code);
 if (!code) box.innerHTML = '<b class="err">Ingen sparning hittades här.</b><p class="dim">Öppna sidan i samma webbläsare (och samma app, t.ex. Safari) som du spelat i.</p>';
 else {
-  box.innerHTML = `<b class="ok">Sparning hittad${sm ? `: ${sm.name ? sm.name + ', ' : ''}${sm.cars} bil(ar), ${Math.round(sm.money || 0).toLocaleString('sv-FI')} €` : ''}</b>
+  box.innerHTML = `<b class="ok">Sparning hittad${sm ? `: ${sm.name ? sm.name + ', ' : ''}${sm.cars} bil(ar), ${Math.round(sm.money || 0).toLocaleString('sv-FI')} 𝗋` : ''}</b>
     <textarea id="out" rows="6" readonly></textarea><button id="cp">📋 Kopiera koden</button><span id="cpMsg" class="ok"></span>`;
   const out = document.getElementById('out'); out.value = code;
   document.getElementById('cp').onclick = async () => { try { await navigator.clipboard.writeText(code); document.getElementById('cpMsg').textContent = ' Kopierad!'; } catch (e) { out.focus(); out.select(); document.getElementById('cpMsg').textContent = ' Markera och kopiera.'; } };

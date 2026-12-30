@@ -44,7 +44,7 @@ const REMOVED_21_12 = [
   ['ford_rs200', 450000, 'Voortti RS200 Evolution 1986'],
   ['lancia_delta', 80000, 'Lansia Telta Integraali 1992'],
   ['toyota_celica', 35000, 'Tojo Seliika GT-Four ST185 1993']];
-// Startbilen: en slumpad vanlig bil ur 850 €-klassen (myyntiluokka), i gatskick – inte rensad, ingen bur, inget besiktningskort, inga trimdelar
+// Startbilen: en slumpad vanlig bil ur 850 𝗋-klassen (myyntiluokka), i gatskick – inte rensad, ingen bur, inget besiktningskort, inga trimdelar
 export const STARTERS = CARS.filter(c => c.price === 850 && c.cls !== 'super').map(c => c.id);
 function starterCar() {
   const id = STARTERS[Math.floor(Math.random() * STARTERS.length)] || 'mazda626_gd', P = PAINTS.filter(p => !p.lvl);
@@ -97,8 +97,8 @@ function starters(st) {
     for (const [aid, a] of Object.entries(st.mk?.ads || {})) if (a.model === id) delete st.mk.ads[aid];
     if (st.active === id) st.active = Object.keys(st.cars || {}).find(k => !st.cars[k].mkAd) || null;
   }
-  if (rm.length) (st.notices ||= []).push(rm.length === 1 ? `${rm[0][0]} har tagits bort ur spelet. Du har fått tillbaka ${rm[0][1].toLocaleString('sv-SE')} €.`
-    : `${rm.map(r => r[0]).join(', ')} har tagits bort ur spelet. Du har fått tillbaka ${rm.reduce((a, r) => a + r[1], 0).toLocaleString('sv-SE')} €.`);
+  if (rm.length) (st.notices ||= []).push(rm.length === 1 ? `${rm[0][0]} har tagits bort ur spelet. Du har fått tillbaka ${rm[0][1].toLocaleString('sv-SE')} 𝗋.`
+    : `${rm.map(r => r[0]).join(', ')} har tagits bort ur spelet. Du har fått tillbaka ${rm.reduce((a, r) => a + r[1], 0).toLocaleString('sv-SE')} 𝗋.`);
   // utan bil i garaget (alla ens bilar var borttagna): en ny startbil
   if (!st.active || !st.cars?.[st.active]) { if (!Object.keys(st.cars || {}).length) { const [id, car] = starterCar(); st.cars = { [id]: car }; } st.active = Object.keys(st.cars).find(k => !st.cars[k].mkAd) || Object.keys(st.cars)[0]; }
   // sponsornas namn hämtas alltid ur listan (en sponsor bytte namn 30.12.2026)

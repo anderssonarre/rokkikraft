@@ -75,7 +75,7 @@ function trText(node) {
   const v = node.nodeValue; if (!v || done.get(node) === v || !/[A-Za-zÅÄÖåäö]/.test(v)) return;
   const p = node.parentNode; if (p && (SKIP.has(p.nodeName) || p.closest?.('[data-noi18n]'))) return;
   const s = norm(v); if (!s) return; const t = tr(s); if (t == null) return;
-  const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0], out = lead + t + trail;
+  const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0], out = (lead + t + trail).replace(/ 𝗋/gu, '\u00a0𝗋'); // valutatecknet på samma rad som beloppet
   done.set(node, out); node.nodeValue = out;
 }
 function trEl(el) {

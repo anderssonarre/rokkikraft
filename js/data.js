@@ -33,14 +33,14 @@ export const CLASS_RULES = {
     fee: 60, minLaps: 2, gridRows: 2, joker: false, sideContact: true,
     turbo: false, diffFwd: false, rallyTires: false, maxMass: 1800,
     salePrice: 850, saleFrom: 'semi', prefix: '', age: '18+ år',
-    desc: 'Framhjulsdrivna bilar (etuveto). Fri trimningsgrad men turbo och lustgas är förbjudna. Diffspärr (lukkoperä) är ej tillåten på framhjulsdrivna bilar i myyntiluokat. Endast gatgodkända däck på sommaren (rallydubbdäck på vintern). Start från 2 led (7 m mellanrum), min 2 varv, ingen lisälenkki. Semifinal- och finalbilar har myyntivelvoite (850 €).',
+    desc: 'Framhjulsdrivna bilar (etuveto). Fri trimningsgrad men turbo och lustgas är förbjudna. Diffspärr (lukkoperä) är ej tillåten på framhjulsdrivna bilar i myyntiluokat. Endast gatgodkända däck på sommaren (rallydubbdäck på vintern). Start från 2 led (7 m mellanrum), min 2 varv, ingen lisälenkki. Semifinal- och finalbilar har myyntivelvoite (850 𝗋).',
   },
   kardaani: {
     id: 'kardaani', name: 'Kardaani Rock', short: 'Kardaani', drv: 'rwd',
     fee: 60, minLaps: 2, gridRows: 2, joker: false, sideContact: true,
     turbo: false, diffFwd: false, rallyTires: false, maxMass: 1800,
     salePrice: 850, saleFrom: 'semi', prefix: '', age: '18+ år',
-    desc: 'Bakhjulsdrivna bilar (takaveto). Fri trimningsgrad men turbo och lustgas är förbjudna. Svetsad diff / lukkoperä är tillåten! Endast gatgodkända däck på sommaren (rallydubbdäck på vintern). Start från 2 led (7 m mellanrum), min 2 varv, ingen lisälenkki. Semifinal- och finalbilar har myyntivelvoite (850 €). Kör du både Vetari och Kardaani samma helg är avgiften 100 € totalt.',
+    desc: 'Bakhjulsdrivna bilar (takaveto). Fri trimningsgrad men turbo och lustgas är förbjudna. Svetsad diff / lukkoperä är tillåten! Endast gatgodkända däck på sommaren (rallydubbdäck på vintern). Start från 2 led (7 m mellanrum), min 2 varv, ingen lisälenkki. Semifinal- och finalbilar har myyntivelvoite (850 𝗋). Kör du både Vetari och Kardaani samma helg är avgiften 100 𝗋 totalt.',
   },
   super: {
     id: 'super', name: 'Super Rock', short: 'Super', drv: 'any',
@@ -54,35 +54,35 @@ export const CLASS_RULES = {
     fee: 0, minLaps: 3, gridRows: 1, joker: true, sideContact: false,
     turbo: false, diffFwd: false, rallyTires: false, maxMass: 1800,
     salePrice: 850, saleFrom: 'B', prefix: 'J', age: '15–18 år',
-    desc: 'För 15–18-åringar med fram- eller bakhjulsdriven bil (ingen turbo). Debutanter gör skriftligt prov och körprov före tävling. Kräver sidospeglar på båda sidor och J framför numret. Total kontaktförbud (A3) och egen körlinje. Start från 1 led, min 3 varv + lisälenkki. A- och B-finalbilar har myyntivelvoite (850 €). Anmälningsavgift 0 € säsongen 2026 (Rokkiralli ry betalar).',
+    desc: 'För 15–18-åringar med fram- eller bakhjulsdriven bil (ingen turbo). Debutanter gör skriftligt prov och körprov före tävling. Kräver sidospeglar på båda sidor och J framför numret. Total kontaktförbud (A3) och egen körlinje. Start från 1 led, min 3 varv + lisälenkki. A- och B-finalbilar har myyntivelvoite (850 𝗋). Anmälningsavgift 0 𝗋 säsongen 2026 (Rokkiralli ry betalar).',
   },
   lady: {
     id: 'lady', name: 'Lady Rock', short: 'Lady', drv: 'any',
     fee: 40, minLaps: 3, gridRows: 1, joker: true, sideContact: true,
     turbo: false, diffFwd: false, rallyTires: false, maxMass: 1800,
     salePrice: 850, saleFrom: 'C', prefix: 'L', age: '18+ år',
-    desc: 'Damklassen för både fram- och bakhjulsdrivna bilar (ingen turbo, gatdäck på sommaren / rallydubb på vintern). Bokstaven L framför startnumret. Start från 1 led, min 3 varv + lisälenkki. Sidokontakt i samma färdriktning framför bakhjulet är tillåten. A–C-finalbilar har myyntivelvoite (850 €). Anmälningsavgift 40 €.',
+    desc: 'Damklassen för både fram- och bakhjulsdrivna bilar (ingen turbo, gatdäck på sommaren / rallydubb på vintern). Bokstaven L framför startnumret. Start från 1 led, min 3 varv + lisälenkki. Sidokontakt i samma färdriktning framför bakhjulet är tillåten. A–C-finalbilar har myyntivelvoite (850 𝗋). Anmälningsavgift 40 𝗋.',
   },
   senior: {
     id: 'senior', name: 'Senior Rock', short: 'Senior', drv: 'any',
     fee: 40, minLaps: 3, gridRows: 1, joker: true, sideContact: true,
     turbo: false, diffFwd: false, rallyTires: false, maxMass: 1800,
     salePrice: 850, saleFrom: 'A', prefix: '', age: '50+ år',
-    desc: 'För förare som fyllt 50 år med Vetari-, Lady- eller Kardaani-bil (6–18 förare). Start från 1 led, min 3 varv + lisälenkki. A-finalbilar har myyntivelvoite (850 €). Anmälningsavgift 40 €.',
+    desc: 'För förare som fyllt 50 år med Vetari-, Lady- eller Kardaani-bil (6–18 förare). Start från 1 led, min 3 varv + lisälenkki. A-finalbilar har myyntivelvoite (850 𝗋). Anmälningsavgift 40 𝗋.',
   },
   supersenior: {
     id: 'supersenior', name: 'Super Senior Rock', short: 'Super Senior', drv: 'any',
     fee: 40, minLaps: 3, gridRows: 1, joker: true, sideContact: false,
     turbo: true, diffFwd: true, rallyTires: true, maxMass: Infinity,
     salePrice: 0, saleFrom: null, prefix: 'S', age: '50+ år',
-    desc: 'För förare som fyllt 50 år med Super-bil (6–18 förare). Turbo, rallydäck/slicks och diffspärr tillåtna. Start från 1 led, min 3 varv + lisälenkki, ingen sidokontakt (A3) och ingen myyntivelvoite. Anmälningsavgift 40 €.',
+    desc: 'För förare som fyllt 50 år med Super-bil (6–18 förare). Turbo, rallydäck/slicks och diffspärr tillåtna. Start från 1 led, min 3 varv + lisälenkki, ingen sidokontakt (A3) och ingen myyntivelvoite. Anmälningsavgift 40 𝗋.',
   },
 };
 
 export const CARS = [
   // Priserna är vad bilen kostar i gatskick (nya bilar i Marknad levereras alltid utan störtbur och bygge): vanliga bruksbilar
-  // kostar 850 € (rokkirallins myyntiluokka – nya spelare får en slumpad bil ur den här gruppen som startbil, se js/state.js),
-  // samlarbilar och klassiska rallybilar kostar vad de är värda (en Porsas kostar aldrig 850 €).
+  // kostar 850 𝗋 (rokkirallins myyntiluokka – nya spelare får en slumpad bil ur den här gruppen som startbil, se js/state.js),
+  // samlarbilar och klassiska rallybilar kostar vad de är värda (en Porsas kostar aldrig 850 𝗋).
   // ===================== RALLYCROSS-BILAR (myyntiluokka) =====================
   // ===================== VETARI – FRAMHJULSDRIVNA BILAR (ETUVETO) =====================
   { id: 'kadett', name: 'Oobeli Kadotti 2.0 16V & 2.5 V6', nick: 'Kadotin', cls: 'vetari', drv: 'fwd', body: 'hatch', price: 850,
@@ -142,7 +142,7 @@ export const CARS = [
     tag: 'Silverfärgad Passeli-kombi – 2,0 8V, 115 hk',
     desc: 'Manda är en silverfärgad Passeli Farmari med lerstänk längs trösklarna. Segt vridmoment från 2,0-liters åttaventilaren; 1,8 20V och 2,8 V6 passar också.' },
 
-  // Gatbilar under 850 €: köps i originalskick (inte rensade, ingen bur, inget besiktningskort) och måste byggas och besiktas som startbilen
+  // Gatbilar under 850 𝗋: köps i originalskick (inte rensade, ingen bur, inget besiktningskort) och måste byggas och besiktas som startbilen
   { id: 'mazda626_gd', name: 'Matsula Kuusikko halvkombi 1988', nick: 'Kuusikkon', cls: 'vetari', drv: 'fwd', body: 'hatch', price: 400,
     Vd: 2.0, cyl: 4, redline: 7000, rc: 9.2, etaPeak: 0.9, peakRpm: 4800, mass: 1120, regMass: 1200, wb: 2.575, front: 0.62,
     final: 4.105, gears: [3.31, 1.83, 1.31, 1.03, 0.80], CdA: 0.62, cool: 50, boost: 0,

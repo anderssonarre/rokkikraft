@@ -259,7 +259,7 @@ export function eventView() {
   if (ev.lastHeat && ev.lastHeat.res) {
     const lh = ev.lastHeat, isA = lh.round === 'final' && lh.letter === 'A';
     h += `<section class="panel"><h2>Resultat: ${heatName(lh)}</h2>${resTable(lh.res, isA ? (r, i) => A_TABLE[i] : null)}
-      ${ev.protestable ? `<div class="warnbox" style="margin-top:8px">Du fick straff <b>${ev.last.sanction}</b>. Du kan lämna in en skriftlig protest för <b>50 €</b>.<div class="row" style="margin-top:8px"><button class="btn small" data-act="ev-protest" ${S.money >= 50 ? '' : 'disabled'}>📝 Lämna in protest (50 €)</button></div></div>` : ''}</section>`;
+      ${ev.protestable ? `<div class="warnbox" style="margin-top:8px">Du fick straff <b>${ev.last.sanction}</b>. Du kan lämna in en skriftlig protest för <b>50 𝗋</b>.<div class="row" style="margin-top:8px"><button class="btn small" data-act="ev-protest" ${S.money >= 50 ? '' : 'disabled'}>📝 Lämna in protest (50 𝗋)</button></div></div>` : ''}</section>`;
   }
 
   if (ev.over) {
@@ -268,7 +268,7 @@ export function eventView() {
       <div class="pills"><div><span>Prispengar</span><b>${eur(o.prize)}</b></div><div><span>Mästerskapspoäng</span><b>${o.pts} p</b></div><div><span>Varningar</span><b>${S.warnings} / 3</b></div></div>
       <h3>Slutresultat (A-finalens pris- och poängtabell)</h3><table class="res"><tr><th>#</th><th>Förare</th><th>Pris</th><th>Poäng</th></tr>${ch.overall.slice(0, 12).map(r => `<tr class="${r.id === 'me' ? 'me' : ''}"><td>${r.pos}</td><td>${esc(r.name)}</td><td>${r.prize ? eur(r.prize) : '–'}</td><td>${r.pts || '–'}</td></tr>`).join('')}</table>
       <p class="dim">${ev.hist.map(x => `${x.stage} ${x.pos}:a${x.flag ? ' (' + x.flag + ')' : ''}`).join(' → ')}</p>`;
-    if (ev.saleEligible && !ev.saleDone) h += `<div class="warnbox" style="margin:12px 0"><h3>🔨 Autojen myyntitilaisuus (850 €)</h3><p>Din bil omfattas av myyntivelvoite. Du har <b>${ev.arvat} st</b> egna lotter.</p><div class="row"><button class="btn small" data-act="ev-sale-run">🎲 Genomför lottdragningen</button><button class="btn small ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 €)</button></div></div>`;
+    if (ev.saleEligible && !ev.saleDone) h += `<div class="warnbox" style="margin:12px 0"><h3>🔨 Autojen myyntitilaisuus (850 𝗋)</h3><p>Din bil omfattas av myyntivelvoite. Du har <b>${ev.arvat} st</b> egna lotter.</p><div class="row"><button class="btn small" data-act="ev-sale-run">🎲 Genomför lottdragningen</button><button class="btn small ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 𝗋)</button></div></div>`;
     else if (ev.saleMsg) h += `<div class="okbox" style="margin:12px 0">${ev.saleMsg}</div>`;
     h += `<div class="row"><button class="btn" data-act="ev-close" ${ev.saleEligible && !ev.saleDone ? 'disabled' : ''}>${ev.season ? 'Tillbaka till säsongen' : 'Tillbaka till karriären'}</button><button class="btn ghost" data-act="data-ev">📊 Data</button></div></section>`;
     return h + historyPanel(ch);
@@ -279,7 +279,7 @@ export function eventView() {
   h += servicePanel(ev);
   h += `<section class="panel next"><h2>${isFinalRound ? `${ch.letter}-finalen` : ROUND[ch.round]}${!isFinalRound && ch.heats.length > 1 ? ` – ${ch.heats.length} heat startar samtidigt (separata lopp på samma bana)` : ''}</h2>
     ${isFinalRound ? `<p class="dim">Finalerna körs i ordning F → A. ${mine ? 'Det är din tur nu.' : 'Du väntar på din final – titta på eller simulera den här först.'}</p>` : ''}
-    ${ev.needKaatoInsp ? `<div class="warnbox">⚠ <b>KAATOKATSASTUS KRÄVS</b> efter rullningen.<div class="row" style="margin-top:6px"><button class="btn small" data-act="ev-kaato">🔧 Kaatokatsastus (40 €)</button></div></div>` : ''}
+    ${ev.needKaatoInsp ? `<div class="warnbox">⚠ <b>KAATOKATSASTUS KRÄVS</b> efter rullningen.<div class="row" style="margin-top:6px"><button class="btn small" data-act="ev-kaato">🔧 Kaatokatsastus (40 𝗋)</button></div></div>` : ''}
     ${ev.exhaustLoose ? `<div class="warnbox">⚠ Avgasröret har lossnat (110 dB-regeln) – laga före nästa heat.</div>` : ''}
     ${ev.parts && (ev.parts.steer >= 25 || ev.parts.gear >= 45) ? `<div class="warnbox">🔧 ${ev.parts.steer >= 25 ? `Styrningen är sned (${Math.round(ev.parts.steer)} %) – bilen drar åt ena hållet. ` : ''}${ev.parts.gear >= 45 ? `Växellådan är skadad (${Math.round(ev.parts.gear)} %) – högsta växeln saknas. ` : ''}Laga i depån.</div>` : ''}
     ${U.lastReplay ? `<div class="row">${replayBtn()}</div>` : ''}
@@ -289,7 +289,7 @@ export function eventView() {
     ${canSkip(ch, 'me') ? `<p class="dim">KESKÖIDÄ: hoppa över ${ch.round === 'alku' ? 'Alkuerä och gå direkt till Keräilyerä' : 'Keräilyerä och gå direkt till Last Call'}. Last Call, semifinal och finaler kan inte hoppas över.</p>` : ''}
     <div class="row wrap">${rd ? `<button class="btn" data-act="ev-next">Vidare till nästa omgång →</button>` : !mine ? `<button class="btn" data-act="ev-next">${isFinalRound ? 'Simulera finalen' : 'Simulera omgången'} och gå vidare →</button>` : ''}
       ${!ev.service && cost > 0 ? `<button class="btn ghost" data-act="ev-repair" ${S.money >= cost ? '' : 'disabled'}>🔧 Laga bilen (${eur(cost)})</button>` : ''}
-      ${ev.rules.salePrice > 0 ? `<button class="btn ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 €)</button>` : ''}
+      ${ev.rules.salePrice > 0 ? `<button class="btn ghost" data-act="ev-buy-arpa" ${S.money >= 20 ? '' : 'disabled'}>🎟 Köp lott (20 𝗋)</button>` : ''}
       <button class="btn ghost danger" data-act="ev-quit">${ev.hist.length === 0 && ev.feePaid > 0 ? 'Bryt före 1:a heatet (få hyvityskuitti)' : 'Avbryt dagen'}</button></div>
     <div class="pills"><div class="${ev.dmg > 65 ? 'bad' : ''}"><span>Skador</span><b>${Math.round(ev.dmg)} %</b></div><div><span>Däckslitage</span><b>${Math.round(ev.wear ? ev.wear[0] : 0)} / ${Math.round(ev.wear ? ev.wear[1] : 0)} %</b><small>fram / bak</small></div><div><span>Lotter</span><b>${ev.arvat} st</b></div></div></section>`;
   return h + historyPanel(ch);
@@ -442,15 +442,15 @@ export const ACT_TAVLING = {
     if (Math.random() < 0.45) {
       PAY_PROTEST(50);
       const pos = protestUpheld(ev);
-      toast(`✓ Protesten godkändes av domarjuryn! Straffet är struket helt – du placeras som om du aldrig fått det (${pos}:a). 50 € återbetalas.`);
+      toast(`✓ Protesten godkändes av domarjuryn! Straffet är struket helt – du placeras som om du aldrig fått det (${pos}:a). 50 𝗋 återbetalas.`);
     } else {
-      toast('✗ Protesten avslogs av domarjuryn. Avgiften på 50 € återbetalas ej.');
+      toast('✗ Protesten avslogs av domarjuryn. Avgiften på 50 𝗋 återbetalas ej.');
     }
     save();
   },
   'ev-buy-arpa'() {
     const ev = U.ev;
-    if (ev && S.money >= 20) { S.money -= 20; ev.arvat++; save(); toast(`🎟 Köpte 1 lott (arpa) för 20 € (du har nu ${ev.arvat} st).`); }
+    if (ev && S.money >= 20) { S.money -= 20; ev.arvat++; save(); toast(`🎟 Köpte 1 lott (arpa) för 20 𝗋 (du har nu ${ev.arvat} st).`); }
   },
   'ev-sale-run'() {
     const ev = U.ev; if (!ev || ev.saleDone) return;
@@ -464,7 +464,7 @@ export const ACT_TAVLING = {
       PAY_LOTT(850);
       // Bilen är såld och lämnar garaget – man måste köpa en ny (eller välja en annan man redan äger)
       const soldName = carById(S.active).name; delete S.cars[S.active]; S.active = Object.keys(S.cars)[0] || null;
-      ev.saleMsg = `🔨 <b>Autojen myyntitilaisuus</b>: En annan förare vann lottningen och köpte din <b>${soldName}</b> för <b>850 € kontant</b>! Bilen är borta ur garaget – ${S.active ? `du kör vidare med din <b>${carById(S.active).name}</b>` : 'köp en ny bil för att kunna tävla igen'}.`;
+      ev.saleMsg = `🔨 <b>Autojen myyntitilaisuus</b>: En annan förare vann lottningen och köpte din <b>${soldName}</b> för <b>850 𝗋 kontant</b>! Bilen är borta ur garaget – ${S.active ? `du kör vidare med din <b>${carById(S.active).name}</b>` : 'köp en ny bil för att kunna tävla igen'}.`;
     }
     save();
   },

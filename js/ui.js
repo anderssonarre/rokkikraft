@@ -111,7 +111,7 @@ export function initUI() {
   document.addEventListener('input', e => { const el = e.target.closest('input[type=range][data-in]'); if (!el) return; const b = el.closest('label')?.querySelector('span b'); if (b && ['lambda', 'finalScale'].includes(el.dataset.in)) b.textContent = (+el.value).toFixed(2).replace('.', ','); });
   // meddelanden från spelets egna ändringar (t.ex. bortplockade bilar): alla i samma ruta, som står kvar längre än vanligt
   if (S.notices?.length) { const n = S.notices; delete S.notices; save(); toast(n.map(t => esc(t)).join('<br>')); U.toastMs = 4000 + 3000 * n.length; }
-  if (S.econReset) { delete S.econReset; save(); toast('Ny ekonomi: du börjar om med 10 000 € och en slumpad bil i originalskick. Namn, statistik och rekord är kvar.'); }
+  if (S.econReset) { delete S.econReset; save(); toast('Ny ekonomi: du börjar om med 10 000 𝗋 och en slumpad bil i originalskick. Namn, statistik och rekord är kvar.'); }
   try { const c = cleanCode(new URLSearchParams(location.search).get('rum')); if (c.length === 4) { ON.code = c; U.view = 'online'; } } catch (e) { }
   render();
 }

@@ -59,7 +59,7 @@ for (const r of rows) {
     trimMax: trim, ...(risk ? { risk: +risk.toFixed(3) } : {}), ...(robust ? { robust: 1 } : {}), ...(t.heat ? { heat: t.heat } : {}), ...(t.long ? { long: 1 } : {}), ...(t.resp ? { resp: 1 } : {}),
     ...(fee ? { fee } : {}), price, donor: r['Donatorbil'], pros: r['Fördelar'], cons: r['Nackdelar'], charge: r['Laddning'], hpRange: [r['Effekt min (hk)'], r['Effekt max (hk)']], nmRange: [r['Vrid min (Nm)'], r['Vrid max (Nm)']],
     ...(vb ? { v8r: [vb.H, vb.B, vb.I, vb.T] } : {}), ...(tags.length ? { tags } : {}) };
-  rep.push(`${name.padEnd(22)} ${String(hp).padStart(4)} hk ${String(Math.round(nm)).padStart(4)} Nm → kurva ${Math.round(f.Tq)} Nm (${(f.err * 100).toFixed(1)} %) · effekt vid ${f.hpRpm} · moment vid ${f.tqRpm} · gräns ${f.red} · ${price} € ${fee ? '+' + fee : ''} trim ${trim}${risk ? ' risk ' + risk.toFixed(3) : ''}${robust ? ' robust' : ''}`);
+  rep.push(`${name.padEnd(22)} ${String(hp).padStart(4)} hk ${String(Math.round(nm)).padStart(4)} Nm → kurva ${Math.round(f.Tq)} Nm (${(f.err * 100).toFixed(1)} %) · effekt vid ${f.hpRpm} · moment vid ${f.tqRpm} · gräns ${f.red} · ${price} 𝗋 ${fee ? '+' + fee : ''} trim ${trim}${risk ? ' risk ' + risk.toFixed(3) : ''}${robust ? ' robust' : ''}`);
 }
 // växellådor (utväxlingar ungefärliga, efter originalbilarna)
 const GB = {

@@ -4,7 +4,7 @@
 import { CODES } from './data.js';
 
 export const NORMAL_PRIZE = [60, 35, 20, 15, 9, 4];                // vanligt lopp, plats 1–6
-export const A_TABLE = [[350, 25], [270, 20], [211, 15], [150, 12], [125, 10], [100, 8], [75, 6], [50, 4], [50, 2], [25, 1]]; // [€, poäng]
+export const A_TABLE = [[350, 25], [270, 20], [211, 15], [150, 12], [125, 10], [100, 8], [75, 6], [50, 4], [50, 2], [25, 1]]; // [𝗋, poäng]
 export const FIN = ['A', 'B', 'C', 'D', 'E', 'F'];
 export const ROUND = { alku: 'Alkuerä', kerailu: 'Keräilyerä', lastcall: 'Last Call', semi: 'Semifinal', final: 'Final' };
 export const PROMOTE = 3;

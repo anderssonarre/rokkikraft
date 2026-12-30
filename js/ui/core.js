@@ -6,7 +6,9 @@ import { S, activeCar } from '../state.js';
 import { accel0100, DRV } from '../race.js';
 
 export const app = () => document.getElementById('app');
-export const eur = v => fmt(Math.round(v)) + ' €';
+// Valutan heter rokkiraha och skrivs med ett litet r. Tecknet är U+1D5CB (inte bokstaven r), så att det förblir litet också på knappar och
+// rubriker som visas med versaler; formen kommer ur assets/font/rokkiraha.woff2.
+export const eur = v => fmt(Math.round(v)) + ' 𝗋';
 export const paintOf = id => (PAINTS.find(p => p.id === id) || PAINTS[0]);
 export const hex = rgb => '#' + rgb.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
 export const pick = a => a[Math.floor(Math.random() * a.length)];

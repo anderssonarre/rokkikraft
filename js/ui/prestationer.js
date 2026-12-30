@@ -5,7 +5,7 @@ import { S, save, nyckel } from '../state.js';
 import { U, eur, stats } from './core.js';
 const PAY = nyckel('prestation', 2000);
 
-// [id, ikon, namn, beskrivning, belöning €, (valfritt) framsteg () => [nu, mål]]
+// [id, ikon, namn, beskrivning, belöning 𝗋, (valfritt) framsteg () => [nu, mål]]
 export const ACH = [
   ['intro', '🪪', 'Körkort', 'Klara introduktionen för nya förare', 100],
   ['first', '🏁', 'Första heatet', 'Kör ditt första heat', 50, () => [stats().races, 1]],
@@ -23,7 +23,7 @@ export const ACH = [
   ['daytop', '⚡', 'Dagens snabbaste', 'Ligg 1:a på dagens topplista (minst 3 förare)', 500],
   ['online1', '🌐', 'Online-debut', 'Kör ett race online', 100],
   ['season', '🏅', 'Säsongsmästare', 'Vinn en online-säsong', 600],
-  ['rich', '💰', 'Tjock plånbok', 'Ha 10 000 € på kontot', 200, () => [Math.floor(S.money), 10000]],
+  ['rich', '💰', 'Tjock plånbok', 'Ha 10 000 𝗋 på kontot', 200, () => [Math.floor(S.money), 10000]],
 ];
 const byId = Object.fromEntries(ACH.map(a => [a[0], a]));
 export const hasAch = id => !!S.ach?.[id];

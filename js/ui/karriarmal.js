@@ -33,4 +33,4 @@ export const ACT_KARRIARMAL = {
     toast(`${g.ico} ${g.name}: ${on.length ? `${on.length} delar monterade på ${carById(S.active).name} och ` : ''}+${eur(money)}`);
   },
 };
-export const giftLine = li => { const g = GIFTS[li]; return `${g.ico} <span>${g.name}</span> + ${fmt(g.money)} €`; };
+export const giftLine = li => { const g = GIFTS[li]; return `${g.ico} <span>${g.name}</span> + ${fmt(g.money)} 𝗋`; };

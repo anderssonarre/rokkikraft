@@ -14,11 +14,11 @@ const SV = {
   btnIntro: '🪪 Kör introduktionen', btnGarage: '🔧 Till garaget',
   ch: [
     ['start', '🚀', 'Kom igång', 'Från noll till första heatet', `
-      <p>Du börjar med <b>10 000 €</b> och en slumpad bil ur <b>850 €-klassen</b> (en vanlig bruksbil, till exempel en Matsula Kuusikko eller en Volga 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
+      <p>Du börjar med <b>10 000 𝗋</b> och en slumpad bil ur <b>850 𝗋-klassen</b> (en vanlig bruksbil, till exempel en Matsula Kuusikko eller en Volga 240) i gatskick. Den måste byggas om och besiktas innan den får tävla.</p>
       <ol>
         <li><b>Inställningar:</b> skriv ditt förarnamn. Fyll gärna i ålder och kön – de styr vilka klasser du får köra (lämnar du dem tomma är alla klasser öppna).</li>
         <li><b>Kör introduktionen</b> (knapp i huvudmenyn och här nedanför): ett guidat övningsvarv om gas, broms, styrning, handbroms, kameror, lisälenkki och vad som händer utanför vägen. Den ger prestationen Körkort.</li>
-        <li><b>Garage → Fixa allt:</b> ett tryck köper störtbur, stol, bälten, nät och besiktning (865 € för en ny bil). Sedan står det <b>✓ Redo</b> vid bilen på startsidan.</li>
+        <li><b>Garage → Fixa allt:</b> ett tryck köper störtbur, stol, bälten, nät och besiktning (865 𝗋 för en ny bil). Sedan står det <b>✓ Redo</b> vid bilen på startsidan.</li>
         <li><b>Tävla → Snabbstart:</b> välj bana och tryck <b>Starta heat</b>. När du känner dig säker: <b>Karriär</b> för en hel tävlingsdag med kval och finaler. Kortet <b>Nästa steg</b> på startsidan visar alltid vad du kan göra härnäst.</li>
       </ol>
       <p>Går en knapp inte att trycka på står orsaken i den gula rutan ovanför – oftast att bilen inte är besiktad.</p>`],
@@ -57,7 +57,7 @@ const SV = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): de fem obligatoriska punkterna som måste vara gjorda innan en bil får tävla. Alla nya bilar levereras i gatskick utan störtbur och måste byggas på samma sätt.</li>
         <li><b>Tävlingsklass:</b> varje bil har en klass (se kapitlet Klasserna). Besiktningen visar direkt om bilen uppfyller klassens regler och vad som saknas.</li>
-        <li><b>Uppgradera:</b> alla delar med vanliga ord och vad de ger. Den del som ger mest för pengarna är märkt. <b>Butik:</b> bilar, motorer, växellådor och delar med alla detaljer – nya bilar från 850 € och begagnade på Romutori. Byt aktiv bil under Mina bilar.</li>
+        <li><b>Uppgradera:</b> alla delar med vanliga ord och vad de ger. Den del som ger mest för pengarna är märkt. <b>Butik:</b> bilar, motorer, växellådor och delar med alla detaljer – nya bilar från 850 𝗋 och begagnade på Romutori. Byt aktiv bil under Mina bilar.</li>
         <li><b>Ställ in bilen för</b> grus, asfalt eller is med ett tryck. Under <b>Finjustera</b> finns alla reglage: däck, chassi och motor (lambda, tändläge och bränsle).</li>
         <li><b>Laga:</b> mekaniska fel kostar pengar, plåten riktas gratis.</li>
         <li><b>Marketplace:</b> sälj dina bilar till andra spelare – med pris och egen text, och med allt som är gjort på bilen – och köp deras. När någon köper din bil försvinner den ur garaget och pengarna kommer in.</li>
@@ -66,12 +66,12 @@ const SV = {
       </ul>`],
     ['klass', '🏷️', 'Klasserna', 'Vetari, Kardaani, Super och de andra', `
       <ul>
-        <li><b>Vetari Rock</b> (18+): framhjulsdrivna bilar utan turbo. Start från två led, minst 2 varv, ingen lisälenkki. Bilar som når semifinal eller final kan säljas för 850 € (myyntivelvoite).</li>
+        <li><b>Vetari Rock</b> (18+): framhjulsdrivna bilar utan turbo. Start från två led, minst 2 varv, ingen lisälenkki. Bilar som når semifinal eller final kan säljas för 850 𝗋 (myyntivelvoite).</li>
         <li><b>Kardaani Rock</b> (18+): samma regler för bakhjulsdrivna bilar. Svetsad diff är tillåten.</li>
         <li><b>Super Rock</b> (18+): de starkaste bilarna – turbo och fyrhjulsdrift tillåtna, ingen viktgräns, kräver Super-bur, 6-punktsbälte och sidospeglar. Start från ett led, minst 3 varv plus lisälenkki, sidokontakt förbjuden, ingen myyntivelvoite.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (kvinnor 18+), <b>Senior Rock</b> och <b>Super Senior Rock</b> (50+): ett led, minst 3 varv plus lisälenkki.</li>
       </ul>
-      <p>Anmälningsavgiften är 0–60 € per tävlingsdag beroende på klass.</p>`],
+      <p>Anmälningsavgiften är 0–60 𝗋 per tävlingsdag beroende på klass.</p>`],
     ['heat', '🏁', 'Så går ett heat till', 'Start, varv, lisälenkki och målgång', `
       <ol>
         <li><b>Formation:</b> bilarna kör från depån fram till startrutorna. Tryck valfri knapp för att hoppa direkt till starten.</li>
@@ -97,7 +97,7 @@ const SV = {
         <li><b>En tävlingsdag:</b> anmälan → Alkuerä → Keräilyerä → Last Call → Semifinal → finaler från F till A. De två bästa i varje alkuerä- och keräilyerä-heat och vinnaren av Last Call går till semifinalen. Semifinalen avgör vilken final du kör, och de tre bästa i varje final går upp till nästa (nousu). <b>KESKÖIDÄ</b> hoppar över Alkuerä eller Keräilyerä. Heat där du inte kör räknas ut automatiskt.</li>
         <li><b>Servicepaus</b> mellan heaten: 30 serviceminuter (ungefär två minuter i verkligheten) att laga skador, byta däck och fästa avgasröret – välj det viktigaste först.</li>
         <li><b>Pris och poäng</b> efter slutplaceringen; mest för A-finalens vinnare. Under Mästerskapsinställningar väljer du förare per start, antal heat och AI-svårighet.</li>
-        <li><b>Myyntivelvoite (850 €):</b> i myyntiluokat kan bilar som kommit långt i finalerna köpas av andra genom lottdragning. Köp egna lotter (20 €) för att skydda bilen – annars kan den säljas för 850 € och försvinna ur garaget.</li>
+        <li><b>Myyntivelvoite (850 𝗋):</b> i myyntiluokat kan bilar som kommit långt i finalerna köpas av andra genom lottdragning. Köp egna lotter (20 𝗋) för att skydda bilen – annars kan den säljas för 850 𝗋 och försvinna ur garaget.</li>
         <li><b>Sponsorer</b> betalar för varje karriärtävling och ger bonus när du klarar deras mål (kontrakt på 3 tävlingar).</li>
         <li><b>Bilar:</b> kör med din egen bil eller en spec-bil (alla kör samma Matsula Kuusikko Spec 1–5).</li>
       </ul>`],
@@ -106,7 +106,7 @@ const SV = {
         <li>En vecka i verkligheten är ett år i spelet (måndag 00:00 – söndag 23:59, finsk tid). Varje dag är en tävlingshelg: lördagstävlingen körs 12–18 och söndagstävlingen 18–24.</li>
         <li>Måndag–fredag körs på sommarbanor, lördag–söndag på is. Klasserna lottas per dag – Super kör både lördag och söndag.</li>
         <li>Varje tävling är en hel tävlingsdag och kan köras en gång per klass. Datorförarna kör alltid på 100 %.</li>
-        <li>Poängen jämförs med alla spelare i klassen. Topp 3 får prispengar (Super 10 000 / 5 000 / 1 000 €, övriga klasser 10 % av det) och topp 10 får en pokal.</li>
+        <li>Poängen jämförs med alla spelare i klassen. Topp 3 får prispengar (Super 10 000 / 5 000 / 1 000 𝗋, övriga klasser 10 % av det) och topp 10 får en pokal.</li>
       </ul>`],
     ['online', '🌐', 'Online', 'Kör mot kompisar', `
       <ul>
@@ -121,9 +121,10 @@ const SV = {
         <li><b>Dagens utmaning:</b> samma bana, bil, väder och tid på dygnet för alla spelare under ett dygn – tidskörning i spec-bil med egen topplista per dag.</li>
         <li><b>Race just nu:</b> titta live på andra som kör, eller flyg fritt runt banan.</li>
       </ul>`],
-    ['pengar', '💶', 'Pengar och erfarenhet', 'Hur du tjänar och vad som kostar', `
+    ['pengar', '💰', 'Pengar och erfarenhet', 'Hur du tjänar och vad som kostar', `
       <ul>
-        <li><b>Inkomster:</b> prispengar i heat och mästerskap, säsongens priser, sponsorer, prestationer och Räknebänken (räkneuppgifter) – och 850 € om bilen säljs på myyntitilaisuus.</li>
+        <li><b>Valutan</b> heter rokkiraha och skrivs 𝗋.</li>
+        <li><b>Inkomster:</b> prispengar i heat och mästerskap, säsongens priser, sponsorer, prestationer och Räknebänken (räkneuppgifter) – och 850 𝗋 om bilen säljs på myyntitilaisuus.</li>
         <li><b>Utgifter:</b> anmälningsavgifter, bygget, delar, reparationer och lotter.</li>
         <li><b>Erfarenhet (XP)</b> får du efter varje heat – mer för bra placering, vinst, målgång och rent lopp. Nivåerna låser upp nya lackfärger och 3–15 % mer prispengar; nivå 11 ger titeln Veteraani.</li>
         <li>Har bilen sålts och du saknar bil: köp en ny i garagets marknad.</li>
@@ -154,11 +155,11 @@ const FI = {
   btnIntro: '🪪 Aja johdanto', btnGarage: '🔧 Talliin',
   ch: [
     ['start', '🚀', 'Pääse alkuun', 'Nollasta ensimmäiseen erään', `
-      <p>Aloitat <b>10 000 €</b>:lla ja satunnaisella katukuntoisella autolla <b>850 €:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Matsula Kuusikko tai Volga 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
+      <p>Aloitat <b>10 000 𝗋</b>:lla ja satunnaisella katukuntoisella autolla <b>850 𝗋:n luokasta</b> (tavallinen käyttöauto, esimerkiksi Matsula Kuusikko tai Volga 240). Auto pitää rakentaa ja katsastaa ennen kuin sillä saa kilpailla.</p>
       <ol>
         <li><b>Asetukset:</b> kirjoita kuljettajanimesi. Täytä myös ikä ja sukupuoli – ne ratkaisevat, missä luokissa saat ajaa (tyhjinä kaikki luokat ovat auki).</li>
         <li><b>Aja johdanto</b> (painike päävalikossa ja alla): opastettu harjoituskierros kaasusta, jarrusta, ohjauksesta, käsijarrusta, kameroista, lisälenkistä ja siitä, mitä tapahtuu tieltä ulos ajettaessa. Siitä saa saavutuksen Ajokortti.</li>
-        <li><b>Talli → Korjaa kaikki:</b> yksi painallus ostaa turvakaaret, istuimen, vyöt, verkon ja katsastuksen (865 € uuteen autoon). Sen jälkeen etusivulla auton kohdalla lukee <b>✓ Valmis</b>.</li>
+        <li><b>Talli → Korjaa kaikki:</b> yksi painallus ostaa turvakaaret, istuimen, vyöt, verkon ja katsastuksen (865 𝗋 uuteen autoon). Sen jälkeen etusivulla auton kohdalla lukee <b>✓ Valmis</b>.</li>
         <li><b>Kilpaile → Pikakisa:</b> valitse rata ja paina <b>Aloita erä</b>. Kun olet valmis: <b>Ura</b> eli kokonainen kilpailupäivä karsintoineen ja finaaleineen. Etusivun kortti <b>Seuraava askel</b> näyttää aina, mitä voit tehdä seuraavaksi.</li>
       </ol>
       <p>Jos painiketta ei voi painaa, syy lukee sen yläpuolella olevassa keltaisessa laatikossa – yleensä auto ei ole katsastettu.</p>`],
@@ -197,7 +198,7 @@ const FI = {
       <ul>
         <li><b>Alkukatsastus</b> (Talli): viisi pakollista kohtaa, jotka on tehtävä ennen kuin autolla saa kilpailla. Kaikki uudet autot toimitetaan katukuntoisina ilman turvakaaria, ja ne rakennetaan samalla tavalla.</li>
         <li><b>Kilpailuluokka:</b> jokaisella autolla on luokka (katso luku Luokat). Katsastus näyttää heti, täyttääkö auto luokan säännöt ja mitä puuttuu.</li>
-        <li><b>Päivitä:</b> kaikki osat tavallisilla sanoilla ja mitä ne antavat. Parhaan vastineen rahalle antava osa on merkitty. <b>Kauppa:</b> autot, moottorit, vaihteistot ja osat kaikkine tietoineen – uudet autot alkaen 850 € ja käytetyt Romutorilta. Vaihda aktiivinen auto kohdassa Omat autot.</li>
+        <li><b>Päivitä:</b> kaikki osat tavallisilla sanoilla ja mitä ne antavat. Parhaan vastineen rahalle antava osa on merkitty. <b>Kauppa:</b> autot, moottorit, vaihteistot ja osat kaikkine tietoineen – uudet autot alkaen 850 𝗋 ja käytetyt Romutorilta. Vaihda aktiivinen auto kohdassa Omat autot.</li>
         <li><b>Säädä auto</b> soralle, asfaltille tai jäälle yhdellä painalluksella. Kohdassa <b>Hienosäätö</b> ovat kaikki säätimet: renkaat, alusta ja moottori (lambda, sytytysennakko ja polttoaine).</li>
         <li><b>Korjaa:</b> mekaaniset viat maksavat, pellit oikaistaan ilmaiseksi.</li>
         <li><b>Marketplace:</b> myy autojasi muille pelaajille – omalla hinnalla ja tekstillä, kaikkine autolle tehtyine töineen – ja osta heidän autojaan. Kun joku ostaa autosi, se katoaa tallista ja rahat tulevat sinulle.</li>
@@ -206,12 +207,12 @@ const FI = {
       </ul>`],
     ['klass', '🏷️', 'Luokat', 'Vetari, Kardaani, Super ja muut', `
       <ul>
-        <li><b>Vetari Rock</b> (18+): etuvetoiset autot ilman turboa. Lähtö kahdesta rivistä, vähintään 2 kierrosta, ei lisälenkkiä. Semifinaaliin tai finaaliin päässeet autot voi joutua myymään 850 €:lla (myyntivelvoite).</li>
+        <li><b>Vetari Rock</b> (18+): etuvetoiset autot ilman turboa. Lähtö kahdesta rivistä, vähintään 2 kierrosta, ei lisälenkkiä. Semifinaaliin tai finaaliin päässeet autot voi joutua myymään 850 𝗋:lla (myyntivelvoite).</li>
         <li><b>Kardaani Rock</b> (18+): samat säännöt takavetoisille autoille. Hitsattu tasauspyörästö on sallittu.</li>
         <li><b>Super Rock</b> (18+): vahvimmat autot – turbo ja neliveto sallittu, ei painorajaa, vaatii Super-kaaret, 6-pistevyön ja sivupeilit. Lähtö yhdestä rivistä, vähintään 3 kierrosta ja lisälenkki, kylkikosketus kielletty, ei myyntivelvoitetta.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (naiset 18+), <b>Senior Rock</b> ja <b>Super Senior Rock</b> (50+): yksi rivi, vähintään 3 kierrosta ja lisälenkki.</li>
       </ul>
-      <p>Osallistumismaksu on luokasta riippuen 0–60 € kilpailupäivältä.</p>`],
+      <p>Osallistumismaksu on luokasta riippuen 0–60 𝗋 kilpailupäivältä.</p>`],
     ['heat', '🏁', 'Näin erä ajetaan', 'Lähtö, kierrokset, lisälenkki ja maali', `
       <ol>
         <li><b>Muodostelma:</b> autot ajavat varikolta lähtöruutuihin. Paina mitä tahansa näppäintä, niin siirryt suoraan lähtöön.</li>
@@ -237,7 +238,7 @@ const FI = {
         <li><b>Kilpailupäivä:</b> ilmoittautuminen → Alkuerä → Keräilyerä → Last Call → Semifinaali → finaalit F:stä A:han. Jokaisen alkuerän ja keräilyerän kaksi parasta sekä Last Callin voittaja pääsevät semifinaaliin. Semifinaali ratkaisee finaalisi, ja jokaisen finaalin kolme parasta nousevat seuraavaan (nousu). <b>KESKÖIDÄ</b> ohittaa alkuerän tai keräilyerän. Erät, joissa et aja, lasketaan automaattisesti.</li>
         <li><b>Huoltotauko</b> erien välissä: 30 huoltominuuttia (noin kaksi minuuttia oikeaa aikaa) vaurioiden korjaamiseen, renkaiden vaihtoon ja pakoputken kiinnittämiseen – valitse tärkein ensin.</li>
         <li><b>Palkinnot ja pisteet</b> loppusijoituksen mukaan; eniten A-finaalin voittajalle. Mestaruusasetuksista valitset kuljettajat per lähtö, erien määrän ja tekoälyn vaikeuden.</li>
-        <li><b>Myyntivelvoite (850 €):</b> myyntiluokissa pitkälle finaaleissa päässeet autot voi joutua myymään arvonnassa. Osta omia arpoja (20 €) suojataksesi auton – muuten se voidaan myydä 850 €:lla ja se katoaa tallista.</li>
+        <li><b>Myyntivelvoite (850 𝗋):</b> myyntiluokissa pitkälle finaaleissa päässeet autot voi joutua myymään arvonnassa. Osta omia arpoja (20 𝗋) suojataksesi auton – muuten se voidaan myydä 850 𝗋:lla ja se katoaa tallista.</li>
         <li><b>Sponsorit</b> maksavat jokaisesta urakilpailusta ja antavat bonuksen, kun saavutat niiden tavoitteen (3 kilpailun sopimus).</li>
         <li><b>Autot:</b> aja omalla autollasi tai spec-autolla (kaikki ajavat samalla Matsula Kuusikko Spec 1–5:llä).</li>
       </ul>`],
@@ -246,7 +247,7 @@ const FI = {
         <li>Viikko oikeassa elämässä on pelissä vuosi (maanantai 00:00 – sunnuntai 23:59 Suomen aikaa). Jokainen päivä on kilpailuviikonloppu: lauantain kilpailu ajetaan klo 12–18 ja sunnuntain kilpailu klo 18–24.</li>
         <li>Maanantaista perjantaihin ajetaan kesäradoilla, lauantaina ja sunnuntaina jäällä. Luokat arvotaan päivittäin – Super ajaa sekä lauantaina että sunnuntaina.</li>
         <li>Jokainen kilpailu on kokonainen kilpailupäivä, ja sen voi ajaa kerran kussakin luokassa. Tietokonekuljettajat ajavat aina 100 %:lla.</li>
-        <li>Pisteitä verrataan luokan kaikkiin pelaajiin. Kolme parasta saa palkintorahaa (Super 10 000 / 5 000 / 1 000 €, muut luokat 10 % siitä) ja kymmenen parasta pokaalin.</li>
+        <li>Pisteitä verrataan luokan kaikkiin pelaajiin. Kolme parasta saa palkintorahaa (Super 10 000 / 5 000 / 1 000 𝗋, muut luokat 10 % siitä) ja kymmenen parasta pokaalin.</li>
       </ul>`],
     ['online', '🌐', 'Online', 'Aja kavereita vastaan', `
       <ul>
@@ -261,9 +262,10 @@ const FI = {
         <li><b>Päivän haaste:</b> sama rata, auto, sää ja vuorokaudenaika kaikille pelaajille vuorokauden ajan – aika-ajo spec-autolla ja oma tulostaulukko joka päivälle.</li>
         <li><b>Race nyt:</b> katso muiden ajoja livenä tai lennä vapaasti radan ympäri.</li>
       </ul>`],
-    ['pengar', '💶', 'Raha ja kokemus', 'Miten ansaitset ja mikä maksaa', `
+    ['pengar', '💰', 'Raha ja kokemus', 'Miten ansaitset ja mikä maksaa', `
       <ul>
-        <li><b>Tulot:</b> palkintorahat eristä ja mestaruuksista, kauden palkinnot, sponsorit, saavutukset ja laskupenkki (laskutehtävät) – sekä 850 €, jos autosi myydään myyntitilaisuudessa.</li>
+        <li><b>Valuutta</b> on rokkiraha ja sen merkki on 𝗋.</li>
+        <li><b>Tulot:</b> palkintorahat eristä ja mestaruuksista, kauden palkinnot, sponsorit, saavutukset ja laskupenkki (laskutehtävät) – sekä 850 𝗋, jos autosi myydään myyntitilaisuudessa.</li>
         <li><b>Menot:</b> osallistumismaksut, rakentaminen, osat, korjaukset ja arvat.</li>
         <li><b>Kokemusta (XP)</b> saat jokaisesta erästä – enemmän hyvästä sijoituksesta, voitosta, maaliin pääsystä ja puhtaasta ajosta. Tasot avaavat uusia maaliväreja ja 3–15 % enemmän palkintorahaa; taso 11 antaa tittelin Veteraani.</li>
         <li>Jos autosi on myyty eikä sinulla ole autoa: osta uusi tallin kaupasta.</li>
@@ -294,11 +296,11 @@ const EN = {
   btnIntro: '🪪 Drive the introduction', btnGarage: '🔧 To the garage',
   ch: [
     ['start', '🚀', 'Getting started', 'From zero to your first heat', `
-      <p>You start with <b>€10,000</b> and a random road-going car from the <b>€850 class</b> (an ordinary everyday car, for example a Matsula Kuusikko or a Volga 240). It has to be built and inspected before it may race.</p>
+      <p>You start with <b>10,000 𝗋</b> and a random road-going car from the <b>850 𝗋 class</b> (an ordinary everyday car, for example a Matsula Kuusikko or a Volga 240). It has to be built and inspected before it may race.</p>
       <ol>
         <li><b>Settings:</b> enter your driver name. You can also fill in age and gender – they decide which classes you may drive (left empty, all classes are open).</li>
         <li><b>Drive the introduction</b> (button in the main menu and below): a guided practice lap covering throttle, brakes, steering, handbrake, cameras, the joker lap and what happens off the road. It earns the Driving licence achievement.</li>
-        <li><b>Garage → Fix everything:</b> one tap buys the roll cage, seat, belts, net and inspection (€865 for a new car). The start page then shows <b>✓ Ready</b> next to your car.</li>
+        <li><b>Garage → Fix everything:</b> one tap buys the roll cage, seat, belts, net and inspection (865 𝗋 for a new car). The start page then shows <b>✓ Ready</b> next to your car.</li>
         <li><b>Race → Quick race:</b> pick a track and press <b>Start heat</b>. When you feel ready: <b>Career</b> for a full race day with qualifying and finals. The <b>Next step</b> card on the start page always shows what you can do next.</li>
       </ol>
       <p>If a button can't be pressed, the reason is shown in the yellow box above it – usually that the car isn't inspected.</p>`],
@@ -337,7 +339,7 @@ const EN = {
       <ul>
         <li><b>Alkukatsastus</b> (Garage): the five mandatory items that must be done before a car may race. All new cars are delivered road-going without a roll cage and must be built the same way.</li>
         <li><b>Racing class:</b> every car has a class (see the Classes chapter). The inspection shows at once whether the car meets the class rules and what is missing.</li>
-        <li><b>Upgrade:</b> every part in plain words and what it gives. The part that gives most for the money is marked. <b>Shop:</b> cars, engines, gearboxes and parts with all details – new cars from €850 and used ones on Romutori. Switch active car under My cars.</li>
+        <li><b>Upgrade:</b> every part in plain words and what it gives. The part that gives most for the money is marked. <b>Shop:</b> cars, engines, gearboxes and parts with all details – new cars from 850 𝗋 and used ones on Romutori. Switch active car under My cars.</li>
         <li><b>Set up the car</b> for gravel, asphalt or ice with one tap. Under <b>Fine-tune</b> you find every slider: tyres, chassis and engine (lambda, ignition timing and fuel).</li>
         <li><b>Repair:</b> mechanical faults cost money, body panels are straightened for free.</li>
         <li><b>Marketplace:</b> sell your cars to other players – with your own price and text, and with everything done to the car – and buy theirs. When someone buys your car it leaves your garage and the money comes in.</li>
@@ -346,12 +348,12 @@ const EN = {
       </ul>`],
     ['klass', '🏷️', 'The classes', 'Vetari, Kardaani, Super and the rest', `
       <ul>
-        <li><b>Vetari Rock</b> (18+): front-wheel-drive cars without a turbo. Two-row start, at least 2 laps, no joker lap. Cars that reach a semi-final or final may have to be sold for €850 (sales obligation).</li>
+        <li><b>Vetari Rock</b> (18+): front-wheel-drive cars without a turbo. Two-row start, at least 2 laps, no joker lap. Cars that reach a semi-final or final may have to be sold for 850 𝗋 (sales obligation).</li>
         <li><b>Kardaani Rock</b> (18+): the same rules for rear-wheel-drive cars. A welded differential is allowed.</li>
         <li><b>Super Rock</b> (18+): the strongest cars – turbo and four-wheel drive allowed, no weight limit, requires a Super roll cage, 6-point harness and side mirrors. One-row start, at least 3 laps plus the joker lap, side contact forbidden, no sales obligation.</li>
         <li><b>Junior Rock</b> (15–18), <b>Lady Rock</b> (women 18+), <b>Senior Rock</b> and <b>Super Senior Rock</b> (50+): one row, at least 3 laps plus the joker lap.</li>
       </ul>
-      <p>The entry fee is €0–60 per race day depending on the class.</p>`],
+      <p>The entry fee is 0–60 𝗋 per race day depending on the class.</p>`],
     ['heat', '🏁', 'How a heat works', 'Start, laps, joker lap and finish', `
       <ol>
         <li><b>Formation:</b> the cars drive from the paddock to the grid. Press any key to skip straight to the start.</li>
@@ -377,7 +379,7 @@ const EN = {
         <li><b>A race day:</b> entry → Alkuerä → Keräilyerä → Last Call → Semi-final → finals from F to A. The top two of each alkuerä and keräilyerä heat and the Last Call winner go to the semi-final. The semi-final decides which final you drive, and the top three of each final move up to the next one (nousu). <b>KESKÖIDÄ</b> skips the Alkuerä or the Keräilyerä. Heats you don't drive are worked out automatically.</li>
         <li><b>Service break</b> between heats: 30 service minutes (about two real minutes) to repair damage, change tyres and refit the exhaust – do the most important thing first.</li>
         <li><b>Prize money and points</b> by final position; most for the A-final winner. Under Championship settings you choose drivers per start, number of heats and AI difficulty.</li>
-        <li><b>Sales obligation (€850):</b> in the sales classes, cars that get far in the finals can be bought by others in a lottery. Buy your own lottery tickets (€20) to protect the car – otherwise it may be sold for €850 and disappear from your garage.</li>
+        <li><b>Sales obligation (850 𝗋):</b> in the sales classes, cars that get far in the finals can be bought by others in a lottery. Buy your own lottery tickets (20 𝗋) to protect the car – otherwise it may be sold for 850 𝗋 and disappear from your garage.</li>
         <li><b>Sponsors</b> pay for every career event and give a bonus when you meet their goal (3-event contract).</li>
         <li><b>Cars:</b> race your own car or a spec car (everyone drives the same Matsula Kuusikko Spec 1–5).</li>
       </ul>`],
@@ -386,7 +388,7 @@ const EN = {
         <li>One real week is one year in the game (Monday 00:00 – Sunday 23:59, Finnish time). Every day is a race weekend: the Saturday race runs 12–18 and the Sunday race 18–24.</li>
         <li>Monday–Friday are summer tracks, Saturday–Sunday ice. The classes are drawn per day – Super races both Saturday and Sunday.</li>
         <li>Every race is a full race day and can be driven once per class. The computer drivers always drive at 100 %.</li>
-        <li>Your points are compared with every player in the class. The top 3 get prize money (Super €10,000 / €5,000 / €1,000, other classes 10 % of that) and the top 10 get a trophy.</li>
+        <li>Your points are compared with every player in the class. The top 3 get prize money (Super 10,000 𝗋 / 5,000 𝗋 / 1,000, 𝗋 other classes 10 % of that) and the top 10 get a trophy.</li>
       </ul>`],
     ['online', '🌐', 'Online', 'Race your friends', `
       <ul>
@@ -401,9 +403,10 @@ const EN = {
         <li><b>Daily challenge:</b> the same track, car, weather and time of day for every player for one day – a time trial in a spec car with its own leaderboard each day.</li>
         <li><b>Racing now:</b> watch other players live, or fly freely around the track.</li>
       </ul>`],
-    ['pengar', '💶', 'Money and experience', 'How you earn and what costs money', `
+    ['pengar', '💰', 'Money and experience', 'How you earn and what costs money', `
       <ul>
-        <li><b>Income:</b> prize money from heats and championships, season prizes, sponsors, achievements and the maths bench (calculation tasks) – and €850 if your car is sold at the sale.</li>
+        <li><b>The currency</b> is called rokkiraha, written 𝗋.</li>
+        <li><b>Income:</b> prize money from heats and championships, season prizes, sponsors, achievements and the maths bench (calculation tasks) – and 850 𝗋 if your car is sold at the sale.</li>
         <li><b>Costs:</b> entry fees, the build, parts, repairs and lottery tickets.</li>
         <li><b>Experience (XP)</b> comes after every heat – more for a good position, a win, finishing and a clean race. Levels unlock new paint colours and 3–15 % more prize money; level 11 gives the title Veteraani.</li>
         <li>If your car has been sold and you have none: buy a new one in the garage market.</li>

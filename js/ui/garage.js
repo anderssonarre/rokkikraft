@@ -111,7 +111,7 @@ export function conditionPanel() {
   return `<section class="panel" id="fel"><h2>Fel och reparationer</h2>${!known.length && !hidden ? '<p class="okbox">Inga kända fel – motor, låda, kylare och hjulupphängning är hela.</p>' : ''}
     ${known.length ? `<table class="stats">${known.map(([k, f]) => `<tr><td><b>${f.fixed ? '✓' : '⚠'} ${FAULTS[k].name}</b><br><small class="dim">${f.fixed ? 'Lagad' : FAULTS[k].desc}</small></td><td>${f.fixed ? '' : `<button class="btn small" data-act="fault-fix" data-arg="${k}" ${S.money >= FAULTS[k].fix ? '' : 'disabled'}>Verkstad ${eur(FAULTS[k].fix)}</button> <button class="btn small ghost" data-act="fault-diy" data-arg="${k}" ${S.money >= FAULTS[k].diy ? '' : 'disabled'}>Själv ${eur(FAULTS[k].diy)}</button>`}</td></tr>`).join('')}</table>
       <p class="dim">Verkstaden lagar alltid. Laga själv är billigare (bara delar) men lyckas inte alltid – då är delarna slut och du får försöka igen.</p>` : ''}
-    ${hidden ? `<p>Bilen har inte undersökts ordentligt. Fel visar sig efter första loppet – eller låt en mekaniker kolla.</p><div class="row"><button class="btn small" data-act="fault-inspect" ${S.money >= 40 ? '' : 'disabled'}>🔍 Undersök bilen (40 €)</button></div>` : !open.length && known.length ? '<p class="okbox">Alla kända fel är lagade – bilen är i fint skick.</p>' : ''}</section>`;
+    ${hidden ? `<p>Bilen har inte undersökts ordentligt. Fel visar sig efter första loppet – eller låt en mekaniker kolla.</p><div class="row"><button class="btn small" data-act="fault-inspect" ${S.money >= 40 ? '' : 'disabled'}>🔍 Undersök bilen (40 𝗋)</button></div>` : !open.length && known.length ? '<p class="okbox">Alla kända fel är lagade – bilen är i fint skick.</p>' : ''}</section>`;
 }
 // en turboskada räknas bara så länge bilen har en turbo
 const harDel = k => k !== 'turbo' || buildSpec(S.active, activeCar(), activeCar()?.tune).boost > 0;
@@ -392,7 +392,7 @@ function garageTab() {
       ${done ? '' : lock ? `<span class="lock">KRÄVER ${BUILD.find(x => x.id === b.req).name.toUpperCase()}</span>` : `<button class="btn small" data-act="build" data-arg="${b.id}" ${S.money >= b.price ? '' : 'disabled'}>${b.price ? 'Köp & svetsa/montera' : 'Utför i garaget'}</button>`}</div>`;
   }).join('')}</div>`, { open: nb < BUILD.length, ico: '📋', sub: nb === BUILD.length ? `✓ Alla ${BUILD.length} punkter godkända` : `${nb}/${BUILD.length} punkter klara` });
   // Lack & Tävlingsnummer (Kilpailunumerot s. 8)
-  h += ddPanel('g-paint', 'Färg, nummer och namn', () => `<div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"></div>${pro ? `<p class="dim">Enligt Sääntökirja s. 8 måste siffrorna vara <b>svarta på vit botten</b> eller <b>vita på svart botten</b> (inga undantag!) och placeras i <b>bakre sidorutorna</b> (nummer på dörren är förbjudet!). Super har <b>S</b>, Junior <b>J</b> och Lady <b>L</b> framför numret. På tävlingskontoret kostar stora siffror 2 €/st och små 1 €/st.</p>` : ''}
+  h += ddPanel('g-paint', 'Färg, nummer och namn', () => `<div class="row"><span class="lbl">Bilens namn</span><input class="txt" type="text" maxlength="24" value="${esc(cs.nick || '')}" placeholder="${car.name}" data-in="nick"></div>${pro ? `<p class="dim">Enligt Sääntökirja s. 8 måste siffrorna vara <b>svarta på vit botten</b> eller <b>vita på svart botten</b> (inga undantag!) och placeras i <b>bakre sidorutorna</b> (nummer på dörren är förbjudet!). Super har <b>S</b>, Junior <b>J</b> och Lady <b>L</b> framför numret. På tävlingskontoret kostar stora siffror 2 𝗋/st och små 1 𝗋/st.</p>` : ''}
     <p class="dim">Tryck på en färg så lackas hela bilen om. Ränder och tryck i andra färger blir kvar.</p>
     <div class="row wrap">${LIVIDS.has(S.active) ? `<button class="chip s ${liveryOf(cs) ? '' : 'on'}" data-act="liv-own">Originalfärg</button>` : ''}${PAINTS.map(p => (p.ev ? !S.evPaint?.[p.id] : p.lvl && xpLevel() < p.lvl) ? `<button class="swatch locked" style="--c:${hex(p.rgb)}" disabled title="${p.name} – ${p.ev ? `låses upp i ${byEv(p.ev).name}` : `låses upp på nivå ${p.lvl}`}">🔒</button>` : `<button class="swatch ${cs.paint === p.id && (liveryOf(cs) === 'paint' || !LIVIDS.has(S.active)) ? 'on' : ''}" style="--c:${hex(p.rgb)}" data-act="paint" data-arg="${p.id}" title="${p.name}${p.ev ? ' (event)' : p.lvl ? ' (nivå ' + p.lvl + ')' : ''}"></button>`).join('')}
     <span class="lbl">Nummer (${ CLASS_RULES[insp.cls]?.prefix || '1–999' })</span><input class="num" type="number" min="1" max="999" value="${cs.num}" data-in="num">
@@ -478,7 +478,7 @@ export const SETUP_UI = [
   ['Slutväxel', 'finalScale', 0.85, 1.2, 0.01, v => fmt(v, 2) + '×', 'Kort = acceleration, lång = toppfart.'],
   ['Bromskraft', 'brakeF', 0.6, 1.3, 0.01, v => fmt(v * 100) + ' %', ''],
   ['Bromsbalans fram', 'bias', 0.5, 0.75, 0.01, v => fmt(v * 100) + ' %', 'Mer bak gör att bilen svänger in vid inbromsning.'],
-  ['Fälgdiameter', 'rim', 20, 60, 1, v => fmt(v) + ' cm', 'Påverkar hjulradien och därmed utväxlingen. Nya fälgar 220 €.'],
+  ['Fälgdiameter', 'rim', 20, 60, 1, v => fmt(v) + ' cm', 'Påverkar hjulradien och därmed utväxlingen. Nya fälgar 220 𝗋.'],
   ['Däckbredd', 'width', 5, 60, 1, v => fmt(v) + ' cm', 'Bredare = mer grepp men mer vikt och luftmotstånd. Kräver en ny däcksats.'],
 ];
 export function setup() {
@@ -492,7 +492,7 @@ export function setup() {
     <div class="row wrap"><button class="btn small ghost" data-act="setup-reset">Återställ standard</button><button class="btn small ghost" data-act="go" data-arg="dack">Däck och fälgar →</button></div></section>
   <section class="panel"><h2>Chassi, växellåda & bromsar</h2><div class="sliders">${SETUP_UI.filter(r => (!r[7] || r[7] === s.drv) && !TYRE_KEYS.includes(r[1])).map(([n, key, lo, hi, st, f, d]) => `<label><span>${n} <b>${f(t[key] ?? (key === 'awdSplit' ? 45 : lo))}</b></span><input type="range" min="${lo}" max="${hi}" step="${st}" value="${t[key] ?? (key === 'awdSplit' ? 45 : lo)}" data-in="su:${key}"><small>${d}</small></label>`).join('')}</div></section>
   <section class="panel"><h2>Chiptrimning</h2><p>${chip ? '✓ Chiptrimmad (+12 % vridmoment).' : 'Omprogrammerad motorstyrning ger ca +12 % vridmoment och effekt.'}</p>
-    <div class="row">${chip ? '<button class="btn small ghost" data-act="unmount" data-arg="chip">Återställ originalprogram</button>' : `<button class="btn" data-act="buy" data-arg="chip" ${S.money >= 329 ? '' : 'disabled'}>Chiptrimma (329 €)</button>`}</div></section>`;
+    <div class="row">${chip ? '<button class="btn small ghost" data-act="unmount" data-arg="chip">Återställ originalprogram</button>' : `<button class="btn" data-act="buy" data-arg="chip" ${S.money >= 329 ? '' : 'disabled'}>Chiptrimma (329 𝗋)</button>`}</div></section>`;
 }
 // Däck och fälgar: däcksatserna (kostar), tryck, fälgdiameter och däckbredd
 export function dack() {

@@ -53,7 +53,7 @@ function sold(id, a, w) {
   delete M.ads[id];
   M.sold = [{ model: a.model, name: cs?.nick || carById(a.model).name, price: fick, buyer: w.bname, t: Date.now() }, ...(M.sold || [])].slice(0, 10);
   save(); MKS.board?.clear(id);
-  toast(`💶 ${name} är såld till ${esc(w.bname)} för ${eur(fick)} – pengarna har kommit in.`);
+  toast(`💰 ${name} är såld till ${esc(w.bname)} för ${eur(fick)} – pengarna har kommit in.`);
   if (!shown()) render();
 }
 
@@ -85,7 +85,7 @@ function ownBody() {
   else {
     h += `<div class="row wrap"><span class="lbl">Bil</span>${free.map(id => `<button class="chip ${d.car === id ? 'on' : ''}" data-act="mk-car" data-arg="${id}">${carName(id, S.cars[id])}</button>`).join('')}</div>`;
     if (cs) h += `<div class="ocar mk-ad">${carHead(d.car, cs)}${chips(d.car, cs)}${parts('mk-np:' + d.car, d.car, cs)}</div>`;
-    h += `<div class="mk-form"><label><span class="lbl">Pris (€)</span><input id="mkPrice" class="on-in" type="number" inputmode="numeric" min="1" max="1000000" step="10" placeholder="t.ex. 1500" value="${esc(d.price)}"></label>
+    h += `<div class="mk-form"><label><span class="lbl">Pris (𝗋)</span><input id="mkPrice" class="on-in" type="number" inputmode="numeric" min="1" max="1000000" step="10" placeholder="t.ex. 1500" value="${esc(d.price)}"></label>
       <label><span class="lbl">Försäljningstext</span><textarea id="mkText" class="on-in" maxlength="300" rows="3" placeholder="Berätta om bilen: hur den går, vad du har gjort, varför du säljer …">${esc(d.text)}</textarea></label>
       <button class="btn" data-act="mk-post" ${cs ? '' : 'disabled'}>📣 Lägg ut annonsen</button></div>
       <p class="dim small">Bilen säljs med alla delar, inställningar, däck, lack, skador och kända fel. En egen 3D-modell (GLB) följer inte med. Medan annonsen ligger ute kan du inte köra med bilen – ta bort annonsen så får du tillbaka den.</p>`;
@@ -140,7 +140,7 @@ export const ACT_MARKET = {
     const B = mkBoard(), d = MKS.draft, cs = S.cars[d.car], price = Math.round(+String(document.getElementById('mkPrice')?.value ?? d.price).replace(/\s/g, '').replace(',', '.'));
     const text = String(document.getElementById('mkText')?.value ?? d.text).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
     if (!cs || cs.mkAd) { toast('Välj en bil att sälja.'); return; }
-    if (!(price >= 1 && price <= 1e6)) { toast('Skriv ett pris mellan 1 och 1 000 000 €.'); return; }
+    if (!(price >= 1 && price <= 1e6)) { toast('Skriv ett pris mellan 1 och 1 000 000 𝗋.'); return; }
     if (sparrad()) { toast(SPARRTXT); return; }
     const mest = hogstaPris(d.car); if (price > mest) { toast(`Högsta pris för den här bilen är ${eur(mest)} (nypris med alla delar).`); return; }
     if (!B?.connected) { toast('Ingen anslutning till marknaden just nu – försök igen om en stund.'); return; }

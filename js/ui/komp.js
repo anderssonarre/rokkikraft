@@ -83,8 +83,8 @@ const VAKTN = { lopp: 'Lopp och tävlingar', online: 'Online', sponsor: 'Sponsor
 function vaktPanel() { const b = S.bok, lås = sparrad(), n = b.varn.length;
   return ddPanel('s-vakt', '🛡 Rokkivakten', () => `<p class="${lås ? 'warnbox' : 'okbox'}">${lås ? `Spärrad till ${new Date(lås).toLocaleString('sv-FI', { dateStyle: 'short', timeStyle: 'short' })}` : '✓ Allt ser bra ut'}</p>
     <p class="dim">Rokkivakten är spelets anticheat. Den för bok över alla pengar, kontrollerar körlinjen i varje lopp och betalar bara ut priser för lopp som verkligen har körts.</p>
-    <table class="stats"><tr><td>Godkända lopp</td><td>${b.n}</td></tr><tr><td>Stoppade försök</td><td>${n}</td></tr><tr><td>Saldo när boken öppnades</td><td>${Math.round(b.start).toLocaleString('sv-FI')} €</td></tr>
-      ${Object.entries(b.in).filter(([k, v]) => v > 0 && VAKTN[k]).map(([k, v]) => `<tr><td>${VAKTN[k]}</td><td>+${Math.round(v).toLocaleString('sv-FI')} €</td></tr>`).join('')}<tr><td>Utgifter</td><td>−${Math.round(b.ut).toLocaleString('sv-FI')} €</td></tr></table>`, { sub: 'Anticheat, kassabok och stoppade försök' }); }
+    <table class="stats"><tr><td>Godkända lopp</td><td>${b.n}</td></tr><tr><td>Stoppade försök</td><td>${n}</td></tr><tr><td>Saldo när boken öppnades</td><td>${Math.round(b.start).toLocaleString('sv-FI')} 𝗋</td></tr>
+      ${Object.entries(b.in).filter(([k, v]) => v > 0 && VAKTN[k]).map(([k, v]) => `<tr><td>${VAKTN[k]}</td><td>+${Math.round(v).toLocaleString('sv-FI')} 𝗋</td></tr>`).join('')}<tr><td>Utgifter</td><td>−${Math.round(b.ut).toLocaleString('sv-FI')} 𝗋</td></tr></table>`, { sub: 'Anticheat, kassabok och stoppade försök' }); }
 const isApp = () => window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches || navigator.standalone === true || window.__rkInstalled;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function appPanel() {
@@ -132,7 +132,7 @@ export const ACT_KOMP = {
   'save-import'() {
     const v = document.getElementById('saveIn')?.value || ''; U.importVal = v; if (!v.trim()) { toast('Klistra in en sparkod först.'); return; }
     const sm = summary(v);
-    if (!U.confirmImport) { U.confirmImport = true; setTimeout(() => U.confirmImport = false, 6000); toast(sm ? `Sparning med ${sm.cars} bil(ar) och ${Math.round(sm.money || 0).toLocaleString('sv-FI')} €. Tryck Importera igen för att ersätta den här.` : 'Tryck Importera igen för att ersätta sparningen.'); return; }
+    if (!U.confirmImport) { U.confirmImport = true; setTimeout(() => U.confirmImport = false, 6000); toast(sm ? `Sparning med ${sm.cars} bil(ar) och ${Math.round(sm.money || 0).toLocaleString('sv-FI')} 𝗋. Tryck Importera igen för att ersätta den här.` : 'Tryck Importera igen för att ersätta sparningen.'); return; }
     U.confirmImport = false;
     try { importCode(v); window.__rkImported = true; toast('Sparningen är importerad – laddar om…'); setTimeout(() => location.reload(), 400); } catch (e) { toast(e.message); }
   },

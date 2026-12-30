@@ -2,7 +2,7 @@
 // söndagstävlingen 18:00–23:59. Klasserna lottas per dag (Super kör båda), måndag–fredag sommarbanor och lördag–söndag is.
 // Varje tävling körs som en tävlingsdag i karriären (kval, heat och finaler) och ger säsongspoäng i bilens klass. Allas poäng delas på en topplista per vecka och klass (SeasonBoard i js/net.js).
 // Säsongen börjar måndag 00:00 och slutar söndag 23:59 (finsk tid). När den är slut betalas prispengarna ut
-// (Super: 10 000 / 5 000 / 1 000 €, övriga klasser 10 % av det) och topp 10 får en pokal.
+// (Super: 10 000 / 5 000 / 1 000 𝗋, övriga klasser 10 % av det) och topp 10 får en pokal.
 import { TRACKS, SURF, CLASSES, CAREER } from '../data.js';
 import { S, save, nyckel, sparrad } from '../state.js';
 import { SeasonBoard, SessionBoard, trophyPlaces } from '../net.js';
@@ -125,7 +125,7 @@ export function sasongView() {
     const state = r ? `${r.final === 'out' ? 'Utslagen' : `${r.final}-final, plats ${r.pos}`} · ${r.pts} p` : open ? (inCls ? 'Pågår nu' : 'Din klass körs inte') : closed ? 'Stängd' : `Öppnar ${now.day === rd.day ? '' : DAYS[rd.day].toLowerCase() + ' '}${String(S0.from).padStart(2, '0')}:00`;
     const btn = !r && open && inCls ? `<button class="btn small" data-act="sas-start" data-arg="${rd.id}" ${can ? '' : 'disabled'}>Anmäl (${S.vouchers > 0 ? 'Kuitti' : eur(rules.fee)})</button>` : '';
     const data = myRes(rd).length || closed ? `<button class="btn small ghost" data-act="data-open" data-arg="${sesKey(s.id, rd.id)}|${r ? cls : myRes(rd)[0] || cls}">📊 Data</button>` : '';
-    return `<div class="ev ${open ? 'today' : ''}"><div><b>${S0.name} ${String(S0.from).padStart(2, '0')}–${S0.to === 24 ? '23:59' : String(S0.to - 1).padStart(2, '0') + ':59'}</b><small>${w} · ${rules.name} · Avgift ${S.vouchers > 0 ? '0 € (kuitti)' : eur(rules.fee)}</small><div class="sas-clss">${chips}</div>${others ? `<small class="dim" style="display:block;margin-top:2px">Andra klasser: ${others}</small>` : ''}</div>
+    return `<div class="ev ${open ? 'today' : ''}"><div><b>${S0.name} ${String(S0.from).padStart(2, '0')}–${S0.to === 24 ? '23:59' : String(S0.to - 1).padStart(2, '0') + ':59'}</b><small>${w} · ${rules.name} · Avgift ${S.vouchers > 0 ? '0 𝗋 (kuitti)' : eur(rules.fee)}</small><div class="sas-clss">${chips}</div>${others ? `<small class="dim" style="display:block;margin-top:2px">Andra klasser: ${others}</small>` : ''}</div>
       <span class="ev-res ${r ? 'done' : ''}">${state}</span>${btn}${data}${!btn && !data ? `<span class="lock">${closed ? '–' : open ? '' : '🔒'}</span>` : ''}</div>`;
   };
   const days = [0, 1, 2, 3, 4, 5, 6].map(d => { const L = cal.filter(r => r.day === d), t = TRACKS.find(x => x.id === L[0].track), past = d < now.day;

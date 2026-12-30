@@ -71,6 +71,7 @@ rows.sort(key=lambda r: (r['use'].split(':')[0], r['title'].lower()))
 OTHER = [
     {'what': 'Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)', 'by': 'Arvid Andersson', 'license': 'Rokkikraft'},
     {'what': 'Kouvola-banans mark och höjder (3D-skanning av banan)', 'by': 'Timo Korkalainen', 'license': 'CC BY 4.0', 'url': 'https://sketchfab.com/timokorkalainen'},
+    {'what': 'Inter (valutatecknets form, assets/font/rokkiraha.woff2)', 'by': 'The Inter Project Authors', 'license': 'SIL Open Font License 1.1', 'url': 'https://github.com/rsms/inter/blob/master/LICENSE.txt'},
     {'what': 'three.js (3D-motorn)', 'by': 'three.js authors', 'license': 'MIT', 'url': 'https://github.com/mrdoob/three.js/blob/dev/LICENSE'},
 ]
 

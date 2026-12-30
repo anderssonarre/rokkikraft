@@ -49,3 +49,4 @@ Alla 3D-modeller från andra upphovspersoner som används i Rokkikraft, med tite
 - **Musiken (Rolling Swedish Roads, Turbo Grid, Menu Motif, Lasse o Kaj, Ei riemulla rajaa)**: Arvid Andersson (Rokkikraft)
 - **Kouvola-banans mark och höjder (3D-skanning av banan)**: Timo Korkalainen (CC BY 4.0, https://sketchfab.com/timokorkalainen)
 - **three.js (3D-motorn)**: three.js authors (MIT, https://github.com/mrdoob/three.js/blob/dev/LICENSE)
+- **Inter (valutatecknets form, assets/font/rokkiraha.woff2)**: The Inter Project Authors (SIL Open Font License 1.1, https://github.com/rsms/inter/blob/master/LICENSE.txt)
