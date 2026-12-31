@@ -443,9 +443,12 @@ function startFormAuto(c, trk, ex, order, slot, grid) {
 function startFormRoad(c, trk, ex, order, slot, grid) {
   const S = ex.slots[slot], R = ex.start.pts, P = S.rev2.map(p => ({ x: p.x, z: p.z })), vmax = P.map(() => EXIT.vRev), nRev = P.length; vmax[nRev - 1] = 0;
   for (const p of S.out2.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vField); }
-  for (const p of R.slice(1)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vForm); }
+  // ligger startrutan strax bakom startvägens påfart (bakersta raden på Akaa) svänger bilen in på banan tidigare – inte ett helt varv runt
+  const e0 = R[R.length - 1], l0 = trk.locateFull(e0.x, e0.z), bak = (((l0.i + l0.f - grid.f) % trk.n + trk.n) % trk.n) * trk.ds; let kS = R.length;
+  if (bak < 60 && !ex.start.auto) { const [mx, mz] = trk.point(grid.f - 18 / trk.ds, l0.lat); let bd = 1e9; for (let k = 1; k < R.length; k++) { const d = Math.hypot(R[k].x - mx, R[k].z - mz); if (d < bd) { bd = d; kS = k + 1; } } }
+  for (const p of R.slice(1, kS)) { P.push({ x: p.x, z: p.z }); vmax.push(EXIT.vForm); }
   // från startvägens slut längs banan: sidoläget glider över till startrutans
-  const e = R[R.length - 1], l = trk.locateFull(e.x, e.z), s0 = l.i + l.f, dS = ((grid.f - s0) % trk.n + trk.n) % trk.n, L = dS * trk.ds, lat0 = Math.max(-trk.hwAt(l.i) + 2, Math.min(trk.hwAt(l.i) - 2, l.lat));
+  const e = R[kS - 1], l = trk.locateFull(e.x, e.z), s0 = l.i + l.f, dS = ((grid.f - s0) % trk.n + trk.n) % trk.n, L = dS * trk.ds, lat0 = Math.max(-trk.hwAt(l.i) + 2, Math.min(trk.hwAt(l.i) - 2, l.lat));
   if (ex.start.auto && (L < GRID_FREE || L > 160)) return false;
   const V = []; for (let m = 6; m < L - 9; m += 4) { const t = m / L; V.push(trk.point(s0 + dS * t, lat0 + (grid.lat - lat0) * ss(t))); }
   const [bx, bz] = trk.point(grid.f - 9 / trk.ds, grid.lat), [gx, gz] = trk.point(grid.f, grid.lat);
@@ -475,7 +478,8 @@ export function stepExit(cars, ex, dt) {
       // kön: håll avstånd till bilar framför (de som körde iväg tidigare)
       const back = E.revL != null && E.u < E.revL, hx = Math.cos(c.h) * (back ? -1 : 1), hz = Math.sin(c.h) * (back ? -1 : 1); // färdriktningen (bakåt när den backar)
       for (let j = 0; j < list.length; j++) { const o = list[j]; if (o === c || o.exit.order > E.order || o.exit.phase === 'wait') continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d > 16 || (dx * hx + dz * hz) < d * 0.35) continue; vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, d - EXIT.gap))); }
-      for (const o of cars) if (o !== c && o.exit?.phase === 'parked') { const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d < 9 && (dx * hx + dz * hz) > d * 0.6 && E.cum[E.cum.length - 1] - E.u > 12) vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, d - 6))); }
+      if (E.v < 0.05) E.blk = (E.blk || 0) + dt; else if (E.v > 1) E.blk = 0; // har den stått stilla i 6 s bakom en parkerad bil kör den förbi
+      if (!(E.blk > 6)) for (const o of cars) if (o !== c && o.exit?.phase === 'parked') { const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d < 9 && (dx * hx + dz * hz) > d * 0.6 && E.cum[E.cum.length - 1] - E.u > 12) vA = Math.min(vA, Math.sqrt(2 * 3.5 * Math.max(0, d - 6))); }
       // mjuk fart: önskad acceleration mot målfarten, och accelerationen ändras gradvis (ingen ryckig gas/broms)
       const want = Math.max(-(vA < E.v - 2.5 ? EXIT.aHard : EXIT.aBrake), Math.min(EXIT.aGo, (vA - E.v) * 2.4)), jerk = (want < (E.a || 0) && vA < E.v - 1) ? 28 : 9;
       E.a = (E.a || 0) + Math.max(-jerk * dt, Math.min(jerk * dt, want - (E.a || 0))); E.v += E.a * dt; if (E.v < 0) { E.v = 0; E.a = Math.max(0, E.a); }
@@ -496,4 +500,14 @@ export function stepExit(cars, ex, dt) {
   }
   return ev;
 }
+// Kön ut ur depån: bilarna har olika långt till utfarten (platsen är fast, startrutan byts). Varje bil släpps ut så sent att bilarna före den i
+// startordningen har lämnat varje punkt som de har gemensam (gången, utfarten, vägen till start) innan den själv kommer dit. Då kör ingen
+// igenom någon annan, och ingen på bakre raden hinner före och ställer sig i vägen. cars: i startordning, efter startForm
+export function formKo(cars, ex) {
+  // bilens tidtabell: [x, z, tid] ungefär varannan meter, räknat från att den börjar backa
+  const tab = c => { const E = c.exit, n = E.P.length, T = []; let t = 0, v = 0, sist = -9; for (let i = 0; i < n; i++) { if (i) { const ds = E.cum[i] - E.cum[i - 1]; v = Math.max(0.5, Math.min(Math.sqrt(v * v + 2 * EXIT.aGo * 0.8 * ds), E.Vb[i])); t += ds / v; if (E.cum[i - 1] < E.revL && E.cum[i] >= E.revL) { v = 0; t += EXIT.cusp + 0.4; } }
+      if (i === n - 1 || E.cum[i] - sist >= 1.8) { sist = E.cum[i]; T.push([E.P[i].x, E.P[i].z, t]); } } return T; };
+  const T = cars.map(tab), W = []; cars.forEach((c, k) => { let w = k ? -1e9 : 0; for (let o = 0; o < k; o++) for (const a of T[k]) for (const b of T[o]) { const dx = a[0] - b[0], dz = a[1] - b[1]; if (dx * dx + dz * dz < KO_NARA * KO_NARA) w = Math.max(w, W[o] + b[2] + KO_LUCKA - a[2]); } W.push(w > -1e8 ? w : W[k - 1] + 2.4); });
+  const m = Math.min(...W); cars.forEach((c, i) => { c.exit.wait = W[i] - m; c.exit.phase = 'wait'; }); return Math.max(...T.map((t, i) => W[i] - m + t[t.length - 1][2])); } // → hela köns tid i sekunder
+const KO_NARA = 3.6, KO_LUCKA = 1.1; // meter mellan bilarnas mitt som räknas som samma punkt, och sekunder tills nästa får komma dit
 export const autoStartDbg = () => autoStart.dbg;

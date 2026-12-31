@@ -119,13 +119,15 @@ function dayNums(ents, myNum) {
   return out;
 }
 export function champCfg() { return S.settings.champ = { perStart: 6, heats: 4, diff: 75, ...(S.settings.champ || {}) }; }
+// Depåplatserna för hela tävlingen (js/depa.js). Säsongens lördag och söndag är samma helg på samma bana: samma nyckel, alltså samma plats
+const evPits = ev => ({ key: [ev.e.track, ev.season ? `${ev.season.id}|${String(ev.season.round).slice(0, -1)}` : `${ev.L.id}|${ev.e.id}`, pid()].join('|'), ids: Object.keys(ev.ch.E), hum: ['me'] });
 // Kör eller tittar på ett heat i mästerskapet
 export function evRun(heatId, watch) {
   const ev = U.ev, ch = ev.ch, h = ch.heats.find(x => x.id === heatId) || myHeat(ch, 'me'); if (!h || h.res) return;
   if (!watch && (ev.needKaatoInsp || ev.exhaustLoose)) return;
   if (!watch) ev.service = null; // servicen stänger när du rullar ut till start
   const defs = h.ids.filter(id => id !== 'me' || watch).map(id => id === 'me' ? null : ev.O[id]).filter(Boolean);
-  const title = `${ev.rules.name} – ${heatName(h)}`;
+  const title = `${ev.rules.name} – ${heatName(h)}`, pits = evPits(ev);
   const done = res => {
     if (!res) { U.view = 'event'; render(); return; } // lämnade åskådarläget: heatet står kvar (titta igen eller simulera)
     const rows = sortRows(res.order.map(o => ({ id: o.isPlayer ? 'me' : o.id, name: o.name, time: o.time, est: o.est, best: o.best, jokerLap: o.jokerLap, flag: o.flag, dist: o.dist })));
@@ -133,11 +135,11 @@ export function evRun(heatId, watch) {
     if (!watch) { evAfter(res, h); for (const x of ch.heats) if (!x.res) setResult(ch, x, simHeat(ch, x)); } // övriga heat kördes samtidigt
     ev.lastHeat = h; U.view = 'event'; render();
   };
-  if (watch) { if (!defs.length) return; startRace({ trackId: ev.e.track, laps: ev.laps, opps: defs.slice(1), player: defs[0], spectate: true, grid: 0, gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: true, title: '👁 ' + title, mode: 'heat', weather: ev.weather, tod: ev.tod, onDone: done }); return; }
+  if (watch) { if (!defs.length) return; startRace({ trackId: ev.e.track, laps: ev.laps, opps: defs.slice(1), player: defs[0], spectate: true, grid: 0, gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: true, title: '👁 ' + title, mode: 'heat', weather: ev.weather, tod: ev.tod, pits, onDone: done }); return; }
   startRace({
     kaatoOut: true, // tävling: blir bilen liggande är heatet över (KA)
     trackId: ev.e.track, laps: ev.laps, opps: defs, grid: h.ids.indexOf('me'), gridRows: ev.rules.gridRows, useJoker: ev.rules.joker, sideContact: ev.rules.sideContact,
-    title, dmg0: ev.dmg, radLeak0: ev.radLeak, parts0: ev.parts, wear0: ev.wear, mud0: ev.mud || 0, mode: 'heat', onDone: done, specLvl: ev.cm || 0, weather: ev.weather, tod: ev.tod,
+    title, dmg0: ev.dmg, radLeak0: ev.radLeak, parts0: ev.parts, wear0: ev.wear, mud0: ev.mud || 0, mode: 'heat', onDone: done, specLvl: ev.cm || 0, weather: ev.weather, tod: ev.tod, pits,
   });
 }
 export function evAfter(res, h) {
@@ -407,7 +409,7 @@ export const ACT_TAVLING = {
     startRace({
       trackId: q.track, laps: q.laps, opps: makeOpps(q.opp, li, q.ai / 100, insp.cls, undefined, q.cm || 0), specLvl: q.cm || 0,
       grid: q.opp, gridRows: insp.rules.gridRows, useJoker: !!q.joker, sideContact: insp.rules.sideContact,
-      title: `${insp.rules.name} – Träningsheat`, mode: 'heat', weather: q.weather, tod: q.tod, onRestart: () => ACT_TAVLING['quick-race'](), onDone: r => quickDone(r),
+      title: `${insp.rules.name} – Träningsheat`, mode: 'heat', pits: { key: [q.track, new Date().toDateString(), pid()].join('|') }, weather: q.weather, tod: q.tod, onRestart: () => ACT_TAVLING['quick-race'](), onDone: r => quickDone(r),
     });
     return false;
   },

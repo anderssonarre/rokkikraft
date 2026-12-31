@@ -105,7 +105,7 @@ export function netRace(h, grid, cfg, lead, watch) {
   const defs = grid.filter(g => watch || g.id !== room.id).map(g => g.ai
     ? { name: g.name, paint: g.paint, bw: g.bw, diff: g.diff, powScale: g.powScale, spec: g.spec, nid: g.id, remote: watch || !amLead }
     : { name: g.name, paint: g.car.paint, bw: g.car.bw, liv: liveryOf(g.car), num: g.car.num, skill: 1, spec: cfg.cm ? specCar(cfg.cm) : cfg.hc && cfg.hcSpec ? cfg.hcSpec : g.car.spec, nid: g.id, remote: true });
-  const base = { trackId: cfg.track, laps: cfg.laps, gridRows: 2, useJoker: !!cfg.joker, sideContact: true, mode: 'heat', weather: cfg.weather, tod: cfg.tod || 'dag', net: room, heatId: h, netLead: lead, specLvl: cfg.cm || 0, playerSpec: !cfg.cm && cfg.hc && cfg.hcSpec ? cfg.hcSpec : null };
+  const base = { trackId: cfg.track, laps: cfg.laps, gridRows: 2, useJoker: !!cfg.joker, sideContact: true, mode: 'heat', weather: cfg.weather, tod: cfg.tod || 'dag', pits: cfg.pits && typeof cfg.pits === 'object' ? cfg.pits : null, net: room, heatId: h, netLead: lead, specLvl: cfg.cm || 0, playerSpec: !cfg.cm && cfg.hc && cfg.hcSpec ? cfg.hcSpec : null };
   if (watch) { const hum = defs.filter(d => grid.find(g => g.id === d.nid && !g.ai)), first = hum.find(d => d.nid !== room.id) || hum[0] || defs[0], rest = defs.filter(d => d !== first); // börja på en kompis, inte en AI
     startRace({ ...base, opps: rest, player: first, spectate: true, grid: 0, title: '👁 Online', onDone: () => { room.backToLobby(); U.view = 'online'; render(); } }); return; }
   startRace({ ...base, opps: defs, grid: my, title: 'Online – ' + (ON.champ?.heats?.find(x => x.id === h)?.name || 'heat'), onCheat: () => leaveRoom(),
@@ -135,6 +135,9 @@ export function hostStart() {
 export const hName = h => h.round === 'heat' ? 'Heat' : heatName(h);
 export function hostRound() {
   const ch = ON.ch, room = ON.room; ch.n++;
+  // depåplatserna: samma så länge rummet kör på samma bana. Den som kom med först behåller sin plats när fler kommer till
+  const pk = room.code + '|' + ch.cfgRoom.track, PO = ON.pits?.key === pk ? ON.pits : (ON.pits = { key: pk, hum: [] }); for (const id of Object.keys(ch.E)) if (ch.E[id].human && !PO.hum.includes(id)) PO.hum.push(id);
+  const pits = { key: pk, ids: Object.keys(ch.E), hum: PO.hum.slice() };
   for (const h of ch.heats) {
     if (h.res) continue;
     const hum = h.ids.filter(id => ch.E[id].human && room.members.some(m => m.id === id));
@@ -142,7 +145,7 @@ export function hostRound() {
     const lead = hum.includes(room.id) ? room.id : hum[0];
     const grid = h.ids.map(id => ch.E[id].human ? { id, name: ch.E[id].name, car: room.members.find(m => m.id === id)?.car } : ON.O[id]).filter(g => g.ai || g.car);
     h.live = ch.round + ch.n + h.id;
-    room.startHeat(h.live, grid, { ...ch.cfgRoom }, lead);
+    room.startHeat(h.live, grid, { ...ch.cfgRoom, pits }, lead);
   }
   pushChamp(); hostCheck();
 }
