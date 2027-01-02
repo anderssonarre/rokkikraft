@@ -1076,6 +1076,20 @@ export const TRACKS = [
     waypoints: [], customJoker: null, elev: [], startChute: null, posts: [], buildings: [],
   },
   {
+    id: 'somero',
+    name: 'Somero',
+    surface: 'grus',
+    width: 13,
+    since: '2027-01-03', // ny bana: med i dagens utmaning från 3.1 och i säsongen från veckan därpå (kalendrarna ändras inte mitt i)
+    info: [
+      'Motsols varv · långa rakan åt nordost, två hårnålar och en S-kurva',
+      'Asfalt: startplattan, västra hårnålen till starten och nordöstra hårnålen',
+      'Lisälenkki (grus) på insidan av långa rakan, direkt efter starten',
+    ],
+    // geometrin (bana, lisälenkki, startplatta, startväg, utkörningsväg, depå) kommer från js/trackgeo.js (spårad ur flygbilden)
+    waypoints: [], customJoker: null, elev: [], startChute: null, posts: [], buildings: [],
+  },
+  {
     id: 'pieksamaki-is',
     name: 'Pieksämäki ❄',
     surface: 'is',

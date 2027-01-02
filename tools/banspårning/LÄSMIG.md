@@ -13,3 +13,7 @@ Vessingsboda ring (Åland) spårades ur en skärmbild där spelaren ritat banan 
 läser de röda markeringarna (streckad = banan, heldragen = lisälenkki, pilar = startväg och utkörning) och skriver
 GEO-posten. Banan har en egen startväg från depåns norra ände (`paddock.start`) och en lisälenkki med eget underlag
 (`customJoker.surface`).
+
+Somero (Somuran moottorirata) spårades ur en vanlig skärmbild av Apple Kartor: `somero.py bild.jpg ut.json kontroll.png`.
+Skalan (0,406 m/px) är uträknad ur kartrutornas förstoring och skarvar, se filens början. Banans kanter söks fram ur bilden,
+platsens namnskylt (som täcker en bit av långa rakan) hoppas över. Lisälenkkins läge och höjderna är uppskattade.
