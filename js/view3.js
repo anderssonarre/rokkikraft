@@ -148,7 +148,7 @@ const BP = {
 for (const [id, base, L, W, H] of [['mazda3_v365', 'mazda3', 4.42, 1.76], ['passat_v65', 'passat_vetari', 4.67, 1.74], ['volvo_v215', 'volvo_j22', 4.71, 1.80],
   ['golf_243', 'mazda3', 4.02, 1.70], ['passat_manda', 'passat_variant', 4.68, 1.74], ['ka_kaj', 'ka', 3.62, 1.64], ['passat_k165', 'passat_variant', 4.68, 1.74],
   ['sierra_215', 'sierra', 4.43, 1.70], ['omega_163', 'v940', 4.82, 1.79], ['passat_ruinen', 'passat_variant', 4.68, 1.74], ['volvo740_s233', 'volvo_v8_super', 4.79, 1.75],
-  ['flixbus', 'v940', 12.1, 3.1, 3.9], ['mazda626_vit', 'mazda626_gd', 4.50, 1.69], ['mazda626_coupe', 'mazda626_gd', 4.50, 1.69], ['primera_p11', 'sunny', 4.52, 1.715],
+  ['flixbus', 'v940', 12.1, 3.1, 3.9], ['mazda626_vit', 'mazda626_gd', 4.50, 1.69], ['mazda626_coupe', 'mazda626_gd', 4.50, 1.69], ['mazda323_sven', 'sunny', 4.155, 1.63], ['primera_p11', 'sunny', 4.52, 1.715],
   ['primera_hatch', 'sunny', 4.43, 1.715],
   ['audi_a6_v8', 'v940', 4.933, 1.855]]) {
   const b = BP[base], k = L / b.L, h = H ? H / b.H : 1;

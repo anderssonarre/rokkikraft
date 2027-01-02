@@ -288,6 +288,16 @@
    "nums": [["L", -0.97, -0.53, 1.05, 1.37], ["R", -0.88, -0.44, 1.04, 1.36], ["F", 0.3, 0.62, 1.22, 1.38], ["B", -0.55, -0.15, 1.18, 1.36]],
    "glas": [1.03, 1.1, 1.02]
   },
+  "mazda323_sven": {
+   "file": "mazda323_sven.glb",
+   "full": "mazda323_sven_full.glb",
+   "name": "Matsula Kolmikko (Svenne)",
+   "source": "Arvid Andersson, gjord med Tripo AI (betald plan)",
+   "paint": false,
+   "livery": true,
+   "nums": [["L", -0.66, -0.27, 0.95, 1.22], ["R", -0.64, -0.26, 0.95, 1.22], ["F", 0.22, 0.56, 1.1, 1.25], ["B", -0.5, -0.16, 1.1, 1.26]],
+   "glas": [0.92, 0.95, 0.94]
+  },
   "primera_p11": {
    "file": "primera_p11.glb",
    "full": "primera_p11_full.glb",

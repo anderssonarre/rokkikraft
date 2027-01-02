@@ -25,8 +25,8 @@ export const AI_UPG_STD = [{}, { insug: 1, avgas: 1, dack: 1, vikt: 1 }, { insug
 export const AI_UPG_SUP = [{ superkit: 1, turbo: 1, dack: 2 }, { superkit: 1, turbo: 1, ic: 1, dack: 3, diff: 1 }, { superkit: 1, turbo: 2, ic: 1, dack: 3, diff: 1, kam: 1, vikt: 2 }, { superkit: 1, turbo: 3, ic: 2, dack: 3, diff: 1, kam: 2, vikt: 3, fjad: 2 }];
 export const AI_POOL = {
   vetari: [
-    ['kadett', 'mazda626_gd', 'ka_kaj', 'golf_243', 'mazda626_vit', 'primera_hatch'],
-    ['kadett', 'mazda626_gd', 'golf_243', 'ka_kaj', 'passat_manda', 'mazda626_vit', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
+    ['kadett', 'mazda626_gd', 'mazda323_sven', 'ka_kaj', 'golf_243', 'mazda626_vit', 'primera_hatch'],
+    ['kadett', 'mazda626_gd', 'mazda323_sven', 'golf_243', 'ka_kaj', 'passat_manda', 'mazda626_vit', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
     ['kadett', 'volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'mazda626_coupe', 'primera_p11', 'primera_hatch'],
     ['volvo_j22', 'mondeo_j11', 'mazda3_v365', 'passat_v65', 'volvo_v215'],
   ],

@@ -1,0 +1,133 @@
+{
+ "_info": "Arvids egen Tripo-modell (svennemazda.glb, uppladdad 2027-01-02) → models/mazda323_sven.glb och _full.glb, längd 4.155 m. Lådorna är i bilens koordinater (m, +X fram, +Y upp, +Z höger). Märken och registreringsnumret bortmålade.",
+ "src": "svennemazda.glb",
+ "length": 4.155,
+ "wheel_r": 0.3,
+ "extras": {
+  "title": "Matsula Kolmikko (svennemazda.glb)",
+  "author": "Arvid Andersson",
+  "license": "Tripo AI (https://www.tripo3d.ai)",
+  "source": "",
+  "changes": "Märken och registreringsskyltar borttagna"
+ },
+ "scrub": [
+  {
+   "what": "märket i grillen: mörkt mellan listerna",
+   "lo": [
+    1.57,
+    0.608,
+    -0.357
+   ],
+   "hi": [
+    2.308,
+    0.662,
+    -0.199
+   ],
+   "grow": 0.004,
+   "fill": [
+    44,
+    46,
+    50
+   ]
+  },
+  {
+   "what": "listen i grillen där märket satt",
+   "lo": [
+    1.57,
+    0.624,
+    -0.361
+   ],
+   "hi": [
+    2.308,
+    0.645,
+    -0.195
+   ],
+   "grow": 0,
+   "fill": [
+    196,
+    193,
+    180
+   ]
+  },
+  {
+   "what": "registreringsskylten fram",
+   "lo": [
+    1.57,
+    0.368,
+    -0.231
+   ],
+   "hi": [
+    2.308,
+    0.491,
+    0.276
+   ],
+   "fill": [
+    200,
+    198,
+    186
+   ],
+   "grow": 0.0
+  },
+  {
+   "what": "märkesnamnet bak",
+   "lo": [
+    -2.308,
+    0.782,
+    -0.628
+   ],
+   "hi": [
+    -1.57,
+    0.834,
+    -0.47
+   ],
+   "grow": 0.006
+  },
+  {
+   "what": "modellnamnet bak",
+   "lo": [
+    -2.308,
+    0.782,
+    -0.467
+   ],
+   "hi": [
+    -1.57,
+    0.834,
+    -0.308
+   ],
+   "grow": 0.006
+  },
+  {
+   "what": "versionsnamnet bak",
+   "lo": [
+    -2.308,
+    0.785,
+    0.512
+   ],
+   "hi": [
+    -1.57,
+    0.837,
+    0.68
+   ],
+   "grow": 0.006
+  },
+  {
+   "what": "registreringsskylten bak",
+   "lo": [
+    -2.308,
+    0.591,
+    -0.212
+   ],
+   "hi": [
+    -1.57,
+    0.701,
+    0.283
+   ],
+   "fill": [
+    200,
+    198,
+    186
+   ],
+   "grow": 0.0
+  }
+ ]
+}

@@ -188,7 +188,7 @@ function rematchPanel(room, cs, H) {
 }
 // bilmodeller för AI:n i läget "egen bil": en av varje modell, inte samma som någon spelares bil, i slumpad ordning
 const AI_CARS = ['kadett', 'v940', 'starlet_super', 'ascona_super',
-  'volvo_j22', 'passat_k265', 'mondeo_j11', 'bmw116', 'mazda626_gd', 'peugeot_205', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'ka_kaj', 'passat_k165', 'sierra_215', 'omega_163', 'passat_ruinen', 'volvo740_s233', 'mazda626_vit', 'primera_hatch', 'mazda626_coupe', 'primera_p11', 'audi_a6_v8'];
+  'volvo_j22', 'passat_k265', 'mondeo_j11', 'bmw116', 'mazda626_gd', 'peugeot_205', 'escort_cosworth', 'subaru_impreza', 'lancer_evo', 'peugeot_206', 'mazda3_v365', 'passat_v65', 'volvo_v215', 'golf_243', 'passat_manda', 'ka_kaj', 'passat_k165', 'sierra_215', 'omega_163', 'passat_ruinen', 'volvo740_s233', 'mazda626_vit', 'mazda323_sven', 'primera_hatch', 'mazda626_coupe', 'primera_p11', 'audi_a6_v8'];
 export function aiCarIds(humans) {
   const taken = new Set(humans.map(m => m.car?.model)), ids = AI_CARS.filter(id => !taken.has(carById(id)?.name));
   return shuffle(ids.length ? ids : AI_CARS.slice());
